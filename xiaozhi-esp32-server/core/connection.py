@@ -2060,9 +2060,9 @@ class ConnectionHandler:
                 # 增量正常但无 VAD_HB = 服务端消费侧断。
                 hb_frames = self._ws_audio_frames - self._ws_audio_frames_hb
                 self._ws_audio_frames_hb = self._ws_audio_frames
-                self.logger.bind(tag="WS-AUDIO-HB").info(
-                    f"WS 音频帧 5s 增量={hb_frames} 累计={self._ws_audio_frames}"
-                )
+                # self.logger.bind(tag="WS-AUDIO-HB").debug(
+                #     f"WS 音频帧 5s 增量={hb_frames} 累计={self._ws_audio_frames}"
+                # )
                 await asyncio.sleep(5)
         except asyncio.CancelledError:
             raise

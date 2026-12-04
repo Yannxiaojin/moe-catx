@@ -166,3 +166,6 @@ uploadfile
 
 # 模型权重离线分发，不纳入版本控制（本地保留，服务按 config.yaml 的 model_dir 读取）
 models/
+
+
+.security
