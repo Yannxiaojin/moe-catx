@@ -1003,6 +1003,15 @@ CONFIG_XZ_TASK_MON_SPIRAM_MIN_BYTES=65536
 # end of Xiaozhi Task Monitor (统一任务栈水位监控)
 
 #
+# 配网模式（编译期二选一）
+#
+# default:
+CONFIG_XZ_PROVISION_MODE_AP=y
+# default:
+# CONFIG_XZ_PROVISION_MODE_BLE is not set
+# end of 配网模式（编译期二选一）
+
+#
 # ESP Speech Recognition
 #
 # CONFIG_MODEL_IN_FLASH is not set
@@ -3263,25 +3272,6 @@ CONFIG_WS_BUFFER_SIZE=1024
 # CONFIG_WS_DYNAMIC_BUFFER is not set
 # end of Websocket
 # end of TCP Transport
-
-#
-# Unity unit testing library
-#
-# default:
-CONFIG_UNITY_ENABLE_FLOAT=y
-# default:
-CONFIG_UNITY_ENABLE_DOUBLE=y
-# default:
-# CONFIG_UNITY_ENABLE_64BIT is not set
-# default:
-# CONFIG_UNITY_ENABLE_COLOR is not set
-# default:
-CONFIG_UNITY_ENABLE_IDF_TEST_RUNNER=y
-# default:
-# CONFIG_UNITY_ENABLE_FIXTURE is not set
-# default:
-# CONFIG_UNITY_ENABLE_BACKTRACE_ON_FAIL is not set
-# end of Unity unit testing library
 
 #
 # Virtual file system

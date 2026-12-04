@@ -191,3 +191,11 @@ xiaozhi-esp32-embedded2/
 - 20261106_split-device-settings 批 B3（跨组件登记）：§6 追加 D10 灯具颜色下发设计（`LampDevice::SetRgb` 带默认实现）；实现归属 ambient-light 需求批 B3，验收证据（IT-2 / idf.py build）见 ambient-light 组件。
 
 - 20261109_device-http-auth 新增 §7「统一设备凭证与 HTTP 自动鉴权」（F-11/AC-91~97，变更记录 `D-CHA-02`）：方案 A 定案（设备端 HTTP/WS 统一 OTA HMAC 设备 token；B/C/D 否决理由在档）；auth 子层三件（DeviceToken/AuthHttp/AuthNetworkInterface，第三方零改动）；空值语义、服务端分支、测试路线在档。原两个重复「§7 变更记录」头顺延为 §8/§9（无外部引用，grep 核实）。CHK/DEC 按用户授权以推荐答案裁定（留痕 `./checklists.md`）；契约冻结（batchId `20261109_device-http-auth-B1`）。
+
+## 10. 20261204_provision-mode-switch 配网模式编译期选择单点读入口（AC-98 · DEC-1 已裁定）
+
+- **结论**：框架提供编译期模式 choice 的**唯一定义与只读取值入口**，配网服务进入路径经此读生效模式；框架内不出现蓝牙/板型符号（板级无关 REQ-12）。DEC-1 已裁定：choice 定义落框架 provision（单点）+ 各板 defaults 择一（REQ-19）；框架同时提供只读取值入口，板级无关不变量保持。
+- **基线**：依赖方向不变；无第三方、无 DDL；模式为编译期常量、无持久化。
+- **变更记录**：20261204_provision-mode-switch D-CHA-01 新增 §10（AC-98 读入口 + DEC-1 依赖），回链 AC-98；DEC-1 裁定已回流定稿。
+
+- 20261204_provision-mode-switch D-CHA-02 · 状态 `pending-impl-sync` · 7b 回流：DEC-1 已裁定 choice 定义落框架 provision、各板 defaults 择一；AC-98「单点读入口」正文定稿，对端 `spec.md` F-7/AC-98 已同步。

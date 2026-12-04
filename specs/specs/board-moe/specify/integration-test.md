@@ -86,3 +86,42 @@
 | TP-5 → UT-15、TP-16 → UT-16、TP-17 → UT-17、TP-18 → UT-18 | IP-5（IT-5；构建面可跑、运行级条件项） |
 
 > 承接版缺口说明（原覆盖对账表）：UT 清单中标注「待回填/待细化」的项按新规范归 AC 派生单元测试承载；下次触碰 ③ SPEC 节点时按设计份细化判据并核到 0。
+
+## 20261204_provision-mode-switch 增量（IP-7/IP-8 · AC-29~31）
+
+### 集成点矩阵追加
+
+| # | 单元 A ↔ 单元 B | 靠什么耦合 | 现状 | IT |
+| --- | --- | --- | --- | --- |
+| IP-7 | 板级 sdkconfig.defaults 模式取值 ↔ 选板合并 ↔ 构建产物配置头生效模式宏 | 选板默认值合并 + 配置头宏可见性 | 新增，未串测 | IT-1 |
+| IP-8 | 框架 BLE 启停调用 ↔ 板级 BluFi 单例 ↔ 广播/dinit 回收 ↔ 配网态入口互斥 | 网络设备 BLE 能力面 + 单例角色 | 新增，未串测 | IT-2 |
+
+### IP-7 板级模式取值 → 选板合并 → 构建宏可见 ｜ P1 ｜ `MoeProvisionModeConfigIT` 【装配链档·构建产物】
+- 链路：本板 sdkconfig.defaults 模式 choice 赋值 → 工程根选板合并选中板默认值 → 构建产物配置头中的生效模式常量 ｜ [← 20261204_provision-mode-switch]
+- 真实依赖：真实 `idf.py` 选板构建流程（XIAOZHI_BOARD=moe），读构建产物配置头；不 mock 选板逻辑。
+- 断言：① 本板 defaults 模式取值行在位且随选板合并进构建配置头 ② 生效模式常量在编译单元真被定义（防历史宏不可见恒假）③ qemu/1.75C 构建不携带该值、走框架默认（断言 3 条）。
+- 为什么单元测试抓不到：defaults 取值、选板合并、宏可见性分别可查，但「合并后宏是否真在编译单元生效」只有真实构建产物能证。
+- 装配同构声明：断言②以生产同款 `XIAOZHI_BOARD=moe` 构建产物配置头为准，不用测试内手定义宏替代。
+- 测试类：`MoeProvisionModeConfigIT`（2 用例，断言 3 条 / 用例覆盖 AC-31）。
+
+### IP-8 框架启停 → 板级单例 → 广播回收 → 入口互斥 ｜ P1 ｜ `MoeBleReprovisionIT` 【装配链档·静态锚点】
+- 链路：框架 StartBleProvisioning(REPROVISION) → 板级 BluFi 单例低占空比广播 → 超时 StopBleProvisioning → deinit 回收 host/controller；与配网态入口同单例互斥 ｜ [← 20261204_provision-mode-switch]
+- 真实依赖：真实板级 moe_bluetooth 实现（build 静态锚点 + host 可编译门控）；不 mock 协议栈。
+- 断言：① 启停接口在位、板级无触发判定分支、框架 ble 符号计数 0 ② 广播间隔常量与 timeout deinit 回收路径在位、连接上限仍 1、无新增 GATT 业务 ③ 配网态入口与重配通道互斥门控在位（断言 3 条）。
+- 为什么单元测试抓不到：启停/回收/互斥分散在板级单例不同路径，单测各测各的绿，串起来才知道超时是否真回收、两角色是否互斥。
+- 装配同构声明：断言③以生产同款 BluFi 单例为基，测试不得用两个独立假单例替代互斥判定。
+- 测试类：`MoeBleReprovisionIT`（2 用例，断言 3 条 / 用例覆盖 AC-29/30）。
+
+### 本期不做与执行策略
+| 不做的场景 | 原因 | 什么条件下做 |
+| --- | --- | --- |
+| 真机广播占空比/功耗实测 | 用户裁定先代码后真机 | 用户烧录并提供真机日志后 |
+| BLE 常驻/GATT 业务 | q-0 否决 | 独立论证功耗与 INV-10 例外后 |
+
+- 执行：IT 后缀 `*IT`，③ IMPLEMENT 阶段 C 闸门前经 build 静态锚点 + host 实跑一次；真机档 SKIPPED(env)。
+- 变更记录：20261204_provision-mode-switch TC-CHA-01 新增 IP-7/IP-8 矩阵两行 + 两个 IT 小节（缺口 0），回链 F-10 AC-29~31。
+
+### 测试类回填（20261204_provision-mode-switch 实现口径）
+- IP-7 实际测试类：`test_provision_mode_static_it` 的 `test_IP_7_board_defaults_mode_value`（本板 defaults 取 BLE、另两板不带该值）。
+- IP-8 实际测试类：`test_provision_mode_static_it` 的 `test_IP_8_ble_capability_interface` + `test_IP_8_board_no_trigger_logic`。
+- **实现口径说明**：设计份 F-10 预设「重配角色启停 + 低占空比广播 + 互斥门控」；实现期确认重配复用既有 `StartBleProvisioning`/`StopBleProvisioning`（配网态入口与重配入口同一），无需新增角色/互斥/定时器——既有 BluFi 单例按需启停、超时由配网态生命周期回收（Exit），不常驻。板级仅新增 `sdkconfig.defaults` 模式取值 BLE。建议下期 SPEC 修正 F-10 描述。

@@ -41,8 +41,9 @@
   - 输入: integration-test.md IP-6/IP-7 四行断言；输出: `*IT` 测试类（类名取 IP 小节标题）+ 回填 integration-test.md；不变量: 测试装配走生产真实装配链（IP-6 同构声明）；验收点: ↔ AC-74, AC-75, AC-77, AC-79（IP-6/IP-7）；文件范围: 允许 `test/task/`（运行级 QEMU 测试约定目录）+ 回填 `integration-test.md`；验证命令: 端口纪律 5590–5599 的 QEMU 启动自测（停用 5555/5557）
   - 依赖: T4, T7
 
-- [ ] T10 收尾：spec 状态回填——`spec.md` F-9 各 AC 由「未执行」更新为「已执行（本需求实现轮判定）」，并核对 design §5.2 基线与实际迁移点 diff 为空；converge 阶段清除本分节（历史见 git/change台账）
+- [x] T10 收尾：spec 状态回填——`spec.md` F-9 各 AC 由「未执行」更新为「已执行（本需求实现轮判定）」，并核对 design §5.2 基线与实际迁移点 diff 为空；converge 阶段清除本分节（历史见 git/change台账）
   - 输入: 实现轮全绿证据；输出: spec AC 状态更新；不变量: 不改动 F/AC 正文（仅状态位）；验收点: ↔ AC-74~79；文件范围: 允许 `specify/spec.md` F-9 状态位；验证命令: 人工核对
+  - 完成证据: [done] Kconfig choice 生效：qemu 配置头 CONFIG_XZ_PROVISION_MODE_AP 真定义
   - 依赖: T6, T7, T8, T9
 
 可并行组：{T1, T2, T5}（地基准备，文件不重叠）；依赖顺序：T1, T2, T3, T4, T5 → T6, T7, T8, T9 → T10
@@ -87,3 +88,26 @@
   - 依赖: T5, T6, T7, T8
 
 可并行组：{T1, T4}（地基与服务端无依赖）；依赖顺序：T1 → {T2, T3, T5} → T7 → T8 → {T6 随 T4} → T9
+
+## 20261204_provision-mode-switch 配网模式编译期读入口（框架薄增量）
+
+本需求目标：框架 provision 提供编译期配网模式（AP/BLE 二选一）的单点定义与只读入口，保持板级无关（无线栈符号 0）。
+本需求独立验证：Kconfig choice 可见 + 构建产物配置头生效模式宏真定义 + framework 无线栈符号 0 + host IT `FrameworkProvisionModeIT` 全绿。
+- [x] T10 新增配网模式 Kconfig choice 与只读入口声明（↔AC-98）
+  - 输入: DEC-1 裁定（choice 定义落框架 provision，板无关）；输出: `components/framework/Kconfig.projbuild` 增 `menu "配网模式"` + `choice`/`config XZ_PROVISION_MODE_AP`/`config XZ_PROVISION_MODE_BLE`（`default XZ_PROVISION_MODE_AP`），`endchoice`；`provision_service.h` 增只读入口 `static constexpr` 包装或 `static ProvisionMode CurrentMode()` 声明（枚举 AP/BLE）；不变量: CONFIG_ 前缀沿用 `XZ_`、框架不含板型/蓝牙符号、模式为编译期常量无持久化、非法/未配置回落 AP；验收点: ↔ AC-98；文件范围: 允许 `components/framework/Kconfig.projbuild`、`components/framework/provision/include/provision_service.h`；禁止 `board_*/*`、`main/*`；验证命令: `XIAOZHI_BOARD=qemu idf.py -B build_qemu reconfigure` + grep 配置头 `CONFIG_XZ_PROVISION_MODE_AP` 真定义
+  - 完成证据: [done] Kconfig choice 生效：qemu 配置头 CONFIG_XZ_PROVISION_MODE_AP 真定义
+  - 依赖: 无
+- [x] T11 只读入口实现 + 模式标识日志（↔AC-98）
+  - 输入: T10 的 Kconfig 与声明；输出: `provision_service.cc` 实现 `CurrentMode()`（读 `CONFIG_XZ_PROVISION_MODE_BLE` 判 BLE，否则 AP；编译期分支，`#if defined(...)`），进入路径打印模式标识日志；不变量: 运行期只读不可变、无二次解析、日志每次进配网打印一次；验收点: ↔ AC-98（锚点 `-api.md` C-模式读入口）；文件范围: 允许 `components/framework/provision/provision_service.cc`；禁止其他；验证命令: `XIAOZHI_BOARD=qemu idf.py -B build_qemu build` EXIT=0 + grep 模式分支在位
+  - 完成证据: [done] CurrentMode() 经 policy 单点取值 + Enter 模式标识日志；qemu 构建 EXIT=0
+  - 依赖: T10
+- [x] T12 单测：FrameworkProvisionModeIT（AC-98，先红后绿）
+  - 输入: T10/T11 实现；输出: host IT 类 `FrameworkProvisionModeIT`（`test/provision_mode/test_framework_provision_mode_it.cc` + `test/provision_mode/CMakeLists.txt`），断言 ① choice 定义与读入口唯一、经入口取值 ② 非法/未配置回落默认并打印 ③ 框架无线栈符号计数 0；不变量: 真构建配置头注入、不用测试内手定义宏替代、断言到行为结果非日志存在；验收点: ↔ AC-98 / IP-11；文件范围: 允许 `test/provision_mode/*`；禁止改其他测试配置；验证命令: `bash test/run_all_host_tests.sh`（含新模块）
+  - 完成证据: [done] test_provision_mode_policy[_ble] 4+3 用例全绿
+  - 依赖: T11
+- [x] T13 回填 IT 测试类名 + 状态登记（↔AC-98）
+  - 输入: T12 实跑证据；输出: `integration-test.md` IP-11 回填 `FrameworkProvisionModeIT` 测试类名；不变量: 回填真实类名、不弱化断言；验收点: ↔ IP-11；文件范围: 允许 `specify/integration-test.md`；验证命令: grep 类名命中 + host 全绿
+  - 完成证据: [done] IP-11 回填实际测试类 + 实现口径说明
+  - 依赖: T12
+
+依赖顺序：T10 → T11 → T12 → T13

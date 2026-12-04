@@ -180,3 +180,10 @@ App::Init()                                   app.cc 行序（UT-52 实证）
 - 20261105_task-registry-lifecycle（真机崩溃 Bug 修复回流）§8 新增 `UnregisterTask(TaskHandle_t)` 契约与注册表生命周期红线（AC-80）：任务退出前须注销句柄、与遍历共用递归互斥锁、重复注销幂等；`Launch`/`RegisterTask`/`ForEachRegisteredTask` 原契约不变。
 - 20261105_add-touch-events `API-CHA-04` · **pending-impl-sync** · 新增 C-1 §9 判定纯逻辑与归一投递契约、C-2 触摸输入链、C-3 落点行、头部基线符合性结论；原因：方案 A 需接口行为级真源承接 AC-80~88；关联 AC：AC-80~88；batchId：`20261105_add-touch-events-B1`；对端同步：`spec.md` F-10、`design.md` §6、`data-model.md` §11、`integration-test.md` IP-8/IP-9。契约未冻结，CHK/DEC 答复后定稿。
 - 20261109_device-http-auth `API-CHA-04` · **frozen（20261109_device-http-auth-B1）** · 新增 C-1 §10 `DeviceToken`/`AuthHttp`/`AuthNetworkInterface` 契约、`design.md` §2 落位补充（auth/ 子层）；原因：方案 A 需接口行为级真源承接 AC-91~94；关联 AC：AC-91~94、AC-97；batchId：`20261109_device-http-auth-B1`；对端同步：`spec.md` F-11、`design.md` §7、`data-model.md` §12、`integration-test.md` IP-10、`quickstart.md` §13。契约已冻结（用户授权直进实现，裁定留痕 `checklists.md`）。
+
+## § 11 20261204_provision-mode-switch 配网模式编译期读入口契约（AC-98）
+
+- **C-模式读入口**：框架 provision 定义编译期配网模式 choice（`AP` 默认 / `BLE`）并提供只读取值接口；配网服务经该接口读生效模式，运行期只读不可变；未配置/非法回落默认并打印。框架内无线栈符号计数 0（板级无关）。consumer：配网服务进入路径 + 各板 defaults；readChain：business（编译期常量）；entityResolve：不适用。DEC-1 已裁定 choice 定义落框架 provision，已回流定稿。
+
+**变更记录**
+- 20261204_provision-mode-switch API-CHA-02 新增 C-模式读入口契约，回链 AC-98；readChain=business、无实体、无平台配置。

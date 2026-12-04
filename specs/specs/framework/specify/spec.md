@@ -171,8 +171,10 @@ status: implementing（REQ-1~48 的**结构侧判据已按当前代码全部实�
 - **AC-65（绑 REQ-45）**：网络查询接口（虚方法，默认基于凭据事实取反）+ QEMU 以太网覆写 false；启动分支改查虚方法（框架声明+实现+应用覆写三点，应用覆写含查网络设备）；手动进配网事件 id（值序不动）+ QEMU 命令映射 + 应用分支；运行回退事件 id + 发射器 + 应用回退分支；分层（配网成功词框架零命中——注意框架配网事件域按 REQ-47 合法持有 `kProvisionOk`，本条判据读作「框架设备/状态层不出现**应用域**出口语义」；链路事件仍只投影 W 轴）；双板构建（存档）。**本轮实证结构断言 1–4 全命中**（network.h 查询/回退面、qemu 覆写与命令、app_state_machine 三分支）。⑦ 行为（运行）：`Booting->Running` 不再卡配网、`prov` 进配网、`ok` 出配网——**旧验证结论从未归档（V-57/C-33 未勾选），如实列未闭环**。
 - **AC-66（绑 REQ-46）**：框架契约不变（断开发射器保留、不改动）；QEMU 断线回调内先置低链路再自产断开（本轮实证命中）；1.75C 不虚拟（只断言事件 id/状态词、不断言发射器名——既有注释含发射器名字面，AC-64④ 同族口径注）；框架投影仅改 W 轴。**结构断言本轮复验 PASS；验证结论未归档（V-58/C-34 未勾选），构建与运行如实留档为历史口径、结论级不冒认。**
 - **AC-69（迁移补录 · 网络设备配网能力面归属登记）**：网络模组设备面上的配网相关能力（是否需要配网的查询、连接失败回退事实、热点/配置页协作接口）的**跨组件契约**在册：本框架侧只保证事件面与查询接口（本条+AC-65），其消费端与服务端语义（配置页端点、凭据写入闭环、成功/失败判定细则）归 `specs/specs/wifi-provisioning/`（该组件已先行迁移，20261020_wifi-provisioning 台账；REQ-47⑥ 的归属登记）。验证手段：两处接口存在性 + 归属表（plan/plan.md 归属矩阵）。**状态：PASS（登记性条目，本轮实证接口）。**
+- **AC-98（20261204_provision-mode-switch · 配网模式编译期选择单点读入口）**：框架为配网模式（AP/BLE 二选一）提供**编译期单点定义与只读取值入口**，配网服务进入路径经该入口读生效模式，不在运行期二次定义或解析；框架内不含任何板型/蓝牙栈符号，保持板级无关（承 AC-7/REQ-12）。验证手段：模式 choice 与读入口定义唯一、配网服务经该入口取值、框架无线栈符号计数仍为 0（锚点归 `xiaozhi-esp32-embedded2-api.md`；DEC-1 已裁定 choice 定义落框架 provision）。**状态：待实现（DEC-1 已回流定稿）。**
 - 变更记录：
   - 20261020_framework 迁入并重对齐：REQ-40~46/47 归并 F-7；AC-60 应用侧残留判据漂移改判；AC-61 事件域口径 REQ-47 修订；**AC-64 截断结论修复归位**（校正记录 (d)）；REQ-45/46 无验证结论 ⇒ 结构补齐 + 运行留档未闭环；配网能力面**补录 AC-69**。
+  - `20261204_provision-mode-switch` F-7 追加 AC-98（配网模式编译期选择单点读入口，框架板级无关；DEC-1 已裁定 choice 定义落框架 provision）（受影响 AC-98）。
 
 ### F-8 QEMU 显示通路与启动上屏
 
@@ -320,3 +322,9 @@ QEMU 虚拟板显示设备（D4）为**真实可用输出通路**：以板级配
 - 20261106_split-device-settings 批 B3 框架增量（跨组件归属 ambient-light 需求，DEC-3 登记）：D10 灯具抽象 `framework::LampDevice` 扩颜色下发接口 `SetRgb(r,g,b)`——带默认实现返回 false＝不支持（无灯板自然降级零分支），`board_moe` 覆写真实 `led_strip` 驱动；不另起新设备族、既有 `SetOn` 与 D10 注释语义零改判、框架零业务语义。验收证据归属 ambient-light 组件（IP-2/IT-2 全绿 + `idf.py build`），本清单不另立 AC。
 
 - 20261109_device-http-auth 结构增量：新增 F-11 与 AC-91~97（受影响 AC-91~AC-97）；顶部 SPEC 增量日志追加本需求 `F-CHA-01`（batchId `20261109_device-http-auth-B1`）。用户拍板方案 A（设备端 HTTP 复用 OTA HMAC 设备 token）并授权「写好 spec 后直接进入实现阶段」——CHK/DEC 按推荐答案裁定留痕（见 `./checklists.md` 本需求分节），契约冻结后直进 ③ IMPLEMENT。
+
+## SPEC 增量日志
+
+- 20261204_provision-mode-switch F-CHA-01 · 状态 `pending-impl-sync` · 方向 需求→设计 · 变更项：F-7 追加 AC-98（配网模式编译期选择单点读入口，落位受 wifi-provisioning DEC-1 裁定）· 原因：框架提供编译期模式唯一读入口、保持板级无关 · 对端设计份同步：`design.md` §10、`data-model.md` §13、`xiaozhi-esp32-embedded2-api.md` §11、`integration-test.md` IP-11 · batchId `20261204_provision-mode-switch-b1` · 受影响 AC-98。
+
+- 20261204_provision-mode-switch F-CHA-02 · 状态 `pending-impl-sync` · 方向 需求↔设计回流（7b）· CHK/DEC 全部按推荐裁定（CHK-1：触发=运行态 WiFi 重连耗尽（上限 5），超时 30s 关广播回落离线入口，低占空比间歇广播；CHK-2：断网重配仅在 BLE 模式编译时启用，AP 模式维持既有重连策略零变化；CHK-3：屏显文案 AP=`WiFi Setup`/`AP: <ssid>`/`Open <url>`、BLE=`WiFi Setup`/`BLE: Xiaozhi-Blufi`/`Use App to Connect`；CHK-4：BLE 仅承载 BluFi 凭据下发与连接状态上报，不新增 GATT 业务帧，配网成功即关通道；DEC-1：choice 定义落框架 provision（板无关）、各板 defaults 择一（REQ-19）。）· 对端设计份 D-CHA-02 已落；batchId `20261204_provision-mode-switch-b1`。

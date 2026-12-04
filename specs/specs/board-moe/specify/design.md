@@ -65,3 +65,13 @@ xiaozhi-esp32-event-xiaozhi/
 - 20261106_split-device-settings 批 B3（跨组件归属 ambient-light）：新增 D10 灯具适配器 `RgbLedDevice`（`moe_rgb.cc`，覆写 framework `LampDevice::SetRgb`）——`led_strip` RMT 驱动（GPIO43、GRB、max_leds=1 板级常量可配）；只执行不决策（仲裁在应用侧氛围灯状态对象），Init 失败降级不阻断；板级聚合 `GetLamp()` 暴露。验收证据归属 ambient-light 组件（IP-2/IT-2 + `idf.py build`）。
 
 - D-CHA-03（20261128_wake-stop-race/SPEC 增量日志）状态 `pending-impl-sync` · 方向 需求→设计 · 变更项：新增 embedded2-api §10「唤醒采集任务启停并发契约」（启停同互斥临界区 + `running_ ⇒ task_` 有效 + `eTaskGetState`/`DeleteWithCaps` 前判空 + 超时分支回收）· 原因：moe 真机播报期 `StopDetection → eTaskGetState(task_)` 断言崩溃，backtrace 经打包 worktree ELF 逐帧解析坐实；既有 AC-172/173 只约束播报期开检测、未约束并发启停句柄有效性 · 关联 AC-28 · batchId `20261128_wake-stop-race-01` · 对端需求份回写：`xiaozhi-service/spec.md` AC-175（调用方可重入契约）；机制细节真源：`embedded2-api.md` §10。
+
+## 20261204_provision-mode-switch BLE 低占空比重配通道与模式开关板级取值（F-10 · AC-29~31）
+
+- **方案**：复用 F-9 既有 BluFi/NimBLE 单例，新增「重配角色」启停——由框架按门控（wifi-provisioning F-12）调用 `StartBleProvisioning`/`StopBleProvisioning`；板级只管协议栈启停与广播占空比，不判触发、不投事件。广播为低占空比间歇（间隔编译期常量，CHK-1 裁定），超时关闭后 `deinit` 回收 host/controller，不常驻协议栈。
+- **内存红线**：沿用 `sdkconfig.defaults` 既有「BLE 只承担配网、连接数 1」，不放大连接上限、不新增 GATT 业务服务；配网态入口（F-9）与重配通道共用单例、互斥（同一时刻一角色持广播）。
+- **模式开关取值**：本板 `sdkconfig.defaults` 对框架 choice 择一赋值（取 BLE，使本板具备断网重配；DEC-1/CHK-2 已裁定），随选板机制合并；qemu/1.75C 不携带、走框架默认 AP。构建产物配置头核对宏真定义（防历史「宏不可见恒假」）。
+- **本期不做**：BLE 常驻广播/GATT 业务数据（q-0 否决）；声波配网（下期）；真机功耗与广播占空比实测归用户侧。
+- **变更记录**：20261204_provision-mode-switch D-CHA-01 新增本节（板级重配通道 + 模式取值），回链 F-10 AC-29~31；对端 spec.md F-10 已落。
+
+- 20261204_provision-mode-switch D-CHA-02 · 状态 `pending-impl-sync` · 7b 回流：本板模式取值定 BLE、重配广播低占空比 + CHK-1 超时配置；CHK-2/DEC-1 已裁定（断网重配仅 BLE 模式、choice 定义落框架）；对端 `spec.md` F-10 AC-29~31 已同步。

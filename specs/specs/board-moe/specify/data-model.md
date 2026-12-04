@@ -95,3 +95,15 @@
 
 - 无库表/NVS 结构迁移。本板一切变更随固件重编译生效；「回滚」= 切回其它板（改选板变量即可，配置文件按板隔离互不污染）或回退本板组件与联动点代码。分区表变更须同步 §4 与 assets 镜像链几何推导（禁止写死常量口径由工程根构建逻辑承载）。
 - 20261106_split-device-settings 批 B3（跨组件归属 ambient-light）：§硬件契约表 RGB 行升格为已接入（GPIO43 RMT、GRB、`BOARD_RGB_LED_COUNT=1` 可配）+ 依赖表新增 `espressif/led_strip ~3.0.2`；`RgbLedDevice` 只执行不决策（颜色仲裁在应用侧，DEC-5），Init 失败降级不阻断（AC-5②③）。
+
+## 20261204_provision-mode-switch 配网模式与 BLE 重配板级配置项
+
+| 配置项 | 取值 | 落点 | 说明 |
+| --- | --- | --- | --- |
+| 配网模式 choice | `BLE`（DEC-1/CHK-2 已裁定：本板取 BLE） | `components/board_moe/sdkconfig.defaults` | 对框架 choice 择一赋值；随选板合并 |
+| BLE 重配广播间隔 | 低占空比常量（CHK-1 已裁定） | 板级编译期常量 | 不常驻、超时回收 |
+| BLE 连接上限 | 维持 1（既有，不改） | `sdkconfig.defaults` 既有 | 内存红线，禁止放大 |
+| GATT 业务服务 | 无（不新增） | — | 仅 BluFi 配网 profile |
+
+- 无新增 NVS 键、无表/字典/索引变更。
+- 变更记录：20261204_provision-mode-switch DM-CHA-01 新增本节板级配置项，回链 F-10 AC-29/30/31。

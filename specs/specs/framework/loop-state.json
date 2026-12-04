@@ -2,7 +2,7 @@
   "feature": "framework",
   "component_path": "specs/specs/framework",
   "status": "implementing",
-  "currentStep": "IMPLEMENT_DONE",
+  "currentStep": "IMPLEMENT",
   "specState": {
     "specPath": "specify/spec.md",
     "designPath": "specify/design.md",
@@ -12,7 +12,8 @@
     "activeFeatureStep": "③ IMPLEMENT 连续执行段（SPEC 已冻结 batchId 20261109_device-http-auth-B1；CHK/DEC 按用户指令「写好 spec 后直接进入实现阶段」以 AI 推荐答案裁定，留痕 checklists.md）",
     "frCount": 11,
     "acRange": "AC-1~AC-97（本需求新增 AC-91~97）",
-    "designReady": true
+    "designReady": true,
+    "note": " ｜ 20261204_provision-mode-switch SPEC 落盘：F/AC + 设计份 + 确认区已就位，待 7a 裁定、7c 二次确认；未冻结契约、未进 IMPLEMENT"
   },
   "parallelFeature": {
     "feature": "20261105_add-touch-events",
@@ -43,32 +44,31 @@
     }
   ],
   "lastVerify": {
-    "date": "2026-11-10",
-    "round": "20261109_device-http-auth ③ IMPLEMENT 阶段 C 完工（交付闸门通过）",
-    "result": "PASS",
-    "evidence": {
-      "AC-91/92/93": "test/auth host ctest 2/2（test_auth_http 5 例 + test_device_token 9 例，测试名带 AC 号）",
-      "AC-94": "收口扫描：main/ GetNetworkInterface 仅包装自身与 OtaService 助手两处白名单",
-      "AC-95": "server pytest 9/9（middleware 6 + today 设备身份解析 3）；全量回归 424 passed 与主干 415 同构（9 failed/12 errors 全既有 sleep real-e2e 族），零新增失败",
-      "AC-96": "IT-10 真实 QEMU 端到端 PASS：OTA→HMAC 签发→nvs_set_str ws_token 写穿透→日更 Bearer 同 token+Device-Id=000000000003→stub 验签→today 解析成功→download 跟发；0 重启无 panic；boot 期 nvs_get_str ws_token 直载在档",
-      "AC-97": "idf.py build PASS（qemu）；host 套件 19 模块（clock 模块 clock_pack_roundtrip 为主干既有失败）；check_task_caps FAIL=1 与主干同（既有 waveshare_pmu）"
-    },
-    "note": "缺口四分类：missing=0 / partial=0（AC-96 无凭证 401 分支由 server pytest 承接、真实 QEMU 无凭证二轮未跑，断言语义已覆盖）/ skipped=0（环境全满足）/ unrequested=0。XIAOZHI_SDKCONFIG 钩子为 IT-10 测试隔离必需（端口纪律），已登记 design.md §2 落位补充。"
+    "round": "20261204_provision-mode-switch 7c 冻结",
+    "result": "FROZEN",
+    "note": "契约已冻结；阶段 A 拆任务 → 阶段 B 编码+测试 → 阶段 C 完工归档"
   },
   "pendingChangeIds": [
     "F-CHA-01",
-    "D-CHA-02",
-    "DM-CHA-03",
-    "API-CHA-04",
-    "TC-CHA-05",
-    "20261109_device-http-auth/F-CHA-01",
-    "20261109_device-http-auth/D-CHA-02",
-    "20261109_device-http-auth/DM-CHA-03",
-    "20261109_device-http-auth/API-CHA-04",
-    "20261109_device-http-auth/TC-CHA-05"
+    "D-CHA-01",
+    "DM-CHA-01",
+    "API-CHA-02",
+    "TC-CHA-01"
   ],
-  "changeSeq": 10,
-  "openBatch": null,
+  "changeSeq": 15,
+  "openBatch": {
+    "batchId": "20261204_provision-mode-switch-b1",
+    "lifecycle": "frozen",
+    "startedAt": "2026-12-04",
+    "members": [
+      "F-CHA-01",
+      "D-CHA-01",
+      "DM-CHA-01",
+      "API-CHA-02",
+      "TC-CHA-01"
+    ],
+    "note": "7c 显式确认（用户「确认」）契约冻结：设计份唯一真源；进入 IMPLEMENT 阶段 A 拆任务"
+  },
   "frozenBatch": {
     "batchId": "20261109_device-http-auth-B1",
     "lifecycle": "closed",
@@ -81,9 +81,10 @@
     "deliveredAt": "2026-11-10"
   },
   "codeLocation": {
-    "state": "merged",
-    "worktreePath": null,
-    "branch": "xiaozhi-esp32-framework",
-    "mergedAt": "2026-11-10"
+    "state": "worktree",
+    "worktreePath": "/home/leiyf/esp/xiaozhi-esp32-provision-mode",
+    "branch": "xiaozhi-esp32-provision-mode",
+    "mergedAt": null,
+    "note": "20261204_provision-mode-switch 从 master 5ffe3539 新建 worktree；board-moe 既有 xiaozhi-esp32-moe worktree 不触碰、保持原登记"
   }
 }

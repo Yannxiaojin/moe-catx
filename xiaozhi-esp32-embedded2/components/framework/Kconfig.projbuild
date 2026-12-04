@@ -20,3 +20,23 @@ menu "Xiaozhi Task Monitor (统一任务栈水位监控)"
         depends on XZ_TASK_MON_ENABLE
 
 endmenu
+
+menu "配网模式（编译期二选一）"
+    choice XZ_PROVISION_MODE
+        prompt "配网入口模式"
+        default XZ_PROVISION_MODE_AP
+        help
+            编译期择一：AP 热点模式（配置热点 + 配置页）或 BLE 模式（BluFi 配网入口）。
+            BLE 断网重配通道仅在 BLE 模式下启用；声波模式本期不提供。
+
+        config XZ_PROVISION_MODE_AP
+            bool "AP 热点模式"
+            help
+                进入配网态开启 SoftAP 配置热点与配置页（既有主链路）。
+
+        config XZ_PROVISION_MODE_BLE
+            bool "BLE 模式"
+            help
+                进入配网态开启 BluFi 蓝牙配网入口；仅具备 BLE 配网能力的板有效。
+    endchoice
+endmenu

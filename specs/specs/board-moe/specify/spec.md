@@ -209,6 +209,22 @@ status: implementing（当前批 REQ-1~10 / AC-1~10 已全部落地并曾双板�
 - 变更记录：
   - 20261103_moe-bluetooth 新增（蓝牙配网能力域；需求/验收见 `specs/changes/20261103_moe-bluetooth/requirement.md`，技术设计见组件设计份 `specify/xiaozhi-esp32-embedded2-api.md` §7）
 
+### F-10 BLE 低占空比重配通道与配网模式开关板级取值
+
+本板在 F-9 既有 BluFi 配网能力之上新增两项板级能力：① 运行态 WiFi 断链重配时**按需**开启 BLE 广播的低占空比重配通道（复用 F-9 的 BluFi 协议栈与凭据出口，不新增 GATT 业务、不常驻）；② 承载编译期配网模式选择（AP/BLE 二选一）在本板的取值，使框架配网服务进入路径读到生效模式。
+
+- 分层：蓝牙协议栈细节（广播/连接/安全握手）继续全封装在板级组件内，框架保持板级无关 [承 F-9]；板级经既有网络设备 BLE 配网接口（`StartBleProvisioning`/`StopBleProvisioning`）暴露「重配通道启停」，由框架配网服务按 `wifi-provisioning` F-12 的门控条件调用，板级不自行判触发、不自行投业务事件。
+- 低占空比与资源约束：重配通道广播采用低占空比间歇广播（广播间隔/窗口为编译期常量，CHK-1 已裁定为低占空比形态），超时 30s 关闭后 `deinit` 回收 host/controller，不常驻 NimBLE 协议栈；沿用 `sdkconfig.defaults` 既有「BLE 只承担配网、连接数 1」的内存约束，不新增 BLE 连接上限、不引入第二套 GATT 服务。
+- 模式开关取值：板级 `sdkconfig.defaults` 对框架定义的配网模式 choice 择一赋值（AP 或 BLE），随选板机制合并（REQ-19）；未选中本板（qemu/1.75C）不携带该取值、走框架默认模式，配网行为零变化。
+- 与配网态 BLE 入口互斥：配网态 BLE 入口（F-9）与运行态重配通道共用同一 BluFi 单例，板级保证同一时刻只服务一个角色、广播不叠加。
+
+**验收标准**：
+- **AC-29（绑 F-10）**：板级提供「BLE 重配通道启停」接口（经既有网络设备 BLE 能力面），由框架按门控条件调用；板级不含「运行态断链自行开 BLE」「自行投连接失败/成功事件」逻辑；蓝牙协议栈符号仅在板级组件、框架零命中。验证手段：启停接口在位、板级无触发判定分支、框架侧 ble 符号计数 0（锚点归 `-api.md`）。**状态：待实现（QEMU/构建静态断言）**。
+- **AC-30（绑 F-10）**：重配通道为低占空比间歇广播，超时关闭后回收 host/controller（不常驻协议栈）；BLE 连接上限维持 1、不新增 GATT 业务服务；与配网态 BLE 入口互斥，同一时刻只有一个角色持广播。验证手段：广播间隔常量与 timeout 回收路径在位、连接数配置未放大、两入口互斥门控在位（锚点归 `-api.md`；运行级功耗/广播占空比为真机条件项）。**状态：待实现**。
+- **AC-31（绑 F-10）**：本板 `sdkconfig.defaults` 对框架配网模式 choice 给出明确取值（AP 或 BLE，二选一），随选板合并进构建配置；未选中本板的构建不携带该取值、走框架默认；构建产物配置头中生效模式宏/常量被真定义（防历史「宏不可见恒假」教训重演）。验证手段：板级 defaults 取值行在位、构建产物配置头核对宏定义、另两板无该值（锚点归 `quickstart.md`）。**状态：待实现**。
+- 变更记录：
+  - `20261204_provision-mode-switch` 新增 F-10 与 AC-29/30/31（受影响 AC-29, AC-30, AC-31）。
+
 ## 流程描述（跨功能 · 同组件端到端）
 
 ### P-1 选板与构建集成流程（现状）
@@ -285,3 +301,6 @@ status: implementing（当前批 REQ-1~10 / AC-1~10 已全部落地并曾双板�
 
 - F-CHA-01 状态 `pending-impl-sync` · 方向 需求→设计 · 变更项：F-5 追加 AC-28（唤醒采集任务启停并发不变量：`StartDetection`/`StopDetection` 同互斥临界区、`running_==true ⇒ task_` 有效在册、`eTaskGetState`/`DeleteWithCaps` 前判空、超时分支同回收）· 原因：moe 真机 2026-11-28 15:40 播报期崩溃——`tts start → SetPlaying → SetPlaybackWakeDetection → SyncDetection → MoeWakeDevice::StopDetection → eTaskGetState(task_)` 断言；backtrace 用主干 ELF 解析曾错配出 QemuBoard/StopChat，改用 moe worktree 15:13 构建的 ELF 逐帧解析后调用链自洽坐实。属纯 bug 修复暴露的既有 spec 未约束边界（并发启停句柄有效性），按 I-8.1 回原五件套追加 AC · 关联 AC-28 · batchId `20261128_wake-stop-race-01` · 对端设计份同步：`xiaozhi-service/specify/spec.md` AC-175 登记调用方约束；`xiaozhi-esp32-embedded2-api.md` §唤醒检测启停并发契约；`design.md` 增量；`integration-test.md` 无新跨单元集成点（纯板级内部不变量，host/构建静态断言覆盖）。
 - 归因：本条属 bug 暴露的边界补齐（既有 AC-172/173 约束"播报期开 wake"但未约束并发启停下句柄有效性），非规范漏洞、非纯实现偏差；按 I-4.6 不登记 feedback 候选，按 I-4.4.1 在此留归因。
+- 20261204_provision-mode-switch F-CHA-01 · 状态 `pending-impl-sync` · 方向 需求→设计 · 变更项：新增 F-10（BLE 低占空比重配通道 + 模式开关板级取值，AC-29/30/31）· 原因：板级承载断网重配与模式取值 · 对端设计份同步：`design.md`/`data-model.md`/`xiaozhi-esp32-embedded2-api.md`/`integration-test.md` IP-7/IP-8 均记 20261204_provision-mode-switch 段 · batchId `20261204_provision-mode-switch-b1` · 受影响 AC-29~31。
+
+- 20261204_provision-mode-switch F-CHA-02 · 状态 `pending-impl-sync` · 方向 需求↔设计回流（7b）· CHK/DEC 全部按推荐裁定（CHK-1：触发=运行态 WiFi 重连耗尽（上限 5），超时 30s 关广播回落离线入口，低占空比间歇广播；CHK-2：断网重配仅在 BLE 模式编译时启用，AP 模式维持既有重连策略零变化；CHK-3：屏显文案 AP=`WiFi Setup`/`AP: <ssid>`/`Open <url>`、BLE=`WiFi Setup`/`BLE: Xiaozhi-Blufi`/`Use App to Connect`；CHK-4：BLE 仅承载 BluFi 凭据下发与连接状态上报，不新增 GATT 业务帧，配网成功即关通道；DEC-1：choice 定义落框架 provision（板无关）、各板 defaults 择一（REQ-19）。）· 对端设计份 D-CHA-02 已落；batchId `20261204_provision-mode-switch-b1`。
