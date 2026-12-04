@@ -2,7 +2,7 @@
   "feature": "board-moe",
   "component_path": "specs/specs/board-moe",
   "status": "implemented",
-  "currentStep": "IMPLEMENT",
+  "currentStep": "IMPLEMENT_DONE",
   "specState": {
     "specPath": "specify/spec.md",
     "designPath": "specify/design.md",
@@ -33,9 +33,9 @@
     }
   ],
   "lastVerify": {
-    "round": "20261204_provision-mode-switch 7c 冻结",
-    "result": "FROZEN",
-    "note": "契约已冻结；阶段 A 拆任务 → 阶段 B 编码+测试 → 阶段 C 完工归档"
+    "round": "20261204_provision-mode-switch 阶段 C 交付核验",
+    "result": "DELIVERED",
+    "note": "AC-98/39~43/29~31 全覆盖（带 AC 号测试）；IP-7/8/11 测试类已回填；ctest 3/3 全绿；两板 idf.py build EXIT=0 + CreateBoard 唯一强符号；全量 host 28/29（alarm 基线既有失败）；L2 环境限制（无凭据镜像进配网态）已标注；实现口径调整已登记 feedback"
   },
   "pendingChangeIds": [
     "F-CHA-01",
@@ -64,11 +64,12 @@
     "note": "草稿已落：F-5 变更记录追加 20261128 登记（AC-25/26/27 资产保留但播报期不参与）、checklists.md 衔接分节；DEC-4 裁定后回写。旧需求 20261124_self-echo-loop 的 ④⑤ pendingSteps 与本 codeLocation 保持不变直至其收口。 【2026-11-28 已裁定冻结 CHK-8~11/DEC-4 全取 A】"
   },
   "codeLocation": {
-    "state": "worktree",
-    "worktreePath": "/home/leiyf/esp/xiaozhi-esp32-provision-mode",
+    "state": "merged",
+    "worktreePath": null,
     "branch": "xiaozhi-esp32-provision-mode",
-    "mergedAt": null,
-    "note": "20261204_provision-mode-switch 从 master 5ffe3539 新建 worktree；board-moe 既有 xiaozhi-esp32-moe worktree 不触碰、保持原登记"
+    "mergedAt": "2026-12-04",
+    "mergeCommit": "4d8bad2c",
+    "note": "交付闸门通过后自动合并回 master（4d8bad2c），worktree 已清理"
   },
   "implementation": {
     "allTasksDone": true,
