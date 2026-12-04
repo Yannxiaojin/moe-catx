@@ -199,3 +199,12 @@
   - `CaptureTask` 保持先 Give `task_exited_` 再 `vTaskSuspend(nullptr)` 的握手顺序，由 Stop 侧跨任务删除（PSRAM 栈不自删）；新增互斥不得在任务自身上下文递归加同一把锁造成死锁。
 - 不动面：唤醒检测对外接口（`StartDetection`/`StopDetection`/`SetWakeWordModel`）签名与返回语义、命中事件上报、裸麦喂数链路、播报期检测开关策略（对端 AC-172/173）零变更。
 - 验证：静态断言（互斥锁覆盖启停全临界区 + `eTaskGetState` 前 null 守卫 + 超时分支含删除与置空）+ 选中本板构建退出码 0；真机播报期高频启停无 `assert failed: eTaskGetState` 为运行级条件项。
+
+## § 20261204_provision-mode-switch BLE 重配通道板级接口（F-10 · AC-29~31）
+
+- **C-重配通道启停**：板级经既有网络设备 BLE 能力面暴露 `StartBleProvisioning(role=REPROVISION)` / `StopBleProvisioning()`，由框架按门控调用。行为：开启时低占空比广播 BluFi profile；超时/成功后停广播并 `deinit` 回收 host/controller；重复调用幂等；与配网态入口互斥。板级不含触发判定、不投连接成功/失败事件（AC-29/30）。
+- **C-模式取值**：本板 `sdkconfig.defaults` 对框架模式 choice 赋值；构建产物配置头核对生效模式常量真定义（AC-31）。
+- **C-内存约束**：BLE 连接上限维持 1、无新增 GATT 业务服务（AC-30）。
+
+**变更记录**
+- 20261204_provision-mode-switch API-CHA-01 新增本节三项契约（重配启停/模式取值/内存约束），回链 F-10 AC-29~31；consumer 为框架配网服务，readChain=business，无实体。

@@ -23,6 +23,11 @@ CONFIG_BT_ENABLED=y
 CONFIG_BT_NIMBLE_ENABLED=y
 CONFIG_BTDM_CTRL_MODE_BLE_ONLY=y
 CONFIG_BT_NIMBLE_BLUFI_ENABLE=y
+# ── 配网模式选择（20261204_provision-mode-switch / DEC-1/CHK-2）──
+# 框架提供编译期 choice（XZ_PROVISION_MODE_AP / _BLE），本板取 BLE：进入配网态开
+# BluFi 入口，运行态 WiFi 重连耗尽经既有 kNetworkConnectFailed→kProvisioning 链路
+# 复用同一 BLE 入口做重配；不常驻广播、不传业务数据。未选中本板的构建走框架默认 AP。
+CONFIG_XZ_PROVISION_MODE_BLE=y
 # ── NimBLE 连接资源按 BluFi 实际形态收敛（2026-11-07 moe 内存治理）──
 # 本板 BLE 只承担 BluFi 配网（moe_bluetooth.cc 仅注册 blufi profile，无自定义 GATT client
 # 业务），同一时刻只需 1 条 BLE 连接；IDF 默认 3 条连接会按最大值预建连接/ATT 资源，

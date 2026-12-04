@@ -238,3 +238,13 @@
 
 **变更记录**
 - 20261109_device-http-auth `DM-CHA-03` · **frozen（20261109_device-http-auth-B1）** · 新增 §12 设备凭证存储面（namespace `dvc_auth` / 键 `ws_token` / 写入直载口径）；原因：方案 A 需符号级真源承接 AC-91；关联 AC：AC-91；batchId：`20261109_device-http-auth-B1`；对端同步：`spec.md` F-11、`design.md` §7、`-api.md` C-1 §10、`integration-test.md` IP-10。CHK/DEC 按用户授权以推荐答案裁定（`checklists.md` 留痕）。
+
+## 13. 20261204_provision-mode-switch 配网模式编译期常量（AC-98）
+
+| 项 | 取值 | 落点 | 说明 |
+| --- | --- | --- | --- |
+| 配网模式 choice | `AP`(默认)/`BLE` | 框架 provision Kconfig（DEC-1 已裁定落框架） | 编译期常量、单点定义、无持久化 |
+| 生效模式读入口 | 只读 | 框架 provision | 配网服务进入路径读取；非法回落默认 |
+
+- 无新增表/字段/字典/菜单；无 NVS 键。
+- 变更记录：20261204_provision-mode-switch DM-CHA-01 新增 §13（编译期模式常量），回链 AC-98；DEC-1 已回流定稿。

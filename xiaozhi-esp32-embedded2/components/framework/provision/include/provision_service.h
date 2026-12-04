@@ -30,6 +30,13 @@ class App;   // 前置声明：只借用入口基类取板级（避免与 app.h 
 // （kStateEventBase / kMainStateChanged），与设备事件 / 应用事件并列、用同一套 (base, id) 过滤消费。
 class ProvisionService : public Subscriber {
 public:
+    // 编译期配网模式（20261204_provision-mode-switch）：AP 热点 / BLE 二选一，经 Kconfig
+    // XZ_PROVISION_MODE 择一；运行期只读，未配置/非法回落 AP。
+    enum class ProvisionMode { kAp, kBle };
+
+    // 只读取生效模式（编译期单点，无持久化）；框架板级无关，不触达蓝牙栈。
+    static ProvisionMode CurrentMode();
+
     ProvisionService() = default;
     // 析构时若仍处于配网态 ⇒ 回收（停配置页 + 关热点），避免宿主销毁后残留资源。
     ~ProvisionService() override;

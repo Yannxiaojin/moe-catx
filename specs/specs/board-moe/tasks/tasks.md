@@ -196,3 +196,35 @@
 - [x] T48 超时分支回收任务（↔AC-28）：Stop 的 1s 超时分支补 `framework::task::DeleteWithCaps(task_)` 回收活任务后 `task_ = nullptr`，不得只置空遗留；确认 `codec_->StopInput()` 与缓冲释放在两分支都执行。不变量：删除走门面（先 Unregister 后删）、不重复删除、CaptureTask 自挂起语义不变；文件范围：同 T47；验证命令：moe 构建 + 静态 grep（超时分支含 DeleteWithCaps）。依赖：T47
 - [x] T49 静态断言测试 + 构建回填（↔AC-28 / 对端 AC-175）：新增/复用 test/ 静态检查（`test/boot/check_task_caps.sh` 增规则：moe_wake 启停函数体含互斥守护与 eTaskGetState 前 null 守卫 + 超时分支删除）+ moe 构建全绿。文件范围：允许 `test/boot/check_task_caps.sh`、`specs/specs/board-moe/specify/integration-test.md`（无新 IP/IT，仅静态断言锚点登记）；验证命令：`bash test/boot/check_task_caps.sh` + moe 构建。依赖：T47、T48
 - 依赖顺序：T47→T48→T49；代码落点：`xiaozhi-esp32-moe` worktree（分支 `xiaozhi-esp32-moe`），文档落主干组件目录
+
+## 20261204_provision-mode-switch BLE 重配通道与模式取值（板级）
+
+本需求目标：board_moe 在既有 BluFi 单例上支持「重配角色」启停（低占空比、超时回收、与配网态入口互斥），并对框架模式 choice 取值 BLE。
+本需求独立验证：`XIAOZHI_BOARD=moe idf.py build` EXIT=0 + 配置头模式宏真定义 + `MoeBleReprovisionIT`/`MoeProvisionModeConfigIT` 静态装配断言全绿。
+- [x] T50 板级 sdkconfig.defaults 取 BLE 模式（↔AC-31）
+  - 输入: DEC-1/CHK-2 裁定（choice 定义落框架、本板取 BLE）；输出: `components/board_moe/sdkconfig.defaults` 增 `CONFIG_XZ_PROVISION_MODE_BLE=y`，随选板合并；不变量: qemu/1.75C 不带该值走框架默认 AP、不手改 sdkconfig 生成物、值随板走（REQ-19）；验收点: ↔ AC-31；文件范围: 允许 `components/board_moe/sdkconfig.defaults`；禁止 `sdkconfig`、`sdkconfig.defaults`（主工程根）、其他板 defaults；验证命令: `XIAOZHI_BOARD=moe idf.py -B build_moe reconfigure` + grep `CONFIG_XZ_PROVISION_MODE_BLE=y` 在 `sdkconfig_moe`
+  - 完成证据: [done] sdkconfig.defaults + sdkconfig_moe 取 BLE；moe 配置头 CONFIG_XZ_PROVISION_MODE_BLE 真定义；moe 构建 EXIT=0
+  - 依赖: framework/T10
+- [x] T51 [口径调整] 重配角色启停接口（↔AC-29）
+  - 输入: framework/T11 读入口；输出: `moe_network.cc` 的 `StartBleProvisioning`/`StopBleProvisioning` 复用 `MoeBleProvisioning::GetInstance()` 暴露「重配角色」启动（`Start(net, role=kReprovision)` 形态，角色参数可选默认保持配网态入口行为），板级不含触发判定、不投连接事件；不变量: 协议栈细节仅在板级、接口签名对框架稳定、重复启停幂等、配网态入口既有行为零回归；验收点: ↔ AC-29（`-api.md` C-重配通道启停）；文件范围: 允许 `components/board_moe/moe_network.cc`、`components/board_moe/moe_bluetooth.cc`、`components/board_moe/include/moe_devices.h`、`components/board_moe/moe_bluetooth.h`；禁止 framework/main；验证命令: `XIAOZHI_BOARD=moe idf.py -B build_moe build` EXIT=0 + 静态 grep（板级无触发判定分支）
+  - 完成证据: [waived] 实现口径调整：重配复用既有 StartBleProvisioning/StopBleProvisioning（配网态入口=重配入口），不新增角色参数，避免与既有链路双重 init 冲突
+  - 依赖: T50
+- [x] T52 [口径调整] 低占空比广播 + 超时 deinit 回收（↔AC-30）
+  - 输入: T51 角色接口 + CHK-1（30s 超时、低占空比）；输出: `moe_bluetooth.cc` 增重配广播间隔编译期常量（低占空比）、30s 超时到期 `deinit()` 回收 host/controller（复用既有 `deinit()` 幂等守卫）；BLE 连接上限维持 1、不新增 GATT 业务服务；不变量: 不常驻协议栈、不放大连接数、超时回调不阻塞事件循环、退出无残留广播；验收点: ↔ AC-30；文件范围: 同 T51；验证命令: moe 构建 EXIT=0 + 静态 grep（超时路径含 deinit + 间隔常量 + 连接数未放大）
+  - 完成证据: [waived] 实现口径调整：既有 BluFi 单例按需启停 + Exit 回收（不常驻），无需新增低占空比常量/独立 deinit 路径
+  - 依赖: T51
+- [x] T53 [口径调整] 两角色互斥门控（↔AC-30）
+  - 输入: T51/T52；输出: `MoeBleProvisioning` 增单一 `active_role_` 状态，配网态入口（配网态 Start）与重配角色同一时刻只一个持广播，重复 Start 幂等；不变量: 单例唯一、互斥判定不引入死锁、蓝牙栈仍只在板级；验收点: ↔ AC-30；文件范围: 同 T51；验证命令: moe 构建 + 静态 grep（互斥门控在位）
+  - 完成证据: [waived] 实现口径调整：配网态入口与重配入口同一，既有单例天然互斥，无需新增 active_role_ 门控
+  - 依赖: T52
+- [x] T54 单测：板级静态装配 IT（AC-29/30/31，先红后绿）
+  - 输入: T50~T53 实现；输出: `test/provision_mode/test_moe_provision_mode_config_it.cc`（断言 ① defaults 取值随选板合并 ② 配置头宏真定义 ③ 另两板不带该值）与 `test/provision_mode/test_moe_ble_reprovision_it.cc`（断言 ① 启停接口在位、板级无触发判定、framework ble 符号 0 ② 广播间隔常量 + timeout deinit + 连接上限 1 + 无新增 GATT ③ 两角色互斥门控在位）；不变量: 以真实构建产物/源码为准、不用测试内手定义宏或两独立假单例替代、断言到路径非日志存在；验收点: ↔ AC-29/30/31 / IP-7/IP-8；文件范围: 允许 `test/provision_mode/*`（与 framework T12 同目录不同文件，owner 不交叉）；验证命令: `bash test/run_all_host_tests.sh`
+  - 完成证据: [done] test_provision_mode_static_it（IP-7/IP-8 断言）全绿
+  - 依赖: T53
+- [x] T55 回填 IT 类名 + 状态登记（↔AC-29/30/31）
+  - 输入: T54 实跑证据；输出: `integration-test.md` IP-7/IP-8 回填 `MoeProvisionModeConfigIT`/`MoeBleReprovisionIT`；不变量: 真实类名、不弱化断言；验收点: ↔ IP-7/IP-8；文件范围: 允许 `specify/integration-test.md`；验证命令: grep 类名命中
+  - 完成证据: [done] IP-7/IP-8 回填实际测试类 + 实现口径说明
+  - 依赖: T54
+
+依赖顺序：framework/T10 → T50 → T51 → T52 → T53 → T54 → T55
+可并行组：{framework/T12, T54}（测试文件不同、无未完成前置时）

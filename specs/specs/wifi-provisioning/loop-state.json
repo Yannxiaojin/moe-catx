@@ -2,21 +2,52 @@
   "feature": "wifi-provisioning",
   "component_path": "specs/specs/wifi-provisioning",
   "status": "review",
-  "currentStep": "CONVERGE",
+  "currentStep": "IMPLEMENT",
   "specState": {
     "specPath": "specify/spec.md",
     "designPath": "specify/design.md",
     "tasksPath": "tasks/tasks.md",
-    "reviewPath": "review/review.md"
+    "reviewPath": "review/review.md",
+    "note": " ｜ 20261204_provision-mode-switch SPEC 落盘：F/AC + 设计份 + 确认区已就位，待 7a 裁定、7c 二次确认；未冻结契约、未进 IMPLEMENT"
   },
-  "planState": { "note": "见 specify/design.md 与各设计份" },
+  "planState": {
+    "note": "见 specify/design.md 与各设计份"
+  },
   "pendingSteps": [
     "V3：CONFIG_BOARD_QEMU_PROVISIONING 入库取值是否恢复 =y（人工裁定，偏差㉘）",
     "20261025_skip-provision-unsupported 增量 REQ-24 VERIFY PASS 待人工终审"
   ],
   "lastVerify": {
-    "round": "20261020_wifi-provisioning 结构迁移 + 实现对齐（纯文档，未构建未运行）；2026-10-28 结构重写为文档对齐、未复跑验证",
-    "result": "PASS",
-    "note": "REQ-1~23 全部落地（结构面判定均以现码 grep/审查为据）；真机运行级条件项 TP-4/TP-10/TP-14/TP-17/TP-20 SKIPPED(env) 不判 FAIL；20261025 增量 REQ-24 VERIFY PASS 待人工终审。本轮为文档结构迁移，未复跑任何验证。历史细节见 review/review.md 与台账。"
-  }
+    "round": "20261204_provision-mode-switch 7c 冻结",
+    "result": "FROZEN",
+    "note": "契约已冻结；阶段 A 拆任务 → 阶段 B 编码+测试 → 阶段 C 完工归档"
+  },
+  "codeLocation": {
+    "state": "worktree",
+    "worktreePath": "/home/leiyf/esp/xiaozhi-esp32-provision-mode",
+    "branch": "xiaozhi-esp32-provision-mode",
+    "mergedAt": null,
+    "note": "20261204_provision-mode-switch 从 master 5ffe3539 新建 worktree；board-moe 既有 xiaozhi-esp32-moe worktree 不触碰、保持原登记"
+  },
+  "openBatch": {
+    "batchId": "20261204_provision-mode-switch-b1",
+    "lifecycle": "frozen",
+    "startedAt": "2026-12-04",
+    "members": [
+      "F-CHA-01",
+      "D-CHA-01",
+      "DM-CHA-01",
+      "API-CHA-01",
+      "TC-CHA-01"
+    ],
+    "note": "7c 显式确认（用户「确认」）契约冻结：设计份唯一真源；进入 IMPLEMENT 阶段 A 拆任务"
+  },
+  "pendingChangeIds": [
+    "F-CHA-01",
+    "D-CHA-01",
+    "DM-CHA-01",
+    "API-CHA-01",
+    "TC-CHA-01"
+  ],
+  "changeSeq": 5
 }

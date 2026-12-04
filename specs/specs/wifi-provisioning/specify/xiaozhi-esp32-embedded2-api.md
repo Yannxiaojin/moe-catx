@@ -256,3 +256,13 @@ POST /save → 凭据写入 → ConnectWifi()（已配网 ⇒ 立即补投 kNetw
 - **㉝ 结构迁移口径登记**：REQ-1~23 按**能力域**单一维度重切为 F-1~F-10（映射表见 `spec/spec.md`）；AC-1~32 原号保留、新增 AC-33~37；TP-1~20 原号保留、新增 TP-21~25；实现符号从 F 正文与 AC 判定句剥离（符号真源归本文件与 `data-model.md`），执行命令统一归 `quickstart.md`；跨组件引用改指新路径 `specs/specs/<组件>/`。
 - **㉞ 旧文件矛盾（迁移轮复核结论）**：① 旧 `tasks.md` 中 round 5/6 若干任务（T-11~T-18、C-3 的 r5~r8 项）未勾选，但现码可证对应能力已落地（真机字形/回落/补帧 → ㉖ 换代；框架上提 → ⑭ 全量在码）；② 旧 `spec.md`/`requirements.md` 头 `status: done` 与上述未勾项并存；③ 旧 `spec.md`「验证手段口径」的默认板表述与现 `CMakeLists.txt:11` 冲突（㉒）。处置：迁移后按现码判「已落地」并把矛盾与条件项（TP-4/TP-10/TP-14/TP-17/TP-20、C-2r3 可选未实跑）如实登记于 `../.loop-state.json` 与 `../tasks/tasks.md` 未闭环节，不改动旧文件、不伪造执行结果。
 - **㉟ 启动分支缺「能否配网」前置 ⇒ 无配网能力设备永久停留配网态（20261025_skip-provision-unsupported，REQ-24 / AC-38）**：旧判定只问「是否需要配网」（有设备问 `RequiresProvisioning()`、无设备回落 `!HasWifiCredential()`），从不问「能否配网」；moe 真机（无网络设备 + 无凭据）因此进配网态，而服务在不支持分支只打印、不投出口事件 ⇒ 状态永久停留、画面停在 boot screen。处置：判定抽纯函数 `app_provision_need.h` 并前置能力判定（不支持 ⇒ 不进配网态，打印跳过原因），服务分支与服务承载层次**均不改动**、不伪造成功出口；可配网的虚拟板 / 1.75C 行为零变更。属口径补全（spec 原未覆盖「配不了网不该进配网态」），非纯缺陷恢复。
+
+## § 20261204_provision-mode-switch 配网模式选择与 BLE 重配接口契约（F-11/F-12 · AC-39~43）
+
+- **C-模式读入口**：框架 provision 暴露编译期模式只读取值接口（生效值 `AP`/`BLE`，单点定义、非法回落默认）。consumer：配网服务进入路径；readChain：business（本地编译期常量，非平台）；entityResolve：不适用（无实体）。行为：运行期只读不可变；未配置/非法回落 `AP` 并打印可观测日志（AC-39）。
+- **C-屏显分支**：`Present()` 按生效模式二分——AP 模式绘制既有热点三行，BLE 模式绘制 `WiFi Setup`/`BLE: Xiaozhi-Blufi`/`Use App to Connect`；无显示设备判空跳过；日志两模式均含模式标识（AC-40，文案 CHK-3 已裁定按此定稿）。
+- **C-重配门控与启停**：框架在「生效模式=BLE」且「运行态重连耗尽（F-8）且非健康链路（F-9 守卫）」时，经网络设备 BLE 能力面调 `StartBleProvisioning`（重配角色）；超时到期或凭据成功即调 `StopBleProvisioning`。板级实现见 board-moe C-重配通道。重复调用幂等，与配网态 BLE 入口互斥（AC-41/43）。
+- **C-凭据闭环复用**：重配经标准 BluFi 凭据事件走既有 `Provision::SaveWifiCredential` + `ConnectWifi`，不新增 opcode、不传业务数据（AC-42）。
+
+**变更记录**
+- 20261204_provision-mode-switch API-CHA-01 新增本节四项契约（模式读入口/屏显分支/重配门控启停/凭据闭环复用），回链 F-11/F-12 AC-39~43；consumer 为配网服务与板级 BLE 能力面，readChain=business，无实体。

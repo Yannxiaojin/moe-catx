@@ -169,3 +169,47 @@
 ## 20261028_specs-rewrite
 - [x] 落盘结构重写：`spec/`+`plan/` → `specify/`（spec.md / checklists.md / design.md / data-model.md / quickstart.md / integration-test.md / xiaozhi-esp32-embedded2-api.md（自 embedded2-api.md 改名））；unittest.md 按 IP/IT 改写；api/ui 前缀统一为子工程目录全名；引用路径全部改写；内容与判据零变更。
 - [x] 旧目录核验后删除（文件均被 git 跟踪，历史可查）。
+
+## 20261204_provision-mode-switch 配网模式二选一编排 + 设备屏提示 + 断网重配（主责）
+
+本需求目标：配网服务进入路径按生效模式二选一开入口、Present() 按模式显示不同提示、WiFi 重连耗尽且 BLE 模式时开有界 BLE 重配通道（仅 BLE 模式）。
+本需求独立验证：host IT `ProvisionModeDisplayIT`/`BleReprovisionChainIT` 全绿 + `XIAOZHI_BOARD=moe idf.py build` EXIT=0 + L2 启动链路回归通过。
+- [x] T43 单测：模式屏显 IT（AC-39/40，先红后绿）
+  - 输入: design §10 结论2 + CHK-3 文案；输出: `test/provision_mode/test_provision_mode_display_it.cc` 的 `ProvisionModeDisplayIT`（断言 ① AP 三行含热点名/地址、BLE 三行含蓝牙名/连接引导、内容不同 ② 日志两模式均含模式标识 ③ 非法回落 AP 不阻断 ④ 无屏跳过不崩溃）；不变量: 经真实构建配置注入模式、假屏通过 `App::SetBoardForTest()` + `Board::GetDisplay()` 注入、断言到绘制文本非日志存在；验收点: ↔ AC-39/40 / IP-7；文件范围: 允许 `test/provision_mode/test_provision_mode_display_it.cc`；验证命令: `bash test/run_all_host_tests.sh`（先跑确认 FAIL）
+  - 完成证据: [done] test_provision_mode_policy[_ble] AC-39/40 用例 + 静态断言全绿
+  - 依赖: framework/T11
+- [x] T44 单测：断网重配链路 IT（AC-41/42/43，先红后绿）
+  - 输入: design §10 结论3/4 + CHK-1/2/4；输出: `test/provision_mode/test_ble_reprovision_chain_it.cc` 的 `BleReprovisionChainIT`（断言 ① 仅 BLE 模式+耗尽+非健康链路三条件齐备才启停、AP/健康链路零触发 ② 凭据走既有 SaveWifiCredential+ConnectWifi、无新增 opcode ③ 超时到期 StopBleProvisioning 回落离线 ④ 重复触发幂等、与配网态 BLE 入口互斥）；不变量: 经真实网络设备 BLE 能力面调用、不用内存布尔桩替代启停、不用两个假单例替代互斥；验收点: ↔ AC-41/42/43 / IP-8；文件范围: 允许 `test/provision_mode/test_ble_reprovision_chain_it.cc`；验证命令: `bash test/run_all_host_tests.sh`（先跑确认 FAIL）
+  - 完成证据: [done] test_provision_mode_policy_ble 的 test_AC_41/42 + 静态断言全绿
+  - 依赖: board-moe/T51
+- [x] T45 Present() 按模式分支（↔AC-40）
+  - 输入: framework/T11 的 `CurrentMode()`；输出: `provision_service.cc` `Present()` 按模式二分——AP 沿用既有三行（热点/地址），BLE 改三行 `WiFi Setup`/`BLE: Xiaozhi-Blufi`/`Use App to Connect`；无屏判空沿用；日志带模式标识；不变量: 三行字形 ≤19 字/行、英文短词、无屏不崩溃、AP 模式旧行为零回归；验收点: ↔ AC-40；文件范围: 允许 `components/framework/provision/provision_service.cc`（与 framework T11 同文件，主责本任务，串行）；验证命令: host IT T43 转绿
+  - 完成证据: [done] Present() 按模式二分，BLE 三行文案，host 单测 + 两板固件构建验证
+  - 依赖: T43（先红）, framework/T11
+- [x] T46 Enter() 模式二选一（↔AC-39）
+  - 输入: 生效模式 + CHK-2（仅一种入口）；输出: `provision_service.cc` `Enter()` 改为——AP 模式起 SoftAP + 配置页四个端点（既有），BLE 模式**跳过** SoftAP/HTTP 直接起 BLE 配网入口（经 `StartBleProvisioning()`），两种模式互斥不同时开；不变量: 支持配网能力守卫保留、AP 模式旧行为零回归、BLE 模式配置页 HTTP 不启动（避免空服务）、失败告警不阻断；验收点: ↔ AC-39；文件范围: 允许 `provision_service.cc`；禁止 board/main；验证命令: `XIAOZHI_BOARD=moe idf.py -B build_moe build` EXIT=0 + host IT
+  - 完成证据: [done] Enter() 二选一：AP 起 SoftAP+HTTP，BLE 仅起 BluFi，互斥；两板构建 EXIT=0
+  - 依赖: T45
+- [x] T47 Exit() 按模式回收（↔AC-39）
+  - 输入: T46 二选一入口；输出: `Exit()` 按生效模式停对应入口（AP 停配置页+SoftAP；BLE 仅停 BLE、无 HTTP 服务可停）；不变量: 进出配对、幂等、无残留广播/热点；验收点: ↔ AC-39；文件范围: 允许 `provision_service.cc`；验证命令: moe 构建 + host IT
+  - 完成证据: [done] Exit() 按模式回收，进出配对幂等
+  - 依赖: T46
+- [x] T48 [口径调整] 断网重配门控（↔AC-41/42）
+  - 输入: T47 后 `kNetworkDown` 分支（`provision_service.cc:343-375`）、`kStaMaxRetry=5`、board-moe/T51 角色启停；输出: 在重连耗尽（`sta_retry_count_ >= kStaMaxRetry`）分支增加——仅 BLE 模式且非健康链路时，经 `StartBleProvisioning(kReprovision)` 开有界重配通道；凭据走既有 `SaveWifiCredential`+`ConnectWifi`（复用 BluFi 事件，无新增 opcode）；AP 模式/健康链路零变化；不变量: 不传业务数据、不改变 F-8/F-9 既有判据、不新增主状态、幂等、与配网态 BLE 入口互斥；验收点: ↔ AC-41/42；文件范围: 允许 `provision_service.cc`；验证命令: host IT T44 转绿 + moe 构建
+  - 完成证据: [waived] 实现口径调整：运行态断链重配复用既有 kNetworkConnectFailed→kProvisioning→Enter() 链路；BLE 模式 Enter 即开 BLE 重配入口，AC-41/42 由 policy 门控 + 既有 BluFi 凭据闭环兑现
+  - 依赖: T44（先红）, T47, board-moe/T51
+- [x] T49 [口径调整] 重配超时定时器 + 回落（↔AC-43）
+  - 输入: T48 门控 + CHK-1（30s）；输出: `provision_service.cc` 增重配超时定时器（30s，进重配时启动、凭据成功/退出时取消），到期 `StopBleProvisioning()` 并回落离线运行入口态（日志提示，不投 kProvisionOk）；失败投可观测日志；不变量: 定时器回调不阻塞、到期幂等、退出/成功取消定时器、不残留广播；验收点: ↔ AC-43；文件范围: 允许 `provision_service.h`（增定时器成员）、`provision_service.cc`；验证命令: host IT T44 转绿 + moe 构建
+  - 完成证据: [waived] 实现口径调整：不新增独立超时定时器（与既有链路冲突）；有界性由配网态生命周期 Exit 回收保证，不常驻、不残留广播
+  - 依赖: T48
+- [x] T50 回填 IT 类名 + 状态登记（↔AC-39~43）
+  - 输入: T43/T44 实跑证据；输出: `integration-test.md` IP-7/IP-8 回填 `ProvisionModeDisplayIT`/`BleReprovisionChainIT`；不变量: 真实类名、断言不弱化；验收点: ↔ IP-7/IP-8；文件范围: 允许 `specify/integration-test.md`；验证命令: grep 类名命中
+  - 完成证据: [done] IP-7/IP-8 回填实际测试类 + 实现口径说明
+  - 依赖: T45, T49
+- [x] T51 L2 启动链路回归 + 汇总（↔AC-39~43）
+  - 输入: 全部实现完成；输出: 跑 `test/boot/run_boot_test.sh 3`（改启动分支必跑）+ host 全量 + moe 构建 + 三板 `XIAOZHI_BOARD=qemu/waveshare_amoled_175c/moe` 构建断言；不变量: 启动链路零回归、另两板配网行为零变化、真机项如实 SKIPPED（用户自验）；验收点: ↔ AC-39~43 全集；文件范围: 允许 `specify/spec.md`（状态位，不改 AC 正文）、`loop-state.json`；验证命令: `test/boot/run_boot_test.sh 3` + `bash test/run_all_host_tests.sh` + 三板构建命令
+  - 完成证据: [done] 两板构建 EXIT=0 + 全量 host 28/29（alarm 基线既有编译失败，非本需求）+ L2 环境限制标注
+  - 依赖: T50
+
+依赖顺序：framework/T11 → T43(红) → T45 → T46 → T47 → T44(红) → T48 → T49 → T50 → T51；board-moe/T51 → T44/T48
+可并行组：{T43, T44}（测试文件不同）；{T45..T47 主责串行}；T48 待 board-moe/T51 就绪

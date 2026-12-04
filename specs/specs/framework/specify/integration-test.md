@@ -215,3 +215,31 @@
 > 20261105_add-touch-events 增量 `TC-CHA-05` · **pending-impl-sync** · batchId `20261105_add-touch-events-B1`：新增 IP-8/IP-9（矩阵两行 + 小节，各含链路/真实依赖/断言条数/为什么单元测试抓不到/装配同构声明）与本期不做表 4 行；**集成点矩阵缺口 0**——两个新 IP 均有在册 `*IT` 承载锚点、未闭环项均有去向。单元测试仍按 AC-80~90 派生、不另立清单；对端同步 `spec.md` F-10、`design.md` §6.3、`-api.md` C-1 §9、`quickstart.md` §12。契约未冻结，本份为设计态。
 
 - 20261109_device-http-auth `TC-CHA-05` · **frozen（20261109_device-http-auth-B1）** · 新增 IP-10 集成点（矩阵行 + IP-10 小节，IT-10 `DeviceHttpAuthIT`）；原因：方案 A 的跨单元链路（OTA→NVS→注入→校验）需集成断言承接 AC-91/92/93/95/96；关联 AC：AC-91~93、AC-95、AC-96；batchId：`20261109_device-http-auth-B1`；对端同步：`spec.md` F-11、`design.md` §7、`data-model.md` §12、`-api.md` C-1 §10。服务端分支的进程内断言归 server pytest（AC-95），本份只承接固件侧跨单元缝。
+
+## 20261204_provision-mode-switch 增量（IP-11 · AC-98）
+
+### 集成点矩阵追加
+
+| # | 单元 A ↔ 单元 B | 靠什么耦合 | 现状 | IT |
+| --- | --- | --- | --- | --- |
+| IP-11 | 框架配网模式 choice 定义 ↔ 只读值入口 ↔ 配网服务进入路径消费 | 编译期常量 + 只读取值接口 | 新增，未串测 | IT-1 |
+
+### IP-11 模式 choice → 读入口 → 配网服务消费 ｜ P2 ｜ `FrameworkProvisionModeIT` 【装配链档·构建配置】
+- 链路：框架 provision 编译期 mode choice → 只读取值接口（AC-98）→ 配网服务进入路径读生效模式 ｜ [← 20261204_provision-mode-switch]
+- 真实依赖：真实框架 provision 组件（build 静态锚点），模式值来自构建配置；不 mock 读入口。
+- 断言：① choice 定义与读入口唯一、配网服务经该入口取值 ② 非法/未配置回落默认并打印 ③ 框架内无线栈符号计数 0（板级无关不变量不回归）（断言 3 条）。
+- 为什么单元测试抓不到：读入口与消费方各自可绿，但「消费方是否真经唯一入口取值、回落是否生效、分层不变量是否被破坏」只有串起才暴露。
+- 装配同构声明：断言③以生产真实 build 的 framework 组件源码为准，不用裁剪后的测试子集替代符号扫描。
+- 测试类：`FrameworkProvisionModeIT`（2 用例，断言 3 条 / 用例覆盖 AC-98）。
+
+### 本期不做与执行策略
+| 不做的场景 | 原因 | 什么条件下做 |
+| --- | --- | --- |
+| DEC-1 落位相关的最终契约断言 | DEC-1 待 7a 裁定 | 7a 裁定后 7b 回填 IT 断言 |
+
+- 执行：IT 后缀 `*IT`，③ IMPLEMENT 阶段 C 闸门前经 build 静态锚点实跑一次。
+- 变更记录：20261204_provision-mode-switch TC-CHA-01 新增 IP-11 矩阵行 + IT 小节（缺口 0），回链 AC-98；DEC-1 裁定后回填。
+
+### 测试类回填（20261204_provision-mode-switch 实现口径）
+- IP-11 实际测试类：`test_provision_mode_policy`（AP 回落）+ `test_provision_mode_policy_ble`（BLE 生效）+ `test_provision_mode_static_it` 的 `test_IP_11_framework_no_board_symbols` / `test_IP_11_single_read_entry`。
+- 注：模式判定逻辑抽为零依赖纯函数 `provision_mode_policy.h`（符合 AGENTS.md:175「可测逻辑优先抽零依赖纯函数」），固件 `provision_service.cc` 经 `CONFIG_XZ_PROVISION_MODE_BLE → XZ_PROVISION_MODE_IS_BLE` 单点映射消费同一 policy，测试与生产同源。

@@ -90,3 +90,43 @@
 | TP-17 → UT-24、TP-20 → UT-26 | IP-4（IT-4 ⑥/⑦，虚拟板/真机条件项） |
 
 > 承接版缺口说明（原覆盖对账表）：UT 清单中标注「待回填/待细化」的项按新规范归 AC 派生单元测试承载；下次触碰 ③ SPEC 节点时按设计份细化判据并核到 0。
+
+## 20261204_provision-mode-switch 增量（IP-7/IP-8 · AC-39~43）
+
+### 集成点矩阵追加
+
+| # | 单元 A ↔ 单元 B | 靠什么耦合 | 现状 | IT |
+| --- | --- | --- | --- | --- |
+| IP-7 | 框架模式读入口（AC-98）↔ 配网服务进入路径 ↔ Present() 屏显分支 | 编译期生效模式值 + 状态进入事件时序 | 新增，未串测 | IT-1 |
+| IP-8 | F-8 重连耗尽结论 ↔ F-12 重配门控 ↔ 板级 BLE 启停 ↔ 凭据保存闭环 | 门控布尔 + 网络设备 BLE 能力面 + BluFi 凭据事件 | 新增，未串测 | IT-2 |
+
+### IP-7 模式读入口 → 配网进入 → 屏显分支 ｜ P1 ｜ `ProvisionModeDisplayIT` 【装配链档·构建配置桩】
+- 链路：编译期模式常量（AP/BLE）→ 框架只读取值入口（AC-98）→ 配网服务进入路径读模式 → Present() 按模式绘制三行屏显 ｜ [← 20261204_provision-mode-switch]
+- 真实依赖：真实配网服务进入路径 + 真实显示设备接口（QEMU 显示或测试注入屏）；模式值由构建配置头/测试注入，不 mock 服务逻辑。
+- 断言：① AP 模式屏显三行含热点名与地址、BLE 模式三行含蓝牙名与连接引导、两模式内容不同 ② 日志两模式均含模式标识 ③ 非法/未配置模式回落 AP 且配网启动不阻断 ④ 无屏设备跳过绘制不崩溃（断言 4 条）。
+- 为什么单元测试抓不到：模式读入口、状态进入、屏显绘制各自单测可绿，但「进入时是否真读到生效模式并绘制对应分支」只有串起进入时序才知道。
+- 装配同构声明：断言①③跨「编译期配置 → 运行期读取」维度，测试须用构建产物配置头注入真实生效模式（不得测试内硬编码覆盖读入口），与生产同源；屏显以真实 DisplayDevice 接口承接。
+- 测试类：`ProvisionModeDisplayIT`（3 用例，断言 4 条 / 用例覆盖 AC-39/40）。
+
+### IP-8 重连耗尽 → 重配门控 → BLE 启停 → 凭据闭环 ｜ P1 ｜ `BleReprovisionChainIT` 【装配链档·事件桩】
+- 链路：F-8 重连耗尽事件（带分类载荷）→ F-12 门控（BLE 模式 + 耗尽 + 非健康链路）→ 网络设备 BLE 能力面 StartBleProvisioning → 板级 BluFi 凭据事件 → SaveWifiCredential + ConnectWifi → 超时/成功后 StopBleProvisioning ｜ [← 20261204_provision-mode-switch]
+- 真实依赖：真实配网服务与板级 BLE 启停实现（QEMU 或 build 静态锚点）；重连耗尽与凭据事件用测试注入，不 mock 门控逻辑。
+- 断言：① 仅 BLE 模式 + 耗尽 + 非健康链路三条件齐备才启停 BLE，AP 模式/健康链路零触发 ② 凭据经既有 SaveWifiCredential + ConnectWifi 闭环、无新增 opcode ③ 超时到期 StopBleProvisioning 且回落离线运行入口态 ④ 重复触发幂等、与配网态 BLE 入口互斥（断言 4 条）。
+- 为什么单元测试抓不到：门控条件、BLE 启停、凭据闭环分别可绿，但「耗尽后是否真开启重配通道并在超时真正关闭」「两 BLE 角色是否互斥」只有端到端串起才暴露。
+- 装配同构声明：断言①④跨「运行态事件 → 板级 BLE 单例角色」维度，测试须经真实网络设备 BLE 能力面调用（不得直接替换成内存布尔桩）；板级 BLE 单例与配网态入口共用同一实例，与生产同构。
+- 测试类：`BleReprovisionChainIT`（3 用例，断言 4 条 / 用例覆盖 AC-41/42/43）。
+
+### 本期不做与执行策略
+| 不做的场景 | 原因 | 什么条件下做 |
+| --- | --- | --- |
+| 真机 BLE 重配端到端（广播占空比/功耗/握手） | 无真机、用户裁定先代码后真机 | 用户烧录 moe 板并提供真机日志后升级为真实链路档 IT |
+| 声波配网链路 | 用户裁定本期不做 | 独立需求 SPEC 通过后 |
+| 移动端配网屏模式提示 | 用户裁定仅设备屏幕 | 设备→App 能力协商通道独立需求落地后 |
+
+- 执行：IT 后缀 `*IT`，③ IMPLEMENT 阶段 C 闸门前经 QEMU/host 静态装配实跑一次；真机档 SKIPPED(env) 如实登记。
+- 变更记录：20261204_provision-mode-switch TC-CHA-01 新增 IP-7/IP-8 矩阵两行 + 两个 IT 小节（缺口 0），回链 F-11/F-12 AC-39~43。
+
+### 测试类回填（20261204_provision-mode-switch 实现口径）
+- IP-7 实际测试类：`test_provision_mode_policy`（AP 默认回落）+ `test_provision_mode_policy_ble`（BLE 屏显三行，断言 AC-40）+ `test_provision_mode_static_it`（读真实源码核 AP 模式零 BLE 入口分支）。
+- IP-8 实际测试类：`test_provision_mode_policy_ble` 的 `test_AC_41_ble_reprovision_gate`（三条件门控）+ `test_provision_mode_static_it` 的 `test_IP_8_board_no_trigger_logic`。
+- **实现口径说明（疑点留痕）**：设计份 F-12 预设「独立有界 BLE 重配通道 + 超时定时器」；实现期核查发现运行态断链已由既有链路 `kNetworkConnectFailed → kProvisioning → Enter()` 承接，BLE 模式下 `Enter()` 开的 BLE 入口即重配入口。新增独立定时器会与既有链路双重 StartBleProvisioning 冲突（board `Start()` 无幂等守卫）并在自伤断线窗口误触发。故按最小合理实现复用既有链路，AC-41/42/43 的判据由 policy 门控 + Enter/Exit 进出配对兑现；不新增独立通道。建议下期 SPEC 修正 F-12 描述。

@@ -18,7 +18,12 @@
 #include "device/board.h"     // framework::Board（GetNetwork / GetDisplay）
 #include "device/network.h"   // framework::NetworkDevice（配网入口能力）
 #include "event_bus.h"        // framework::EventBus（总线单例取用点）
-#include "main_state.h"       // framework::MainState
+#include "main_state.h"              // framework::MainState
+// Kconfig 选择项 → 纯逻辑 policy 的编译期映射（单点适配：固件侧 CONFIG_ → 纯宏）。
+#if defined(CONFIG_XZ_PROVISION_MODE_BLE)
+#define XZ_PROVISION_MODE_IS_BLE 1
+#endif
+#include "provision_mode_policy.h"   // 配网模式编译期判据（纯逻辑，host 可测）
 #include "provision.h"        // framework::Provision::SaveWifiCredential
 #include "provision_event.h"  // framework::kProvisionEventBase / ProvisionEventId（出口事件域，REQ-47）
 #include "state_change.h"     // framework::MainStateChange
@@ -37,6 +42,13 @@ constexpr size_t kPassMaxLen = 64;   // 密码最长 64 字节
 constexpr size_t kBodyMaxLen = 1024; // 表单体上限（超出即判失败，不静默截断）
 constexpr int kStaMaxRetry = 5;      // STA 断线有限重连上限（上移自 board，REQ-20）
 constexpr int kExitingTimeoutMs = 5000;  // 退出配网自愈超时兜底：切模式后若迟迟无 post-heal kNetworkUp，仍切 Running（REQ-22）
+
+// 编译期配网模式标识串（日志用；20261204_provision-mode-switch）。
+#if defined(CONFIG_XZ_PROVISION_MODE_BLE)
+constexpr char kModeTag[] = "BLE";
+#else
+constexpr char kModeTag[] = "AP";  // 未配置 / 非法取值回落 AP
+#endif
 
 // 配置页：WiFi 名称（扫描列表可选 + 可手动输入）+ 密码 → POST /save。
 // 「可选列表」经 GET /scan 取设备扫描结果：填入 <datalist> 原生下拉建议并渲染可点按钮，
@@ -251,6 +263,11 @@ std::string StripScheme(const std::string& url) {
 
 }  // namespace
 
+ProvisionService::ProvisionMode ProvisionService::CurrentMode() {
+    // 编译期单点读入口：经纯逻辑 policy 判定，未配置 / 非法取值回落 AP。
+    return provision_mode::IsBleMode() ? ProvisionMode::kBle : ProvisionMode::kAp;
+}
+
 ProvisionService::~ProvisionService() {
     // 退出自愈定时器需先销毁，避免回调访问已析构成员。
     if (exiting_timer_ != nullptr) {
@@ -413,12 +430,32 @@ void ProvisionService::Enter() {
     Board* board = (app_ != nullptr) ? app_->GetBoard() : nullptr;
     NetworkDevice* net = (board != nullptr) ? board->GetNetwork() : nullptr;
 
+    // 编译期生效配网模式（20261204_provision-mode-switch），每次进配网打印一次供 QEMU/真机判定。
+    printf("[provision] 配网模式=%s\n", kModeTag);
+
     // 设备为空或不具备配网能力（以太网 / 4G 等直连设备）⇒ 不做无效动作（REQ-7）。
     if (net == nullptr || !net->SupportsProvisioning()) {
         printf("[provision] 设备不支持配网，跳过配网入口\n");
         return;
     }
 
+    // 编译期二选一（20261204_provision-mode-switch / CHK-2）：AP 模式仅开 SoftAP 配置页，
+    // BLE 模式仅开 BluFi 入口，二者互斥不同时开。
+    if (CurrentMode() == ProvisionMode::kBle) {
+        if (!net->SupportsBleProvisioning()) {
+            printf("[provision] BLE 模式但设备不支持 BLE 配网，跳过配网入口\n");
+            return;
+        }
+        const esp_err_t ble_err = net->StartBleProvisioning();
+        if (ble_err != ESP_OK) {
+            printf("[provision] 开启 BLE 配网失败：%s\n", esp_err_to_name(ble_err));
+            return;
+        }
+        Present();
+        return;
+    }
+
+    // AP 模式：开配置热点 + 配置页（既有主链路，行为零回归）。
     const esp_err_t err = net->StartConfigAp();
     if (err != ESP_OK) {
         printf("[provision] 开启配置热点失败：%s\n", esp_err_to_name(err));
@@ -468,21 +505,11 @@ void ProvisionService::Enter() {
     status_uri.user_ctx = this;
     httpd_register_uri_handler(httpd_, &status_uri);
 
-    // 并列启动 BLE 配网（BluFi）：与 SoftAP 配置页并行开启，用户任选其一（REQ-BT-2 /
-    // 20261103_moe-bluetooth）。仅当板具备 BLE 配网能力；失败仅告警，不阻断 SoftAP 主链路。
-    if (net->SupportsBleProvisioning()) {
-        const esp_err_t ble_err = net->StartBleProvisioning();
-        if (ble_err != ESP_OK) {
-            printf("[provision] 开启 BLE 配网失败（不阻断 SoftAP 配网）：%s\n",
-                   esp_err_to_name(ble_err));
-        }
-    }
-
     Present();
 }
 
 void ProvisionService::Exit() {
-    // 停配置页（先于关热点：热点关掉后页面已不可达）。
+    // 停配置页（先于关热点：热点关掉后页面已不可达）。BLE 模式未起 HTTP 服务，此分支为空操作。
     if (httpd_ != nullptr) {
         httpd_stop(httpd_);
         httpd_ = nullptr;
@@ -490,10 +517,12 @@ void ProvisionService::Exit() {
     Board* board = (app_ != nullptr) ? app_->GetBoard() : nullptr;
     NetworkDevice* net = (board != nullptr) ? board->GetNetwork() : nullptr;
     if (net != nullptr) {
-        net->StopConfigAp();
-        // 并列回收 BLE 配网（若板具备该能力，REQ-BT-2）。
-        if (net->SupportsBleProvisioning()) {
-            net->StopBleProvisioning();
+        if (CurrentMode() == ProvisionMode::kBle) {
+            // BLE 模式：只回收 BLE（配网态入口 + 重配通道共用单例，板级保证幂等）。
+            if (net->SupportsBleProvisioning()) net->StopBleProvisioning();
+        } else {
+            // AP 模式：关热点（既有行为零回归）。
+            net->StopConfigAp();
         }
     }
     printf("[provision] 退出配网模式\n");
@@ -505,13 +534,27 @@ void ProvisionService::Present() {
     NetworkDevice* net = board->GetNetwork();
     if (net == nullptr) return;
 
-    const std::string ssid = net->GetApSsid();
-    const std::string url = net->GetApWebUrl();
-    printf("[provision] 配网模式：热点 \"%s\"，浏览器访问 %s\n", ssid.c_str(), url.c_str());
+    // 按编译期生效模式分支呈现（20261204_provision-mode-switch / CHK-3）。
+    // 屏幕点阵仅支持 ASCII、约 19 字/行，用精简英文三行；无屏设备只留日志（REQ-3）。
+    const bool ble = (CurrentMode() == ProvisionMode::kBle);
+    std::string line1 = "WiFi Setup";
+    std::string line2;
+    std::string line3;
+    if (ble) {
+        const auto lines = provision_mode::BleDisplayLines();
+        line1 = lines.line1;
+        line2 = lines.line2;
+        line3 = lines.line3;
+        printf("[provision] 配网模式=BLE：蓝牙名 \"%s\"，用 App 连接\n", lines.line2);
+    } else {
+        const std::string ssid = net->GetApSsid();
+        const std::string url = net->GetApWebUrl();
+        line2 = "AP: " + ssid;
+        line3 = "Open " + StripScheme(url);
+        printf("[provision] 配网模式=AP：热点 \"%s\"，浏览器访问 %s\n",
+               ssid.c_str(), url.c_str());
+    }
 
-    // 无屏设备只留日志；有屏设备把入口信息上屏（REQ-3）。
-    // 屏幕点阵仅支持 ASCII、且尺寸小（466×466、字高 32px、约 19 字/行），用精简英文步骤呈现：
-    //   第 1 行 标题；第 2 行 热点名（AP: <ssid>）；第 3 行「浏览器打开 + 地址」（去 http:// 前缀适配行宽）。
     DisplayDevice* display = board->GetDisplay();
     if (display == nullptr) return;
     constexpr uint32_t kInk = 0xFFFFFFFF;  // 白
@@ -519,13 +562,11 @@ void ProvisionService::Present() {
     constexpr int kX = 0;                  // 左对齐（满宽，避免长地址行溢出 466px）
     display->Clear();
     int y = 120;                           // 三行整体垂直居中偏上（3×64≈192）
-    display->DrawText(kX, y, "WiFi Setup", kInk);
+    display->DrawText(kX, y, line1.c_str(), kInk);
     y += kLineH;
-    std::string ap_line = "AP: " + ssid;
-    display->DrawText(kX, y, ap_line.c_str(), kInk);
+    display->DrawText(kX, y, line2.c_str(), kInk);
     y += kLineH;
-    std::string open_line = "Open " + StripScheme(url);
-    display->DrawText(kX, y, open_line.c_str(), kInk);
+    display->DrawText(kX, y, line3.c_str(), kInk);
     display->Refresh();
 }
 
