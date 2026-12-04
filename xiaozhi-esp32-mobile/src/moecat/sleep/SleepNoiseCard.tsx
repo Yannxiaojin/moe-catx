@@ -1,26 +1,28 @@
 /**
- * 白噪音卡（owner 20261102_moecat-sleep，tasks.md T8 / ui.md UI-C4 / F-4）。
- * 两项（雨声/壁炉，档位 id 即真实场景 id `rain`/`fireplace`，20261117_sleep-converge-real 收敛）：
- * 封面图经资源注册表取用（缺项占位不白屏，AC-10）+ 名称经文案键取得；
- * 选中态恰一项（分区 noise 单值驱动，AC-12）；点击回调交屏装配层处理。
+ * 白噪音卡（六档场景，档位 id 即真实场景 id；封面经资源注册表取用、名称经文案键取得）。
+ * 图标项按每行 4 个自动换行（6 项排成 4+2 两行）；选中态恰一项（分区 noise 单值驱动，AC-12）；
+ * 点击回调交屏装配层处理，请求与状态语义不变。
  */
 import React from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { tokens } from '../theme/tokens';
 import { asset } from '../assets/registry';
 import { useText } from '../i18n/index';
 import { SLEEP_NOISE_IDS, type SleepNoiseId } from './state';
 
-/** 固定 chip 宽度（mobile-ui.md §6.1：每个宽度不随容器变化，两卡同值） */
-const CHIP_WIDTH = 84;
+/** 每行图标数（2026-12-04 界面调整：四列自动换行） */
+const GRID_COLUMNS = 4;
 
-/** 选中态样式（同组内其它卡口径：亮底 + 主紫描边 + 外发光；宽度固定不随容器变化） */
-function chipStyle(selected: boolean) {
+/** 宽屏上限，避免平板/Web 下 chip 过宽（原型 390×844 基准） */
+const MAX_GRID_WIDTH = 430;
+
+/** 选中态样式（亮底 + 主紫描边 + 外发光；宽度由四列网格计算） */
+function chipStyle(selected: boolean, width: number) {
   return selected
     ? {
         ...styles.chipBase,
-        width: CHIP_WIDTH,
+        width,
         backgroundColor: tokens.card,
         borderColor: tokens.accent,
         shadowColor: tokens.accent,
@@ -31,7 +33,7 @@ function chipStyle(selected: boolean) {
       }
     : {
         ...styles.chipBase,
-        width: CHIP_WIDTH,
+        width,
         backgroundColor: tokens.panel,
         borderColor: tokens.line,
         shadowOpacity: 0,
@@ -57,24 +59,23 @@ export interface SleepNoiseCardProps {
 
 export function SleepNoiseCard({ noise, onPick }: SleepNoiseCardProps): React.ReactElement {
   const t = useText();
+  const { width: windowWidth } = useWindowDimensions();
+  // 屏外层与卡片各有一组左右 padding，合计 4 * md；四列等宽、列间距 sm
+  const gridWidth = Math.min(windowWidth, MAX_GRID_WIDTH) - tokens.space.md * 4;
+  const chipWidth = Math.max(0, Math.floor((gridWidth - (GRID_COLUMNS - 1) * tokens.space.sm) / GRID_COLUMNS));
   return (
     <View style={styles.card} testID="sleep-noise-card">
       <View style={styles.titleRow}>
         <WaveIcon />
         <Text style={styles.titleText}>{t('sleep.noise.title')}</Text>
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.row}
-        testID="sleep-noise-row"
-      >
+      <View style={styles.row} testID="sleep-noise-row">
         {SLEEP_NOISE_IDS.map((id) => (
           <Pressable
             key={id}
             testID={`sleep-noise-opt-${id}`}
             accessibilityState={{ selected: noise === id }}
-            style={chipStyle(noise === id)}
+            style={chipStyle(noise === id, chipWidth)}
             onPress={() => onPick(id)}
           >
             <Image
@@ -86,7 +87,7 @@ export function SleepNoiseCard({ noise, onPick }: SleepNoiseCardProps): React.Re
             <Text style={styles.noiseName}>{t(`sleep.noise.${id}`)}</Text>
           </Pressable>
         ))}
-      </ScrollView>
+      </View>
     </View>
   );
 }
@@ -105,11 +106,10 @@ const styles = StyleSheet.create({
   titleText: { color: tokens.text, fontSize: tokens.fontSize.title, fontWeight: '700' },
   row: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: tokens.space.sm,
-    paddingRight: tokens.space.sm,
   },
   chipBase: {
-    width: CHIP_WIDTH,
     height: 72,
     borderRadius: tokens.radius.md,
     borderWidth: 2,
