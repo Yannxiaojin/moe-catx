@@ -24,6 +24,7 @@
 #include "xiaozhi_protocol.h"
 
 #include "ai_language.h"          // 聊天输出语言 NVS 键与取值校验（20261121_ai-settings-relocate）
+#include "keepalive_ping.h"       // 应用层保活 ping 周期与载荷（20261204_ws-keepalive）
 #include "storage.h"              // framework::storage::Storage（NVS 门面）
 
 #include <cstdio>
@@ -121,12 +122,16 @@ esp_err_t XiaozhiProtocol::Start(const XiaozhiConfig& cfg) {
     language_provider_token_ = channel.AddHelloProvider([this]() { return BuildLanguageFragment(); });
     channel.SetOnHelloAck([this](const std::string& hello_json) { OnServerHelloAck(hello_json); });
     started_ = true;
+    // 应用层保活：每 30s 上行一条 {"type":"ping"}，刷新服务端 last_keepalive_time，
+    // 防止空闲连接在 link_idle_timeout_seconds（默认 600s）到期后被误杀。
+    StartKeepaliveTimer();
     ESP_LOGI(kTag, "xiaozhi 会话服务已启动（协议版本 %d）", cfg_.protocol_version);
     return ESP_OK;
 }
 
 void XiaozhiProtocol::Stop() {
     StopHelloTimer();
+    StopKeepaliveTimer();
     // 退订并摘除通道回调：协议层停止后不再消费任何下行（析构 / 重配置场景）。
     if (started_) {
         auto& channel = framework::message::MessageChannel::Instance();
@@ -560,6 +565,35 @@ void XiaozhiProtocol::HelloTimeoutCb(void* arg) {
     // 等死链兜底 / TCP 报错才重连，期间每次唤醒都 hello timeout。现强断当前 WS 并立即
     // 调度重连，新连接建立后由通道层自动补发握手（20261128 半开连接自愈）。
     framework::WebSocketService::Instance().ForceReconnect();
+}
+
+void XiaozhiProtocol::StopKeepaliveTimer() {
+    if (keepalive_timer_ == nullptr) return;
+    esp_timer_stop(keepalive_timer_);
+    esp_timer_delete(keepalive_timer_);
+    keepalive_timer_ = nullptr;
+}
+
+void XiaozhiProtocol::StartKeepaliveTimer() {
+    StopKeepaliveTimer();
+    esp_timer_create_args_t args = {};
+    args.callback = &KeepaliveTimeoutCb;
+    args.arg = this;
+    args.name = "xiaozhi_keepalive";
+    if (esp_timer_create(&args, &keepalive_timer_) != ESP_OK) {
+        ESP_LOGW(kTag, "保活 ping 定时器创建失败（本次不做应用层保活）");
+        keepalive_timer_ = nullptr;
+        return;
+    }
+    esp_timer_start_periodic(keepalive_timer_,
+                             static_cast<uint64_t>(kKeepalivePingIntervalMs) * 1000ULL);
+}
+
+void XiaozhiProtocol::KeepaliveTimeoutCb(void* arg) {
+    auto* self = static_cast<XiaozhiProtocol*>(arg);
+    if (self == nullptr || !self->started_) return;
+    // 仅构造并发送应用层 ping；传输未装配时 SendTyped 安全失败（REQ-7 同口径）。
+    self->SendTyped(KeepalivePingType(), KeepalivePingPayload());
 }
 
 }  // namespace app
