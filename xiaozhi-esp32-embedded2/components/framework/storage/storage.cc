@@ -63,26 +63,12 @@ esp_err_t Storage::Init() {
 }
 
 esp_err_t Storage::Format() {
-    // 恢复出厂：先卸载 /assets → 格式化分区 → 重新挂载（保持门面唯一入口，业务不直调 esp_*）。
-    esp_err_t err = esp_vfs_littlefs_unregister(kStorageBasePath);
-    if (err != ESP_OK && err != ESP_ERR_NOT_FOUND) {
-        return err;
-    }
-    err = esp_littlefs_format(kStoragePartitionLabel);
-    if (err != ESP_OK) {
-        // 格式化失败也尝试恢复挂载，避免门面长期不可用。
-        esp_vfs_littlefs_conf_t conf = {};
-        conf.base_path = kStorageBasePath;
-        conf.partition_label = kStoragePartitionLabel;
-        conf.format_if_mount_failed = true;
-        esp_vfs_littlefs_register(&conf);
-        return err;
-    }
-    esp_vfs_littlefs_conf_t conf = {};
-    conf.base_path = kStorageBasePath;
-    conf.partition_label = kStoragePartitionLabel;
-    conf.format_if_mount_failed = true;
-    return esp_vfs_littlefs_register(&conf);
+    // 恢复出厂：直接格式化分区。esp_littlefs_format 内部自处理两种情况：
+    //   已注册挂载 → 卸载 → 格式化 → 自动重挂载；未注册（启动降级）→ 临时上下文格式化。
+    // 注意：不可先 esp_vfs_littlefs_unregister——该 API 按「分区标签」查找，传挂载路径
+    // （如 "/assets"）必报 "Partition was never registered."/ESP_ERR_INVALID_STATE；
+    // 且卸载-注册往返并无必要。格式化失败时保持现状（已挂载则组件已自动重挂），门面仍可用。
+    return esp_littlefs_format(kStoragePartitionLabel);
 }
 
 NvsBackend& Storage::nvs() { return nvs_instance_; }
