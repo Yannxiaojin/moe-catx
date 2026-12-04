@@ -13,15 +13,15 @@
 
 | 区块 | 视觉口径（原型对账） | 数据源 / 行为 | 回链 |
 |---|---|---|---|
-| ① 设备卡 | 圆形头像（`device.info.avatar` 登记资源）+ 名称（18px 粗）+ 在线徽标（在线绿 / 离线灰）+ 进度条（渐变填充，按百分比）+ 百分比文本 + 充电文本「充电中 / 未充电」（**不显示电池容量**，第二轮维持） | 名称取台账；在线/电量/充电取机制层 `device` 分区只读；电量非数值→未知态、条 0；无容量字样（CHK-5） | AC-42/AC-43 |
+| ① 设备卡 | 圆形头像（`device.info.avatar` 登记资源，72px 圆形）+ 名称（18px 粗，与在线徽标同排）+ 在线徽标（在线绿 / 离线灰）+ **电量条（高 6、圆角 pill、填充取 `tokens.home.batteryFill` 粉→蓝渐变、按百分比）** + **百分比文本（Fredoka `fontDisplay` 13px 600）** + **充电文本「充电中 / 未充电」（12px caption 级 `subText` 色、独立成行位于电量条下方，不与电量条同行）**（**不显示电池容量**，CHK-5 维持） | 名称取台账；在线/电量/充电取机制层 `device` 分区只读；电量非数值→未知态、条 0；无容量字样（CHK-5） | AC-42/AC-43 |
 | ② OTA 卡 | 卡片（渐变描边）：下载图标 + 标题（有新版 →「发现新版本 v{latest}」；无新版 →「当前版本 v{version}」；查询失败/缺省未知态）+ 更新说明占位文本 + 「升级约 2 分钟，期间请保持设备通电」提示 + **「立即升级」渐变主按钮**（无新版禁用，AC-54） | 版本比对取本组件 server 份 S-4.1 查询（`getDeviceFirmware`）；升级触发走 F-11 / S-4.2；进行态与终态经机制层 `ota` 推送帧（`device` 分区 `upgrade` 字段组）驱动，见 F-11（AC-52/AC-53） | AC-45 / AC-52~AC-54 |
-| ③ 信息卡 ×6 行（无卡头、无蓝牙名称行） | 行序固定：设备名称（行尾箭头图标，点击 → 名称编辑弹层复用 F-9）/ Wi-Fi 网络（值 + 行尾「更换」占位样式，点击零请求就地提示）/ 设备型号 / 固件版本 / 设备 ID / 开发者模式（值固定文案「自定义 AI 大模型」+ 行尾 ›，点击 → DevMode）；标签取 `subText`、值取 `text`、无值取 `hint` | 名称/ID 取台账；型号/固件取分区 `model`/`version`；Wi-Fi 无数据源→未知态不写死（CHK-2 维持）；**蓝牙名称行删除**（第二轮裁定「蓝牙名称这个不要」，键 `device.detail.info.btname` 随行退役） | AC-44 / AC-49 / AC-50 |
-| ③′ 次要分组 | 唤醒词 / 角色 / 状态三行只读，视觉与信息卡分组区分（原型无此组，为既有功能保留位） | 展示口径 AC-31 / AC-32 不变；无编辑图标（20261121 口径维持） | AC-51 |
+| ③ 信息卡 ×6 行（无卡头、无蓝牙名称行、**无次要分组**） | 行序固定：设备名称（行尾箭头图标，点击 → 名称编辑弹层复用 F-9）/ Wi-Fi 网络（值 + 行尾「更换」`accent` 小字，**点击 → `navigateTo('Pair2')` 重新配置网络，纯导航零请求**）/ 设备型号 / 固件版本 / 设备 ID / 开发者模式（值固定文案「自定义 AI 大模型」+ 行尾 ›，点击 → DevMode）；**行样式对齐原型**（AC-56）：每行高 46、行间 1px 分隔线（取 `tokens.line` 系）、左标签 14px `subText` 常规字重、右值 14px `text` **常规字重（非粗体）**、固件版本与设备 ID 值取 Fredoka `fontDisplay`；无值取 `hint` | 名称/ID 取台账；型号/固件取分区 `model`/`version`；**Wi-Fi 值取 `pairing` 域会话最近 ssid（`currentSsid()`），无会话/会话无 ssid → 未知态，不写死原型演示值**；**蓝牙名称行删除**（第二轮裁定）；**唤醒词 / 角色 / 状态三行删除**（20261204 用户裁定「1」全删，AC-31/32/51 废止） | AC-44 / AC-49 / AC-50 / AC-56 |
 | ④ 底部按钮 | **并列两按钮**：「恢复出厂设置」（描边样式，点击 → 二次确认弹层，F-12）+「解绑设备」（描边 `err`、文字 `err`，既有 AC-9） | 恢复出厂走本组件 server 份 S-4.3（`factoryResetDevice`）；解绑沿用既有 | AC-46 / AC-55 |
 | 顶部 | 外壳标题 + 返回 + 右上角「切换设备」按钮**保持现状**（第二轮裁定维持 CHK-4，不新增「+」图标） | 切换 → `navigateTo('DeviceSwitch')`（AC-10） | AC-47 |
-| 废止块 | 原「硬件规格」卡（§1.2 F-4）渲染树节点数 0；「当前设备」卡头文本 0 | 型号 / 固件版本并入信息卡对应行，MCU / MAC 行随卡删除 | AC-49 |
+| 废止块 | 原「硬件规格」卡（§1.2 F-4）渲染树节点数 0；「当前设备」卡头文本 0；**「次要分组」卡（唤醒词 / 角色 / 状态）节点数 0**（第三版） | 型号 / 固件版本并入信息卡对应行，MCU / MAC 行随卡删除；唤醒词 / 角色设置能力归 AI 页签不受影响 | AC-49 |
 
 - **第二轮新增文案键**（`device.detail.*` 域，zh/en 两译文）：`device.detail.ota.upgrade`（立即升级）、`device.detail.ota.upgrading`（升级中…）、`device.detail.ota.fail`（升级失败兜底提示）、`device.detail.ota.success`（升级成功提示）、`device.detail.factory_reset`（恢复出厂设置）、`device.detail.factory_reset_title`、`device.detail.factory_reset_message`（正文含「将清空设备上的所有配置（含 Wi-Fi 与账号绑定），设备将重启并进入配网模式」后果明示，7a 全按推荐裁定）、`device.detail.factory_reset_ok`（确认按钮）、`device.detail.factory_reset_issued`（已下发提示）、`device.detail.wifi.change_todo`（Wi-Fi 更换占位提示，7a 全按推荐裁定）；第一轮键集维持，其中 `device.detail.info.btname` 随蓝牙名称行删除退役。
+- **第三版键集增删**（20261204_device-detail-align）：**退役** `device.detail.wifi.change_todo`（占位提示改真接线）、`device.detail.wake_word`（唤醒词行删除；`device.register.wake_word.default` 默认词文本键由注册屏仍在用、保留）、`device.detail.status`（状态行删除）；**新增** `device.detail.wifi.change`（行尾「更换」小字）；`role.entry.label` 属 role 域键、由 role 域管理（本屏退役后由其它屏消费与否不受本需求影响）。
 - **新增资源登记**：无（头像 `device.info.avatar` 第一轮已登记）。
 - **变更记录**：`20261202_device-info-align/UI-CHA-05`｜状态 `done`｜第一轮初稿（对端需求份 F-10 / AC-42~AC-48）。
 - **裁定回写**：`20261202_device-info-align/UI-CHA-06`｜状态 `done`｜7a 全按推荐（CHK-2/4/5、DEC-2）。
@@ -273,3 +273,4 @@ export function navigateToDeviceManagement(): void;
 ## 20261121_ai-settings-relocate UI 增量（SPEC 步骤 4 · CHK 待裁定）
 
 - UI-CHA-03：注册屏 UI 删除"唤醒词选择行"与"角色选择行"两行及其选择弹层，仅留名称/ID 输入框与注册按钮；相关文案键从 `device.register.*` 与 locales 删除。角色/唤醒词的展示与编辑入口若需在详情屏同步移除，由 CHK-9 裁定。关联 AC-2。
+- **第三版改写**：`20261204_device-detail-align/UI-CHA-10`｜状态 `pending-impl-sync`｜batchId `20261204_device-detail-align-01`｜方向：用户纠偏→界面设计（2026-12-04 ⑤ 验收四点：行样式不一致 / 重新配置网络没加 / 唤醒词块不要 / 充电样式不一致；回「1」全删）｜变更项：§1.0 整节改写第三版（设备卡电量条 6px 渐变 + 百分比 Fredoka + 充电文案独立行；信息卡行样式对齐原型 AC-56；Wi-Fi「更换」→ Pair2 真接线、值取 pairing 会话 ssid；删次要分组卡）｜对端：需求份 F-CHA-10（F-10 v3 / AC-42/44/47/49/50 改写 / AC-31/32/51 废止 / AC-56 新增）。

@@ -103,3 +103,7 @@
 ## 20261121_ai-settings-relocate 设计增量（SPEC 步骤 4 · CHK 待裁定）
 
 - D-CHA-05：注册屏表单由"名称/ID + 唤醒词行 + 角色行"简化为"名称/ID 两输入框"——删除唤醒词选择弹层状态、`roleDraft` 草稿随迁（`onChangeDeviceId` 空串键链）、角色选择屏导航与绑定追加调用；提交调用序列定长 bind → set-default。`device.register.wake_word`/`device.register.role`/`device.register.role_fail` 文案键与对应 i18n 条目从注册屏删除（device 域其余键保留）。角色/唤醒词的设置 UI 与链路设计归 `moecat-ai` F-11/F-12。关联 AC-2/AC-4/AC-20。
+
+## 20261204_device-detail-align 设计增量（⑤ 验收纠偏回流）
+
+- **D-CHA-11 信息卡行样式与设备卡样式机制（第三版）**：① 行样式——`infoRow` 加固定行高 46 与 `borderBottomWidth: 1`（取 `tokens.line`，末行由卡容器裁边或显式去线）；`infoLabel` 去 700（14px `subText` 常规）；`infoValue` 去 700（14px `text` 常规），固件版本 / 设备 ID 两行值加 `fontFamily: tokens.fontDisplay`（Fredoka，DEC-3 既有字体族）。② 设备卡——电量条轨道高 8→6；填充由纯色 `ok` 改 `CardGradient`（复用 home/visuals 渐变容器，horizontal，色对 `tokens.home.batteryFill`）；百分比文本加 `fontFamily: tokens.fontDisplay` 600；充电文本移出电量行、独立 Text 行（12px `subText`）。③ Wi-Fi 行——整行 `Pressable`，`onPress` → `navigateTo('Pair2')`（`moecat-pairing` 既有屏注册，纯导航零请求）；值取 `currentSsid()`（`moecat-pairing/api.ts` 既有导出，跨组件只读消费），null → 未知态。④ 删次要分组卡——唤醒词 / 角色 / 状态三行与分组容器整体移除，相关测试断言与键随行清理；**AC-47「既有交互零回退」的名称编辑 / 切换 / 解绑三交互不受影响**。批次 `20261204_device-detail-align-01`。

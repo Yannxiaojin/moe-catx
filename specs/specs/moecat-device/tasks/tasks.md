@@ -47,3 +47,20 @@
 - [x] T40 服务端实现：`core/user/device_maintenance_handler.py`+`core/http_server.py` 路由（含 OPTIONS）+`core/api/ota_handler.py` 落库+future/timeout 下发+上行帧转 App `ota` 推送；验收点↔API-CHA-09；依赖 T38/T39；验证命令 pytest 定向。
 - [x] T41 服务端回填+全绿：pytest 全量+生产路由表回归断言；依赖 T40；验证命令 pytest。
 依赖顺序：T31/T32/T33/T38/T39→T34/T35→T36→T37；T38/T39→T40→T41。可并行组：{T31,T32,T33,T38,T39}。
+
+## 20261204_device-detail-align 设备详情屏按原型第二轮对齐
+本需求目标：⑤ 验收四点纠偏——信息卡行样式逐元素对齐原型（AC-56）、Wi-Fi「更换」真接线 Pair2（AC-50）、删次要分组三行（AC-31/32/51 废止）、设备卡电量条/充电文案样式对齐（AC-42 改写）；服务端/协议/DB 零改动
+本需求独立验证：cd xiaozhi-esp32-mobile && npx jest src/moecat/device __tests__/it/DeviceInfoDisplayIT.test.tsx --silent 全绿 + npx tsc --noEmit 零新增 + pnpm web:build 通过
+
+- [x] T22 SPEC 回流地基：requirement.md + spec.md（F-CHA-10/F-10 v3/AC 改写与废止/AC-56/P-8/SC-1）+ ui.md（UI-CHA-10 + 键集增删）+ design.md（D-CHA-11）+ integration-test.md（TC-CHA-10/IT-19 九组断言）+ loop-state + changes.md 台账行
+  - 输入: 用户四点纠偏 + DeviceInfo.dc.html 原型取证；输出: 五份增量齐备；不变量: 蓝牙名称行删除维持、唤醒词/角色设置能力归 AI 页签不受影响、无容量（CHK-5）维持；验收点: ↔ F-CHA-10；文件范围: 仅 specs/；验证命令: grep AC-56 specs/specs/moecat-device/specify/spec.md
+  - 依赖: 无
+- [ ] T23 删次要分组卡：DeviceDetailScreen 移除唤醒词/角色/状态三行与分组容器（AC-49 断言节点数 0）；退役键 device.detail.wake_word/device.detail.status（zh/en/i18n-entries 同步），role.entry.label 不动
+  - 输入: T22 + AC-49/AC-51 废止；输出: 详情屏只留信息卡六行 + 各块；不变量: 名称编辑/切换/解绑三交互零回退（AC-47）；验收点: ↔ AC-49；文件范围: DeviceDetailScreen.tsx、locales、i18n-entries.ts；验证命令: npx jest src/moecat/device --silent
+  - 依赖: T22
+- [ ] T24 Wi-Fi 行真接线 + 行样式改版：Wi-Fi 行点击 → navigateTo('Pair2')、值取 currentSsid()（null→未知态）、行尾「更换」accent 小字（新键 device.detail.wifi.change，退役 change_todo）；信息卡行样式对齐原型（行高 46/分隔线/常规字重/Fredoka 值字体，AC-56）；设备卡电量条 6px 渐变（CardGradient + tokens.home.batteryFill）/百分比 Fredoka 600/充电文案独立行 12px（AC-42）
+  - 输入: T22 + AC-50/AC-56/AC-42；输出: 对齐原型 DeviceInfo.dc.html；不变量: 零色值字面量（全取 tokens）、Wi-Fi 值不写死演示值、点击导航零请求；验收点: ↔ AC-50/AC-56/AC-42；文件范围: DeviceDetailScreen.tsx、locales、i18n-entries.ts；验证命令: npx jest src/moecat/device --silent
+  - 依赖: T23
+- [ ] T25 测试更新与全量回归：DeviceInfoDisplayIT 断言改写为第三版 9 组（含 AC-49 节点数 0/AC-50 Pair2 跳转/AC-56 样式机判）；DeviceDetail 单测随删行与键退役同步改写；旧断言扫描修复；全量回归与基线对比零新增失败 + tsc 零新增 + web:build；tasks 勾选/IT 回填/loop-state 置交付
+  - 输入: T23/T24；输出: 全绿证据；不变量: 不弱化断言；验收点: ↔ AC-42~AC-50/AC-56 全覆盖；文件范围: __tests__/it/DeviceInfoDisplayIT.test.tsx、src/moecat/device/__tests__/、specs 回填；验证命令: cd xiaozhi-esp32-mobile && npx jest src/moecat/device __tests__/it/DeviceInfoDisplayIT.test.tsx --silent && npx tsc --noEmit && pnpm web:build
+  - 依赖: T24
