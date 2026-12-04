@@ -205,6 +205,11 @@ private:
     void StopHelloTimer();
     void StartHelloTimer();
     static void HelloTimeoutCb(void* arg);
+    // 应用层保活 ping 定时器：每 30s 上行一条 {"type":"ping"}，
+    // 刷新服务端 connection.py 的 last_keepalive_time，防止 600s 空闲被误杀。
+    void StopKeepaliveTimer();
+    void StartKeepaliveTimer();
+    static void KeepaliveTimeoutCb(void* arg);
 
     // 经框架消息通道发送（REQ-45）：type + payload ⇒ 通道封
     // `{session_id,type,payload}` 后经传输发出；通道未装配传输时安全失败（返回 false）。
@@ -224,6 +229,7 @@ private:
     bool connecting_ = false;       // 已发 hello，等待服务端回应
     bool session_opened_ = false;   // 会话已协商完成（C2 的依据）
     esp_timer_handle_t hello_timer_ = nullptr;
+    esp_timer_handle_t keepalive_timer_ = nullptr;  // 应用层保活 ping 定时器
     int hello_provider_token_ = 0;  // 握手 features provider token（Stop 时移除，REQ-19）
     int language_provider_token_ = 0;  // 握手 language provider token（Stop 时移除，20261121）
     int ping_sub_id_ = 0;           // 通道订阅 id（ping，Stop 时退订）

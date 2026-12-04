@@ -178,7 +178,19 @@ target_include_directories(test_xiaozhi_afe_assembly PRIVATE
 )
 target_compile_options(test_xiaozhi_afe_assembly PRIVATE -Wall -Wextra)
 
+# 20261204_ws-keepalive：应用层上行 ping 契约（keepalive_ping.h，零依赖 inline 头）。
+add_executable(test_xiaozhi_keepalive_ping
+    ${CMAKE_CURRENT_LIST_DIR}/test_keepalive_ping.cc
+    ${UNITY_SRC}/unity.c
+)
+target_include_directories(test_xiaozhi_keepalive_ping PRIVATE
+    ${UNITY_SRC}
+    ${PROJ_ROOT}/main/xiaozhi/include
+)
+target_compile_options(test_xiaozhi_keepalive_ping PRIVATE -Wall -Wextra)
+
 enable_testing()
+add_test(NAME xiaozhi_keepalive_ping COMMAND test_xiaozhi_keepalive_ping)
 add_test(NAME xiaozhi_afe_assembly COMMAND test_xiaozhi_afe_assembly)
 add_test(NAME xiaozhi_opus_dec_lifecycle COMMAND test_xiaozhi_opus_dec_lifecycle)
 add_test(NAME xiaozhi_offline_prompt_gate COMMAND test_xiaozhi_offline_prompt_gate)
