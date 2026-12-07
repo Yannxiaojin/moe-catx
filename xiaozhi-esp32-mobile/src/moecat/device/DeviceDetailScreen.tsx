@@ -487,7 +487,7 @@ export function DeviceDetailScreen(): React.ReactElement {
               一次性守卫），从注册屏返回后空态无任何入口、用户被卡在纯文案页——补常驻注册按钮 */}
           <Pressable
             style={styles.addButton}
-            onPress={() => navigateTo('DeviceRegister')}
+            onPress={() => navigateTo('Pair1')}
             testID="device-detail-empty-register"
             accessibilityLabel="device-detail-empty-register"
           >

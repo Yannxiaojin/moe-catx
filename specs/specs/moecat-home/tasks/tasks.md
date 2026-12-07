@@ -45,3 +45,21 @@
   - 回链 AC：AC-34（对端快照路径恢复真实查库）。
   - 文件范围 / owner：`xiaozhi-esp32-server/tests/test_app_ws_handler.py` / server。
   - 验证命令：`python -m pytest tests/ -q --ignore=tests/test_clock_package_import.py`（415 passed；余 7 例打包器缺件 + 2 例迁移链断言 + 12 例三端 IT 夹具陈旧断言均为存量环境失败，与本改动无关）。
+
+## 20261204_home-entry-pairing 添加设备入口统一改用新配网向导（Pair1）
+本需求目标：首页空台账两处入口（顶部右上 + 404 虚线卡）点击进 Pair1 配网向导，不再落老 DeviceRegister；F-8 离线重新配网 Pair2→Pair1 spec 回填（代码已改）
+本需求独立验证：`cd xiaozhi-esp32-mobile && node_modules/.bin/jest __tests__/moecat/home/HomeScreen.test.tsx __tests__/it/MoeCatHomeDeviceEntryIT.test.tsx -q && node_modules/.bin/tsc --noEmit && pnpm web:build` 全绿
+
+- [x] T32 单测先红：AC-6 断言两处入口点击 → `navigateTo('Pair1')`（改 `__tests__/moecat/home/HomeScreen.test.tsx` 既有 AC-6 用例的 `DeviceRegister` 期望为 `Pair1`，并增顶部入口按压断言 + 零网络调用断言）
+  - 输入: spec.md AC-6 / integration-test.md IP-6 断言组①②③；输出: 失败态单测（红）；不变量: 不改生产码、不弱化既有断言、测试名带 AC-6；验收点: ↔ AC-6（先红）；文件范围: 允许 `xiaozhi-esp32-mobile/__tests__/moecat/home/HomeScreen.test.tsx`；禁止改生产码；验证命令: `cd xiaozhi-esp32-mobile && node_modules/.bin/jest __tests__/moecat/home/HomeScreen.test.tsx -q`（期望红）
+  - 依赖: 无
+- [x] T33 集成测试先红：IP-6/IT-6 `MoeCatHomeDeviceEntryIT`（新建 `__tests__/it/MoeCatHomeDeviceEntryIT.test.tsx`，真装配两态台账，断言空台账两处入口 → Pair1 零请求零 helper；非空台账顶部入口 → helper 分发 DeviceDetail）
+  - 输入: integration-test.md IP-6 断言组①~⑤与「装配同构声明」；输出: 失败态 IT（红）；不变量: 真渲染 Store→Gate→Comm(sim)→Navigator + 真 HomeScreen/EntryCards，不桩 navigateTo、不直喂 props；验收点: ↔ IP-6 / IT-6（先红）；文件范围: 允许 `xiaozhi-esp32-mobile/__tests__/it/MoeCatHomeDeviceEntryIT.test.tsx`；禁止改生产码；验证命令: `cd xiaozhi-esp32-mobile && node_modules/.bin/jest __tests__/it/MoeCatHomeDeviceEntryIT.test.tsx -q`（期望红）
+  - 依赖: 无
+- [x] T34 实现 404 虚线卡转绿：`src/moecat/home/EntryCards.tsx` 的 `AddDeviceCard.onPress` 由 `navigateToDeviceManagement()` 改为 `navigateTo('Pair1')`（纯导航零请求），同步文件头注释去掉 DeviceRegister 口径
+  - 输入: T32/T33 红用例 + AC-6；输出: 虚线卡点击进 Pair1；不变量: 顶部入口与心情卡互斥判据零改动、零文案键/资源/色值改动、其它入口卡零改动；验收点: ↔ AC-6 + IP-6/IT-6；文件范围: 允许 `xiaozhi-esp32-mobile/src/moecat/home/EntryCards.tsx`；禁止改 nav.ts/HomeScreen.tsx/其它组件；验证命令: `cd xiaozhi-esp32-mobile && node_modules/.bin/jest __tests__/moecat/home/HomeScreen.test.tsx __tests__/it/MoeCatHomeDeviceEntryIT.test.tsx -q`
+  - 依赖: T32, T33
+- [x] T35 回填 IT-6 测试类名 + 完工自检：在 `integration-test.md` IT-6 回填 `MoeCatHomeDeviceEntryIT.test.tsx`，跑 home 定向单测 + IT + tsc + web:build 全绿
+  - 输入: T34 实现；输出: 全绿证据 + IT 回填；不变量: 不弱化断言、既有 IT 零回归；验收点: ↔ AC-6/AC-36/AC-37 + IP-6/IT-6 全覆盖；文件范围: 允许 `specs/specs/moecat-home/specify/integration-test.md`；禁止改 spec 契约正文；验证命令: `cd xiaozhi-esp32-mobile && node_modules/.bin/jest __tests__/moecat/home __tests__/it/MoeCatHomeDeviceEntryIT.test.tsx -q && node_modules/.bin/tsc --noEmit && pnpm web:build`
+  - 依赖: T34
+依赖顺序：T32, T33 → T34 → T35。可并行组：{T32, T33}。

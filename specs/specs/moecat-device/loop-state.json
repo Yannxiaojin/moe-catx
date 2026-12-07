@@ -2,58 +2,41 @@
   "feature": "moecat-device",
   "component_path": "specs/specs/moecat-device",
   "subproject": "xiaozhi-esp32-mobile",
-  "status": "implement_delivered",
-  "currentStep": "IMPLEMENT_DELIVERED",
+  "status": "IMPLEMENT_DONE（20261204_home-entry-pairing：三阶段完成，AC 全覆盖，全量回归零新增失败，待交付闸门合并）",
+  "currentStep": "IMPLEMENT_DONE",
   "specState": {
     "specPath": "specify/spec.md",
     "designPath": "specify/design.md",
     "tasksPath": "tasks/tasks.md",
     "reviewPath": "review/review.md",
-    "loopRound": "20261204_device-detail-align",
+    "loopRound": "20261204_home-entry-pairing",
     "designReady": true,
-    "note": "新轮次 20261204_device-detail-align：⑤ 验收四点纠偏——信息卡行样式对齐原型（AC-56）/Wi-Fi 更换真接线 Pair2（AC-50）/删次要分组三行（AC-31/32/51 废止）/设备卡电量条与充电文案样式（AC-42 改写）；F-CHA-10"
+    "note": "本轮 20261204_home-entry-pairing：F-1 分发 helper 空台账分支 + F-3/F-7「注册新设备」按钮目标 DeviceRegister→Pair1（AC-1/AC-8/AC-24），非空分发零改动；纯导航零新契约；CHK-1/CHK-2/DEC-1 共 3 项 2026-12-07 用户拍板全按推荐、回流闭环；纠正 codeLocation 漂移（device-info 分支实现已由 f8254984 合并 master）。上轮 device-detail-align（20261204）已合并主干 549f7bfe，rebase 后自动合并零冲突。"
   },
-  "pendingSteps": [
-    "交付闸门合并主干 + ④代码审核 + ⑤用户验收（本轮即验收纠偏，已按 F-CHA-10 落地）"
-  ],
+  "pendingSteps": [],
   "pendingChangeIds": [],
-  "changeSeq": 9,
+  "changeSeq": 10,
   "codeLocation": {
     "state": "worktree",
-    "worktreePath": "/home/leiyf/esp/xiaozhi-esp32-device-detail-align",
-    "branch": "xiaozhi-esp32-device-detail-align",
-    "note": "20261204_device-detail-align 新需求 worktree（基于 master 4f970a2f）；旧登记 xiaozhi-esp32-device-info worktree 属已交付需求的过期登记，本轮刷新"
-  },
-  "openBatch": {
-    "batchId": "20261204_device-detail-align-01",
-    "lifecycle": "closed",
-    "startedAt": "2026-12-04",
-    "members": [
-      "F-CHA-10"
-    ],
-    "designMembers": [
-      "D-CHA-11",
-      "UI-CHA-10",
-      "TC-CHA-10"
-    ],
-    "closedAt": "2026-12-04"
+    "worktreePath": "/home/leiyf/esp/xiaozhi-esp32-home-entry-pairing",
+    "branch": "xiaozhi-esp32-home-entry-pairing",
+    "note": "本轮 20261204_home-entry-pairing 新 worktree（从 master ebb9ecc7 创建，rebase 至 a9d70b04）；上轮 device-info/device-detail-align worktree 均已合并主干，原登记为过期未刷新，本轮纠正"
   },
   "frozenBatch": {
-    "batchId": "20261202_device-info-align-03",
+    "batchId": "20261204_home-entry-pairing-b1",
     "lifecycle": "frozen",
-    "startedAt": "2026-12-03",
-    "members": [
-      "F-CHA-09"
-    ],
-    "designMembers": [
-      "UI-CHA-08",
-      "API-CHA-09"
-    ],
-    "rationale": "7a 全按推荐裁定、7b 回流闭环、7c 用户显式授权进实现；不再二次确认"
+    "startedAt": "2026-12-04",
+    "frozenAt": "2026-12-07",
+    "members": ["F-CHA-10"],
+    "designMembers": ["UI-CHA-09", "TC-CHA-10"],
+    "rationale": "7a 全按推荐裁定、7b 回流闭环、7c 用户显式授权进实现"
   },
+  "closedBatchHistory": [
+    { "batchId": "20261204_device-detail-align-01", "note": "上轮需求已合并主干 549f7bfe；D-CHA-11/UI-CHA-10/TC-CHA-10 等随实现交付，任务分节保留在 tasks.md 供追溯" },
+    { "batchId": "20261202_device-info-align-03", "note": "更早需求已合并主干 f8254984，变更 ID F-CHA-09/UI-CHA-08/API-CHA-09/DM-CHA-01/TC-CHA-08" }
+  ],
   "lastVerify": {
-    "round": "20261204_device-detail-align-01",
-    "result": "pass",
-    "note": "T23~T25 全勾：device 域 8 套件 90 用例全绿（IT-19 11 用例）；DeviceDetailRoleIT 随 AC-32 废止整类删除并登记；tsc 21=21 基线零新增；全量回归失败用例集与 master 基线（stash 对比）完全一致 12=12；web:build 通过"
+    "round": "2026-12-07 ③ IMPLEMENT 阶段 C 完工检查",
+    "result": "PASS：定向 5 套件 63/63 + 下游 4 套件 16/16 + PairAlign 10/10；tsc 零新增（21=21 基线）；web:build 通过；全量 jest 失败集合 ⊆ master 基线（零新增回归）；AC-1/8/24（device）/ AC-6/36/37（home）/ AC-22（pairing）全覆盖"
   }
 }

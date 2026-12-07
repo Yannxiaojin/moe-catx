@@ -8,6 +8,7 @@
 ## SPEC 增量日志
 
 - `20261202_ble-provisioning` [需求→设计]｜状态 `pending-impl-sync`｜batchId `20261202_ble-provisioning-b1`｜方向：新需求（用户裁定）｜变更项：新建 F-1~F-3 / AC-1~AC-16 / P-1~P-2 / INV-1~INV-5｜原因：承接 `20261102_moecat-pairing` 预留的真实 BLE 传输层；界面沿用原型四屏、协议改标准 BluFi；固件侧 BluFi 已实现故零改动｜对端同步：`design.md`（D-CHA 初版）、`xiaozhi-esp32-mobile-ui.md`、`integration-test.md`（IP-1~IP-4）、`moecat-app/specify/spec.md`（INV-10 例外）｜关联 AC-1~AC-16。
+- `20261204_home-entry-pairing/F-CHA-04`｜状态 `pending-impl-sync`｜batchId `20261204_home-entry-pairing-b1`｜方向：用户纠偏→需求｜变更项：AC-22 入口可达枚举补全为四处（首页顶部/404 虚线卡/离线重新配网/moecat-device 三处入口），Pair4→`DeviceRegister` 按 AC-14 豁免不变；F-3 正文「开始使用 → 设备注册入口」措辞保留（豁免）｜原因：用户「添加设备时界面还是老的，使用新的配网界面来」，根因 pair-align 只接了两处、其余仍落老 `DeviceRegister`；用户拍板全部新设备入口统一 Pair1｜契约影响：零（仅 AC 验证枚举补全，四屏内容与 BluFi 协议零改动）｜对端同步：`moecat-home/spec.md`（F-CHA-04 / AC-6/36/37）、`moecat-device/spec.md`（F-CHA-10 / AC-1/8/24）、`checklist.md` 本需求分节、`loop-state.json`（同时纠正 codeLocation 漂移）｜关联 AC-22。
 - `20261203_pair-align` [需求→设计]｜状态 `pending-impl-sync`｜batchId `20261203_pair-align-b1`｜方向：用户验收纠正→需求（用户 2026-12-03「按原型有 4 步的 Pair1~Pair4」「配网屏对齐，device 这只是一个入口」；方案预览回「1」全量对齐）｜变更项：**新增 AC-17~AC-22**（四屏界面对齐原型补充验收：Pair1 三态标题/副文案/foundTitle 分区/help 按钮/脉冲动画/信号真实态/防重、Pair2 SSID 选择按钮形态/完整双频文案/告警条容器/眼睛图标/2.4GHz 启发式校验、Pair3 SVG 渐变进度环/阶段徽章三态/失败返回 Pair2、Pair4 会话真实 SSID/横排胶囊/对勾角标、外壳标题四键改判、入口可达 + OfflineForm 去 Pair1）｜原因：`20261202_ble-provisioning` 交付时声明的「界面按原型」存在实现缺口（步骤条/控件形态/文案缺失），探查子代理逐屏比对输出差距清单（证据充分）｜契约影响：会话结构加 `ssid` 字段（data-model DM-CHA-03）、`api.scanWifi` 新签名、外壳标题译文改判；BluFi 协议链路零改动、固件零改动｜对端同步：`design.md`（D-CHA-03）、`data-model.md`（DM-CHA-03）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-03）、`integration-test.md`（TC-CHA-03）、跨组件 `moecat-home`（入口旁路登记）｜关联 AC-17~AC-22。
 
 ## 组件契约与不变量
@@ -110,7 +111,7 @@
 - **AC-19**：Pair3 对齐原型 `Pair3.dc.html`——SVG 渐变进度环（strokeDashoffset 随阶段百分比）+ 中央大百分比、四阶段行含编号徽章三态（完成 = 渐变对勾 / 进行中 = 紫圈数字 + 「进行中…」/ 待做 = 暗圈数字）、失败红条旁呈现「返回 Pair2」重填入口（返回后可重新提交且不复用旧连接，回链 AC-13）。（验证手段：渲染断言环节点与 dashoffset、阶段行三态徽章、失败态返回按钮导航断言）
 - **AC-20**：Pair4 对齐原型 `Pair4.dc.html`——成功图 + 绿色对勾角标（SVG 复刻）、三枚信息胶囊**横排**、Wi-Fi 名取配网会话真实 SSID（会话结构新增 `ssid` 字段、`configure` 写入，回链 data-model §2.1）不硬编码演示值。（验证手段：configure 注入 ssid 样本 → Pair4 胶囊文本断言 = 注入值；渲染断言横排布局与角标节点）
 - **AC-21**：四屏外壳标题依次为「添加设备 / 连接 Wi-Fi / 正在连接 / 连接成功」（`nav.title.Pair1~4` 译文改判对齐原型，zh/en 同步）。（验证手段：localeValue 断言四键译文 + 渲染断言屏标题）
-- **AC-22**：配网入口可达且去向正确——首页添加设备入口点击 → 当前屏 Pair1；离线态「重新配网」→ Pair1（**不得直跳 Pair2** 绕过会话建立，moecat-home 旁路接线修复反向偏差）。（验证手段：真装配导航断言两入口当前屏 id = Pair1）
+- **AC-22**：配网入口可达且去向正确——① 首页顶部右上「添加设备」入口（台账空）点击 → 当前屏 Pair1；② 首页 404 卡槽未绑定虚线添加卡点击 → 当前屏 Pair1；③ 离线态「重新配网」→ Pair1（**不得直跳 Pair2** 绕过会话建立，`20261203_pair-align` 修复反向偏差）；④ `moecat-device` 分发 helper 空台账分支 / 详情页「注册新设备」/ 切换页「注册新设备」→ Pair1（`20261204_home-entry-pairing` 补全，原落 `DeviceRegister` 的老界面废止）。**Pair4「开始使用」→ `DeviceRegister` 按 AC-14 豁免保留**（配网成功后进设备绑定，不回配网向导）。（验证手段：真装配导航逐入口断言当前屏 id = Pair1；Pair4 按钮按 AC-14 单独断言 `DeviceRegister`）
 
 ## 流程描述
 

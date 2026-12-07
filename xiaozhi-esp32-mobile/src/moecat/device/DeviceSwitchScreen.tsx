@@ -4,7 +4,7 @@
  * 刷新镜像 → **平铺全部绑定设备**（含当前默认设备，不排除任何一台），每行名称 / ID / 在线状态
  * + **开关**（单选语义：默认项恒开且禁用；拨动非默认项 → `setDefaultDevice` → 成功刷新镜像
  * `isDefault` 重排，失败开关回弹 + 就地提示，AC-23/AC-25）；页首「注册新设备」→
- * `navigateTo('DeviceRegister')`（AC-24）。切换成功后的服务端补推帧承接归 F-6（AC-17/18）。
+ * `navigateTo('Pair1')` 配网向导（20261204_home-entry-pairing，AC-24；原 DeviceRegister 废止）。切换成功后的服务端补推帧承接归 F-6（AC-17/18）。
  * 零色值字面量（tokens）、零文案字面量（t()）、上行只经 device/api.ts（INV-1）。
  */
 import React, { useCallback, useRef, useState } from 'react';
@@ -88,7 +88,7 @@ export function DeviceSwitchScreen(): React.ReactElement {
           <View style={styles.registerRow}>
             <Pressable
               style={styles.addButton}
-              onPress={() => navigateTo('DeviceRegister')}
+              onPress={() => navigateTo('Pair1')}
               testID="device-switch-register"
               accessibilityLabel="device-switch-register"
             >

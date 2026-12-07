@@ -8,7 +8,7 @@
 
 - **单元测试**：从本组件 `spec.md` 每条 AC 派生（`grep 'AC-9'` 可定位）；档位纯函数边界（AC-9）、未知态判定、事件映射等单模块分支归单测。
 - **本份测什么**：① 推送帧 → 机制层 `device` 分区 → 首页五类元素的**屏级消费链**；② `imu`/`touch` 帧 → `events.ts` 搬运模块 → `home` 分区 → 事件条的**登记模块链**（跨页面代码、状态中心、装配三单元）；③ 互动提示文字**零交互**（渲染树无点击事件、press 后零上行零写入）＋ 用户触摸**终端设备**后的 `touch`/`state(mood)` 帧 → 事件条 / 心情卡的**上报呈现链**；④ `online` 翻转 → 形态分支 → 底部导航保持的**形态切换链**；⑤ 终端采集/上报 → 服务端转写与心情维护 → app 推送 → 首页呈现的**跨端链**（IP-5）。
-- **不测什么**：机制层自身契约（归机制层 IP-1~IP-11）；界面观感与像素还原（归 ⑥ UAT）；`Expr`/`Watch`/`Pair2`/`DeviceRegister` 屏内容（归各自需求，`Pair1` 自 2026-11-07 起不再是本页目标屏）；**App 侧互动请求联调（已取消——本组件零上行请求，用户 2026-11-05 裁定）**。
+- **不测什么**：机制层自身契约（归机制层 IP-1~IP-11）；界面观感与像素还原（归 ⑥ UAT）；`Expr`/`Watch`/`Pair1`/`DeviceDetail` 屏内容（归各自需求；`Pair1` 自 `20261203_pair-align` 起是空台账添加入口与离线重新配网的目标屏，本份只断言到达该屏、不验其内容——内容链归 `moecat-pairing`）；**App 侧互动请求联调（已取消——本组件零上行请求，用户 2026-11-05 裁定）**。
 - **谁跑**：③ IMPLEMENT 不跑本份；④ CONVERGE 闸门前跑一次（命令见 `quickstart.md` §2）。
 
 ## 集成点矩阵（硬门禁：缺口必须为 0）
@@ -18,9 +18,9 @@
 | IP-1 | `nav/registry.ts`（`Main` 接线）↔ 机制层导航容器 ↔ `HomeScreen`（五区子组件装配） | 屏注册 → 首屏挂载 → 五区同步呈现 | 本条新增，未实现 | IT-1 |
 | IP-2 | 机制层推送通道（`state`/`imu`/`touch` 帧）↔ `device` 分区（机制层写）↔ `home/events.ts`（`home` 分区写）↔ `HomeScreen` 五区消费 | 两条写入入口（机制层 / 登记模块）× 两分区 × 屏级逐字段消费 | 本条新增，未实现 | IT-2 |
 | IP-3 | `InteractHint`（纯 `Text`，零事件）↔ 提示文案渲染树约束 ↔ 服务端 `touch`/`state(mood)` 帧（用户触摸终端后设备上报）↔ `events.ts` / 心情卡 | 提示文字零交互（零上行 / 零分区写入）+ 触摸终端上报帧的屏级呈现链 | 本条新增，未实现 | IT-3 |
-| IP-4 | `device.online` 翻转 ↔ `HomeScreen` 形态分支 ↔ `OfflineForm` ↔ 底部导航可见性 ↔ `navigateTo('Pair2')` | 形态分支切换 + 低电量豁免 + 导航保持 | 本条新增，未实现 | IT-4 |
+| IP-4 | `device.online` 翻转 ↔ `HomeScreen` 形态分支 ↔ `OfflineForm` ↔ 底部导航可见性 ↔ `navigateTo('Pair1')`（重新配网） | 形态分支切换 + 低电量豁免 + 导航保持 | 本条新增，未实现（`20261203_pair-align` 目标 Pair2→Pair1） | IT-4 |
 | IP-5 | embedded2 `Poll()`/`SendTyped` ↔ server `core/handle/` 分发 + 转写映射 + 心情维护 ↔ moecat-app app WS 通道 ↔ mobile `device`/`home` 分区 | 两类上行报文 → 三事件推送帧 → 两分区写入的端到端字段一致性 | 本条新增，未实现 | IT-5 |
-| IP-6 | 首页顶部设备快捷入口（本组件）↔ `moecat-device` 的 `navigateToDeviceManagement()` ↔ `devices` 台账分区 ↔ `navigateTo` | 挂载即拉取台账刷新镜像（2026-11-08 裁定，每次挂载）→ 按压 → 外部 helper 先拉服务端清单 → 按拉取后台账分发到 `DeviceDetail` / `DeviceRegister`；零分区直写 | 增量新增（`20261107_device_manage`；`20261107_home-device-entry` 改位顶部；2026-11-08 分发先拉改写），未实现 | IT-6 |
+| IP-6 | 首页顶部设备快捷入口 + 404 虚线添加卡（本组件）↔ `moecat-device` 的 `navigateToDeviceManagement()`（仅非空台账路径）↔ `devices` 台账分区 ↔ `navigateTo('Pair1')` | 挂载即拉取台账刷新镜像（2026-11-08 裁定，每次挂载）→ 按压：台账空 → 两处入口直达 `Pair1`（零请求，不调 helper）；台账非空 → 顶部入口调外部 helper 先拉清单 → 分发 `DeviceDetail`；零分区直写 | 增量新增（`20261107_device_manage`；`20261107_home-device-entry` 改位顶部；2026-11-08 分发先拉改写；`20261204_home-entry-pairing` 空态改 Pair1），待实现 | IT-6 |
 | IP-7 | server 设备 WS 连接生命周期 ↔ `moecat_home_forward.set_device_online` ↔ 进程内缓存 ↔ 绑定用户 App `state` 帧 ↔ mobile `device` 分区 | 连接层钩子驱动 `online` 事实下推 + 缓存单源（F-12/AC-38/AC-39/AC-40） | 已实现（2026-11-09 缺陷回流；上线钩子移到建连时执行） | IT-7 |
 | IP-8 | `set-default` 成功 ↔ `snapshot_state(新设备)` ↔ app 重连多设备快照顺序 ↔ 机制层 `device` 分区归属过滤 ↔ `HomeScreen` 状态条 | 切换后一帧新默认设备快照 + 末帧确定性 + 非默认设备帧零写入 + 交错帧终态 | 本需求新增，未实现 | IT-8 |
 | IP-9 | `OfflineForm` 重新连接点击 ↔ `home/reconnect.ts` helper（台账刷新 + app WS 重连）↔ 服务端 `push_user_snapshot` 重推 ↔ 机制层帧解码 / 归属过滤 ↔ `device` 分区 ↔ `HomeScreen` 形态分支 / busy 状态 | 点击 → 台账刷新与通道 stop/start 各恰一次 → 当前设备快照帧到达结束 busy → 按 online 收敛形态；真离线快照不臆造在线 | 本需求新增（`20261201_offline-reconnect`），测试类 `MoeCatOfflineReconnectIT` 已落 `__tests__/it/MoeCatOfflineReconnectIT.test.tsx`（5/5 passed） | IT-9 |
@@ -76,7 +76,7 @@
 
 - 链路：`state` 帧 `online` 翻转 → `HomeScreen` 形态分支（单点判定）→ `OfflineForm` 挂载（插画占位 / 离线文案 / 重新配网）/ 卸载；底部导航两形态均呈现；低电量条随 `battery` 阈值与 `charging` 豁免切换；离线往返流水保持 ｜ [← 20261102_moecat-home]
 - 真实依赖：真实机制层装配 + `sim` 通道注帧、真实 `HomeScreen`/`OfflineForm`/`StatusBar`、真实导航容器与 `MoeCatTabBar`
-- 断言（5 组）：① `{online:false}` → 离线三元素齐备 + 底部导航仍呈现 + 当前屏仍 `Main` 栈位（AC-25）；② 点重新配网 → 当前屏 id = `Pair2`（AC-25）；③ `{online:true}` → 常规形态恢复、无重启（AC-26）；④ `{battery:19}` → 警示条 + 电池警示形态；`{battery:21}` 消失；`{battery:19, charging:true}` 不呈现（AC-27）；⑤ 离线往返前后事件条流水快照相等（AC-28）
+- 断言（5 组）：① `{online:false}` → 离线三元素齐备 + 底部导航仍呈现 + 当前屏仍 `Main` 栈位（AC-25）；② 点重新配网 → 当前屏 id = `Pair1`（AC-25，`20261203_pair-align` 修正；不绕过会话建立直达 Pair2）；③ `{online:true}` → 常规形态恢复、无重启（AC-26）；④ `{battery:19}` → 警示条 + 电池警示形态；`{battery:21}` 消失；`{battery:19, charging:true}` 不呈现（AC-27）；⑤ 离线往返前后事件条流水快照相等（AC-28）
 - 为什么单元测试抓不到：形态分支单测可用局部 state 直切，但「切换是否真由帧驱动」「底部导航是否两形态保持（涉及机制层可见性判定与栈深度）」「低电量豁免的三段时序」只在真实装配下暴露
 - 装配同构声明：`online` 翻转一律经真实帧注入驱动（不得用局部 state / 直接改分区模拟）；断言①跨「分区单例 + 导航容器可见性判定」两维度，真渲染完整装配链
 
@@ -114,13 +114,14 @@
 
 | IT | 测试类（实际落盘） | 结果 |
 |---|---|---|
-| IT-1 | `__tests__/it/MoeCatHomeScreenIT.test.tsx`（5 用例，IP-1①~⑤；2026-11-07 起 IP-1④ 改为「台账为空自动跳 `DeviceRegister`」，其余断言补「台账非空前置」） | PASS |
+| IT-1 | `__tests__/it/MoeCatHomeScreenIT.test.tsx`（5 用例，IP-1①~⑤；2026-11-07 起 IP-1④ 改为「台账为空自动跳 `DeviceRegister`」，其余断言补「台账非空前置」；`20261204_home-entry-pairing` 改回「空台账停留首页 + 两处入口呈现」，按压目标断言归 IT-6） | PASS |
 | IT-2 | `__tests__/it/MoeCatHomeFrameIT.test.tsx`（8 用例，IP-2①~⑦ + AC-7 观察项；2026-11-07 起 IP-2⑤ 改为「添加设备入口已移除 + bound 帧不改台账判据」，补「台账非空前置」） | PASS |
 | 单测（装配链，AC-6 前置依赖） | `src/moecat/device/__tests__/DeviceAssembly.test.ts`（2 用例：isolateModules 验证模块加载期注册 `devices` 分区 + 生产入口链连接） | PASS |
 | IT-3 | `__tests__/it/MoeCatHomeInteractIT.test.tsx`（4 用例，IP-3①~④） | PASS |
 | IT-4 | `__tests__/it/MoeCatHomeOfflineIT.test.tsx`（5 用例，IP-4①~⑤） | PASS |
 | IT-5 | server 段 `xiaozhi-esp32-server/tests/test_moecat_home_device_state_it.py::TestMoeCatHomeDeviceStateIT`（5 用例 ip5_1~ip5_5，真实 `TextMessageProcessor` 全链）+ mobile 段 `__tests__/it/MoeCatHomeDeviceStateIT.test.tsx`（5 用例 IP-5①②③⑥ + **真实 QEMU 抓帧回放**：消费 `__tests__/fixtures/moecat-home-qemu-frames.json`（固件 SendTyped 真产物 9 帧，经冻结转写映射重放比对后注入真实通道））+ 设备段 embedded2 QEMU 抓帧（frames.log，fixture 即其逐字提取） | PASS ×3 段 |
 | IT-7 | server `tests/test_moecat_home_conn_lifecycle_it.py`（IP-7①③④，真实 `websocket_server` 连接建立 / 断开事件 + 系统动态分配端口的真实 WS + 进程内缓存 + 内存 app 连接，断言在线期间即收 `state{online:true}`、断连收 `online:false`、App 重连快照含 `online`） | PASS（2026-11-09：修复前 2 failed / 1 passed，修复后 3 passed；与 AC 单测及 IT-5 合计 24 passed） |
+| IT-6 | `__tests__/it/MoeCatHomeDeviceEntryIT.test.tsx`（2026-12-07 实现回填，4 用例：空台账两处入口呈现/顶部→Pair1/404 虚线卡→Pair1/非空→DeviceDetail；真装配 Store→Gate→Comm(sim)→Navigator + 真 HomeScreen/EntryCards） | PASS（2026-12-07 实跑 4/4） |
 
 ### 执行策略
 
@@ -129,14 +130,17 @@
 - **跳过 ≠ 通过**：外部依赖不可达用 `it.skip` 并在此登记；CONVERGE 闸门前必须实跑一次。
 - **数据卫生**：全程 `sim` 装配零真实网络（spy 断言 0）、不写盘、fake timers；不得以测试直喂分区替代真实中间容器（违反者该 IT 结论无效）。
 
-### IP-6 首页顶部设备快捷入口 ↔ moecat-device 分发 helper ｜ P2 ｜ `MoeCatHomeDeviceEntryIT`（增量 `20261107_device_manage`；`20261107_home-device-entry` 改位）
+### IP-6 首页顶部设备快捷入口 + 404 虚线添加卡 ↔ moecat-device 分发 helper（仅非空路径）｜ P2 ｜ `MoeCatHomeDeviceEntryIT`（增量 `20261107_device_manage`；`20261107_home-device-entry` 改位；`20261204_home-entry-pairing` 空态改 Pair1）
 
-- 链路：真实 `HomeScreen`（台账空 / 非空两态）→ 按压顶部设备快捷入口 → `navigateToDeviceManagement()`（归 `moecat-device`，spy 断言调用一次）→ 读 `devices` 台账 → `navigateTo('DeviceDetail')` / `navigateTo('DeviceRegister')`；无任何自动跳转。
-- 断言组：① 台账空 → 入口呈「添加设备」（`device.add`）且停留 `Main`（无自动导航）`[AC-6/AC-36]`；② 点击 → helper 调用 1 次、当前屏 `DeviceRegister` `[AC-6/AC-37]`；③ 台账非空 → 入口呈当前设备名称 `[AC-7/AC-36]`、点击 → 当前屏 `DeviceDetail` `[AC-37]`；④ 网络桩调用数 0、`device`/`home` 分区写入数 0 `[AC-37]`；⑤ `EntryCards` 内不存在「设备管理」卡 `[AC-36]`。
-- 不测什么：`moecat-device` 内部分发判定（归其 `DeviceNavIT`）；注册/详情屏内容（归其 IT-1）。
+- 链路：真实 `HomeScreen`（台账空 / 非空两态）→ 按压顶部设备快捷入口 / 404 虚线添加卡（`home-add-device`，仅空台账挂载）→ 台账空：`navigateTo('Pair1')`（纯导航，helper 零调用）；台账非空：顶部入口 → `navigateToDeviceManagement()`（归 `moecat-device`，spy 断言调用一次）→ 读 `devices` 台账 → `navigateTo('DeviceDetail')`；无任何自动跳转。
+- 断言组：① 台账空 → 顶部入口呈「添加设备」（`device.add`）+ 404 虚线添加卡挂载、停留 `Main`（无自动导航）`[AC-6/AC-36]`；② 台账空点击顶部入口 → 当前屏 `Pair1`、`navigateToDeviceManagement()` 零调用、网络桩零调用 `[AC-6/AC-37]`；③ 台账空点击 `home-add-device` → 当前屏 `Pair1`、零网络调用 `[AC-6]`；④ 台账非空 → 入口呈当前设备名称 `[AC-7/AC-36]`、点击 → helper 调用 1 次、当前屏 `DeviceDetail` `[AC-37]`；⑤ `device`/`home` 分区写入数 0 `[AC-37]`、`EntryCards` 内不存在「设备管理」卡 `[AC-36]`。
+- 为什么单元测试抓不到：顶部入口与 404 虚线卡分别由 `HomeScreen` 与 `EntryCards` 渲染，卡片挂载条件是台账空/非空二分；单测各自可绿，但「两处入口是否都接到 Pair1」「非空路径是否仍走 helper 且先拉清单」「空路径是否零请求零 helper」只在真实装配 + 两态台账下暴露。
+- 装配同构声明：真渲染机制层完整装配链（`MoeCatApp`：Store → Gate → Comm（`sim`）→ Navigator）+ 真实 `HomeScreen`/`EntryCards`，导航断言走真实路由状态机（Pair1 屏可达性由 `moecat-pairing` 注册行承接，本 IT 只断言当前屏 id）；台账两态经真实 `devices` 分区预置，不桩 `navigateTo`。
+- 不测什么：`moecat-device` 内部分发判定（归其 `DeviceNavIT`）；`Pair1`/详情屏内容（归 `moecat-pairing` / `moecat-device` IT）。
 
 ## 变更记录
 
+- `20261204_home-entry-pairing`（`TC-CHA-07`）：IP-6 链路/断言组改写——台账空两处入口（顶部 + 404 虚线卡 `home-add-device`）→ `Pair1` 零请求零 helper；台账非空顶部入口 → helper 分发 `DeviceDetail`；补「为什么单元测试抓不到」与「装配同构声明」（原 IP-6 缺这两行，本次补齐）；IP-4 断言② Pair2→Pair1（`20261203_pair-align` spec 回填）；「不测什么」目标屏清单同步；矩阵缺口仍 0（受影响 AC-6, AC-36, AC-37, AC-25）。测试类 `MoeCatHomeDeviceEntryIT` 已于 2026-12-07 ③ IMPLEMENT 实落回填（4/4 PASS）；`MoeCatHomeOfflineIT` 沿用既有回填。
 - `20261107_device_manage` 增量（2026-11-07 用户裁定入口归位）：新增 IP-6 / IT-6（`MoeCatHomeDeviceEntryIT`）覆盖 F-11 / AC-36、AC-37；矩阵 5→6 个集成点、缺口仍 0。既有 IP-1~IP-5 / IT-1~IT-5 零改写。
 - `2026-11-08` 首页设备台账真相同步（用户裁定）：IP-1 断言④/⑤ 与 IP-6 口径改写——首页挂载**每次**触发一次台账拉取（`MoeCatHomeScreenIT` 断言基线含挂载拉取；`MoeCatHomeInteractIT` IP-3④ 改「基线后零新增上行」；`MoeCatHomeScreenIT` IP-1④ 等待覆盖 120ms 合并窗口）；分发先拉后跳（原「零上行」断言废除）；挂载拉取的接口/镜像链路断言归 `moecat-device` IT-2。
 - `20261102_moecat-home` 首轮建立（2026-11-05）：IP-1~IP-4 / IT-1~IT-4，集成点矩阵缺口 0；本期不做 4 项均带升级条件（受影响 AC-1~AC-28）。

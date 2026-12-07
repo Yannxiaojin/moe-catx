@@ -46,14 +46,14 @@ describe('AC-1 分发（每次先拉服务端真相再判定）', () => {
     expect(getDevices().list).toHaveLength(1);
   });
 
-  it('拉取成功空列表 → DeviceRegister', async () => {
+  it('AC-1 拉取成功空列表 → Pair1（20261204_home-entry-pairing 新配网向导）', async () => {
     mockListDevices.mockResolvedValue({ ok: true, data: [] });
     navigateToDeviceManagement();
     await Promise.resolve();
     await Promise.resolve();
     expect(mockListDevices).toHaveBeenCalledTimes(1);
     expect(mockNavigateTo).toHaveBeenCalledTimes(1);
-    expect(mockNavigateTo).toHaveBeenCalledWith('DeviceRegister');
+    expect(mockNavigateTo).toHaveBeenCalledWith('Pair1');
   });
 
   it('镜像已非空（既有台账/离线缓存）仍先拉取（不做 loaded 门控）→ 按服务端结果分发', async () => {
@@ -70,13 +70,13 @@ describe('AC-1 分发（每次先拉服务端真相再判定）', () => {
     expect(getDevices().currentId).toBe('d2'); // 服务端真相已落镜像
   });
 
-  it('拉取失败 + 镜像空 → 按空台账口径回 DeviceRegister（AC-12 不白屏）', async () => {
+  it('AC-1 拉取失败 + 镜像空 → 按空台账口径回 Pair1（AC-12 不白屏）', async () => {
     mockListDevices.mockResolvedValue({ ok: false, message: '网络异常，请重试' });
     navigateToDeviceManagement();
     await Promise.resolve();
     await Promise.resolve();
     expect(mockNavigateTo).toHaveBeenCalledTimes(1);
-    expect(mockNavigateTo).toHaveBeenCalledWith('DeviceRegister');
+    expect(mockNavigateTo).toHaveBeenCalledWith('Pair1');
     // 失败不篡改镜像：仍为空台账
     expect(getDevices().list).toEqual([]);
   });

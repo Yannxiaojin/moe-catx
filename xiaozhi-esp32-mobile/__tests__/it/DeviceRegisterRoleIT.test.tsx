@@ -86,7 +86,10 @@ function readMirror(): { currentId: string | null; list: Array<{ id: string; isD
   return store.read('devices');
 }
 
-/** 全链挂载（台账预置）→ 详情 → 切换页 → 注册屏（AC-20 来源样本一） */
+/** 全链挂载（台账预置）→ 详情 → 切换页 → 注册屏（AC-20 来源样本一）
+ * 20261204_home-entry-pairing：切换页「注册新设备」按钮已改去 Pair1（入口目标由
+ * DeviceSwitchPageIT 单独验），本 IT 只验证「注册成功 goBack 回来源屏」——在切换页栈上
+ * 导航直达注册屏，保留「详情→切换页→注册屏→回切换页」的返回路径语义 */
 async function openRegisterFromSwitchPage(initial: ServerDevice[]) {
   const { responder, calls } = makeResponder(initial);
   registerSimResponder(responder);
@@ -97,7 +100,9 @@ async function openRegisterFromSwitchPage(initial: ServerDevice[]) {
   await flush();
   press(root, 'device-detail-switch');
   await flush();
-  press(root, 'device-switch-register');
+  await act(async () => {
+    navigateTo('DeviceRegister');
+  });
   await flush(100);
   return { root, calls };
 }

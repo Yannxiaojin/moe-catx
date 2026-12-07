@@ -194,13 +194,13 @@ describe('AC-25 切换失败', () => {
 });
 
 describe('AC-24 注册入口', () => {
-  it('点「注册新设备」→ 当前屏 DeviceRegister', async () => {
+  it('AC-24 点「注册新设备」→ 当前屏 Pair1 配网向导（20261204_home-entry-pairing）', async () => {
     const tree = await renderSwitch();
     const node = tree.root.find((n: any) => n.props?.testID === 'device-switch-register');
     act(() => {
       node.props.onPress();
     });
-    expect(mockNavigateTo).toHaveBeenCalledWith('DeviceRegister');
+    expect(mockNavigateTo).toHaveBeenCalledWith('Pair1');
   });
 });
 

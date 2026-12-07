@@ -167,10 +167,10 @@ describe('IP-7 DeviceSwitchPageIT（20261117_device-switch-page）', () => {
     expect(failTexts).toContain('未找到该设备的绑定记录');
   });
 
-  it('AC24_switch_page_register_button_navigates：点「注册新设备」→ 当前屏 DeviceRegister', async () => {
+  it('AC24_switch_page_register_button_navigates：点「注册新设备」→ 当前屏 Pair1（20261204_home-entry-pairing）', async () => {
     const root = await openSwitchPage(THREE);
     press(root, 'device-switch-register');
     await flush(100);
-    expect(findByTestID(root, 'device-register-submit').length).toBeGreaterThan(0);
+    expect(findByTestID(root, 'pair1-screen').length).toBeGreaterThan(0);
   });
 });
