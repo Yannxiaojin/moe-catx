@@ -46,6 +46,17 @@ __tests__/it/PairProvisionIT.test.tsx # (新增) 集成测试
 - **开发方式**：自绘（DEC-3）——原型为动画 + 设备卡的自绘形态，非列表/表单模板场景；无标准模板可复用。
 - **寻址与注册**：无平台菜单/视图（RN 自绘屏）；注册 key `Pair1` 逐字照抄 `registry.ts`；owner 改为 `20261202_ble-provisioning`。
 - **核心组件**：① 布局容器 = `ScreenShell`（框架外壳）+ 根视图 `bg`；② 主数据组件 = 设备卡列表（来自 `api.scan()` 结果）；③ 交互控制器 = 扫描 hook（挂载即扫）；④ 弹窗 = 无。
+- **逐元素布局（`20261207_pair1-visual-align` / UI-CHA-04，原型 `Pair1.dc.html` 逐项复刻）**：
+
+| 序 | 元素 | 形态 / 取值 | 原型位置 | 回链 |
+|---|---|---|---|---|
+| 1 | 设备图 | `pair.device` 资源实拍图约 150×150（`object-fit: cover`, `object-position: 50% 55%`）+ RN Animated 双环脉冲 + 静态虚线圈，置 260×260 容器中央 | top:122 | AC-23① |
+| 2 | 状态标题/副文案 | 三态（扫描中 / found / 空）+ 固定副文案，文案键 `pair.search.*` | top:398 | AC-17 |
+| 3 | 编号步骤卡片 | 三条带序号 1/2/3 的渐变圆角卡片（圆角 20、渐变底、边框），文案键 `pair.search.hint1/2/3`（序号由 UI 层渲染，非文案键） | top:466 | AC-23② |
+| 4 | 搜索标题行 | `pair.search.found_header` 插值 `{count}`（空态 count=0 仍呈现「发现 0 台设备」）+ 同行右侧描边「重新搜索」按钮 | top:640 | AC-23④ |
+| 5 | 帮助按钮 | 底部「找不到设备？查看帮助」文字按钮 | 底部 30 | AC-17 |
+
+- **布局顺序（严）**：设备图 → 状态标题/副文案 → 编号步骤卡片 → 搜索标题行 → 帮助按钮；空态时设备卡列表为空但不挤占步骤卡片与标题行位置（AC-23③）。
 - **按钮**：
 
 | 按钮 | key | 归属 | 显示条件 | 行为 | 目标 | 成功后 | 失败 | 回链 |
@@ -156,6 +167,12 @@ __tests__/it/PairProvisionIT.test.tsx # (新增) 集成测试
 - **状态** `pending-impl-sync`｜**batchId** `20261203_pair-align-b1`｜方向：用户验收纠正→UI（用户「配网屏对齐」）。
 - **变更项**：UI-C1 补三态标题/副文案/foundTitle 分区/help 按钮/脉冲动画/信号·绑定真实态/描边重新搜索小按钮；UI-C2 SSID 选择按钮形态（图标+值+2.4GHz 绿徽章+箭头，展开手填与扫描列表）/副文案/完整双频告警条/眼睛图标/渐变下一步；UI-C3 SVG 渐变进度环+阶段徽章三态+失败返回 Pair2；UI-C4 对勾角标+胶囊横排+会话真实 SSID；四屏外壳标题改判「添加设备 / 连接 Wi-Fi / 正在连接 / 连接成功」（§6 `nav.title.Pair1~4` 译文同步改）；**新增文案键**：`pair.search.subtitle`、`pair.search.found_title`、`pair.search.found_header`、`pair.wifi.subtitle`、`pair.wifi.band_hint_full`、`pair.connect.stage_doing`、`pair.connect.back`、设备卡副文拆分键 `pair.search.card_bluetooth`/`pair.search.signal_strong`/`pair.search.signal_weak`/`pair.search.not_bound`（原 pair.search.found 静态整句退役，2026-12-03 实现期拆分补登记；zh/en 两译文）。
 - **对端同步**：`spec.md`（F-CHA-03 / AC-17~AC-22）、`design.md`（D-CHA-03）、`integration-test.md`（TC-CHA-03）。
+
+### 5.7 视觉复刻回写（20261207_pair1-visual-align，UI-CHA-04）
+
+- **状态** `pending-impl-sync`｜**batchId** `20261207_pair1-visual-align-b1`｜方向：用户截图纠偏→UI（用户「你搜索设备界面没有跟原型一样」，四项全修拍板）。
+- **变更项**：UI-C1 补「逐元素布局」表（设备图 `pair.device` 实拍图 + 双环 + 虚线圈 / 编号渐变卡片 / 布局顺序 / 重搜同行），覆盖 AC-17「设备图 SVG 复刻」措辞；新增 **1 个资源登记项** `pair.device`（复用 `src/assets/images/home/expr-device.jpg`，owner `20261207_pair1-visual-align`）；i18n 零新增键（编号卡片复用 `pair.search.hint1/2/3`、序号 UI 层渲染，搜索标题复用 `pair.search.found_header` 的 `{count}` 插值）。
+- **对端同步**：`spec.md`（F-CHA-05 / AC-23）、`integration-test.md`（TC-CHA-04）、`checklist.md` 本需求分节、`loop-state.json`（新建）。
 
 ## 6. 文案/资源键集对账表
 

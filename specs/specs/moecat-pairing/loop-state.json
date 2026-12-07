@@ -2,62 +2,42 @@
   "feature": "moecat-pairing",
   "component_path": "specs/specs/moecat-pairing",
   "subproject": "xiaozhi-esp32-mobile",
-  "status": "IMPLEMENT_DONE（20261204_home-entry-pairing：三阶段完成，AC 全覆盖，全量回归零新增失败，待交付闸门合并）",
+  "status": "IMPLEMENT_DONE（20261207_pair1-visual-align：AC-23 四项复刻完成，零新增回归，待交付闸门合并）",
   "currentStep": "IMPLEMENT_DONE",
   "specState": {
     "specPath": "specify/spec.md",
     "designPath": "specify/design.md",
     "tasksPath": "tasks/tasks.md",
     "reviewPath": "review/review.md",
-    "loopRound": "20261204_home-entry-pairing",
+    "loopRound": "20261207_pair1-visual-align",
     "designReady": true,
-    "note": "新轮次 20261204_home-entry-pairing：AC-22 入口可达枚举补全为四处（首页顶部/404 虚线卡/离线重新配网/moecat-device 三入口），Pair4→DeviceRegister 按 AC-14 豁免不变；四屏内容/BluFi 协议/会话结构零改动；CHK-1/DEC-1 共 2 项 2026-12-07 用户拍板全按推荐、回流闭环；同时纠正 codeLocation 漂移（pair-align 分支已由 e2f23427 合并 master，本轮改在新 worktree）。上轮 20261203_pair-align 已交付：T13~T21 全勾，AC-17~22 全绿，tsc 零新增，web:build 通过。"
+    "note": "本轮 Pair1 视觉按原型 Pair1.dc.html 四项复刻（实拍设备图+双环+虚线圈 / 编号渐变卡片 / 布局顺序 / 重搜同行），新增 AC-23 + IP-5/IT-5；纯视觉零协议/状态机/会话改动；CHK-1/2 与 DEC-1 共 3 项 2026-12-07 用户拍板全按推荐、回流闭环。"
   },
-  "pendingSteps": [
-    "④代码审核 + ⑤用户验收测试（user-acceptance-test 产出 testcases.xlsx）",
-    "交付闸门：合并主干由用户裁定"
-  ],
+  "pendingSteps": [],
   "pendingChangeIds": [],
-  "changeSeq": 4,
+  "changeSeq": 5,
   "codeLocation": {
     "state": "worktree",
-    "worktreePath": "/home/leiyf/esp/xiaozhi-esp32-home-entry-pairing",
-    "branch": "xiaozhi-esp32-home-entry-pairing",
-    "note": "本轮 20261204_home-entry-pairing 新 worktree（从 master ebb9ecc7 创建）；上轮 pair-align worktree（/home/leiyf/esp/xiaozhi-esp32-pair-align，分支 xiaozhi-esp32-pair-align）实现已由 e2f23427 合并 master、分支落后 master 549 行，原 codeLocation 登记为过期未刷新，本轮纠正"
-  },
-  "frozenBatchLocal": {
-    "batchId": "20261204_home-entry-pairing-b1",
-    "lifecycle": "frozen",
-    "startedAt": "2026-12-04",
-    "frozenAt": "2026-12-07",
-    "members": [
-      "F-CHA-04"
-    ],
-    "designMembers": [],
-    "rationale": "7a 全按推荐裁定、7b 回流闭环、7c 用户显式授权进实现；纯 AC 枚举补全无设计份变更"
-  },
-  "closedBatch": {
-    "batchId": "20261203_pair-align-b1",
-    "lifecycle": "closed",
-    "startedAt": "2026-12-03",
-    "members": [
-      "F-CHA-03"
-    ],
-    "designMembers": [
-      "D-CHA-03",
-      "DM-CHA-03",
-      "UI-CHA-03",
-      "TC-CHA-03"
-    ],
-    "closedAt": "2026-12-03"
+    "worktreePath": "/home/leiyf/esp/xiaozhi-esp32-pair1-visual-align",
+    "branch": "xiaozhi-esp32-pair1-visual-align",
+    "note": "新需求 worktree（从 master 52b6efb5 创建）；上轮 20261204_home-entry-pairing 已合并主干、loop-state 按 sync 即删规则移除，本轮新建"
   },
   "frozenBatch": {
-    "batchId": "20261202_ble-provisioning-b1",
+    "batchId": "20261207_pair1-visual-align-b1",
     "lifecycle": "frozen",
-    "frozenAt": "2026-12-02"
+    "startedAt": "2026-12-07",
+    "frozenAt": "2026-12-07",
+    "members": [
+      "F-CHA-05"
+    ],
+    "designMembers": [
+      "UI-CHA-04",
+      "TC-CHA-04"
+    ],
+    "rationale": "7a 全按推荐裁定、7b 回流闭环、7c 用户显式授权进实现"
   },
   "lastVerify": {
     "round": "2026-12-07 ③ IMPLEMENT 阶段 C 完工检查",
-    "result": "PASS：定向 5 套件 63/63 + 下游 4 套件 16/16 + PairAlign 10/10；tsc 零新增（21=21 基线）；web:build 通过；全量 jest 失败集合 ⊆ master 基线（零新增回归）；AC-6/36/37（home）、AC-1/8/24（device）、AC-22（pairing）全覆盖；IT-6 测试类已回填"
+    "result": "PASS：pairing 3 套件 20/20 + IT-5 3/3；tsc 21=21 零新增；CI=true pnpm web:build PASS；全量失败集合 ⊆ master 基线（5 个疑似新增经单独重跑确认为时序抖动）；AC-23 四项 + AC-17~22 零回归全覆盖"
   }
 }

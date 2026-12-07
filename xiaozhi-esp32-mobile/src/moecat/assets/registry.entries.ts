@@ -33,6 +33,8 @@ registerAsset({ id: 'home.mood.face.low', source: moodCatImage, owner: '20261102
 registerAsset({ id: 'home.mood.face.miss', source: moodCatImage, owner: '20261102_moecat-home' });
 registerAsset({ id: 'home.entry.expr.preview', source: exprDeviceImage, owner: '20261102_moecat-home' });
 registerAsset({ id: 'home.entry.watch.preview', source: clockDeviceImage, owner: '20261102_moecat-home' });
+// Pair1 搜索设备屏设备图（归属 20261207_pair1-visual-align；原型 preview 同源实拍图）
+registerAsset({ id: 'pair.device', source: exprDeviceImage, owner: '20261207_pair1-visual-align' });
 // 原型内联 SVG 图标（电池三形态 / Wi-Fi 两态 / 加号）：页面 SVG 复刻，登记行待真资产
 registerAsset({ id: 'home.icon.battery', source: { uri: '' }, owner: '20261102_moecat-home' });
 registerAsset({ id: 'home.icon.battery.low', source: { uri: '' }, owner: '20261102_moecat-home' });
