@@ -3,8 +3,8 @@
  * 2026-11-07（20261107_home-device-entry）：移除底部「设备管理」入口卡，设备入口上移为
  * HomeScreen 顶部右上设备快捷入口（见 F-2/F-11）。
  * 2026-11-07 第 2 轮纠偏（ui.md §3.4.1 / SPEC-CHA-02）：恢复未绑定虚线添加卡 AddDeviceCard
- * （原型 Main.dc.html noDevice 分支，top:404 卡槽、与心情卡互斥），点击经 moecat-device
- * 分发 → DeviceRegister，零请求纯导航（AC-6）。
+ * （原型 Main.dc.html noDevice 分支，top:404 卡槽、与心情卡互斥）；20261204_home-entry-pairing
+ * 点击改 navigateTo('Pair1') 新配网向导（原经 moecat-device 分发 → DeviceRegister 废止），零请求纯导航（AC-6）。
  * 保留两张 192px 入口卡（表情主题包 → ExprPacks / 时钟表盘 → Watch）。所有入口为纯导航、
  * 零网络请求（CHK-8/AC-18）；文案经 useText、预览图经 asset() 取用。
  */
@@ -14,7 +14,6 @@ import { tokens } from '../theme/tokens';
 import { asset } from '../assets/registry';
 import { useText } from '../i18n/index';
 import { navigateTo } from '../nav/index';
-import { navigateToDeviceManagement } from '../device/nav';
 import { CardGradient, ChevronIcon, PlusIcon } from './visuals';
 
 export function EntryCards(): React.ReactElement {
@@ -53,7 +52,7 @@ export function EntryCards(): React.ReactElement {
  * 未绑定虚线添加卡（F-2 / ui.md §3.8，2026-11-07 恢复原型 noDevice 分支）：
  * 404 卡槽呈现（与心情卡互斥；卡槽二分判据单点在 HomeScreen——台账空才挂载本卡，
  * 2026-11-08 起判据源与心情卡同为 devices 台账，本组件不再内部二次判）。
- * 点击经 navigateToDeviceManagement() 分发（空台账 → DeviceRegister），零请求纯导航。
+ * 点击 navigateTo('Pair1') 新配网向导（20261204_home-entry-pairing），零请求纯导航。
  */
 export function AddDeviceCard(): React.ReactElement {
   const t = useText();
@@ -63,7 +62,7 @@ export function AddDeviceCard(): React.ReactElement {
       accessibilityLabel="home-add-device"
       testID="home-add-device"
       accessibilityRole="button"
-      onPress={() => navigateToDeviceManagement()}
+      onPress={() => navigateTo('Pair1')}
     >
       <CardGradient colors={tokens.home.addCardGradient} radius={22} horizontal testId="home-add-device-bg" />
       <View style={styles.addIconCircle}>

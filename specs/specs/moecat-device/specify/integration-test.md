@@ -166,10 +166,12 @@
 - 界面结构类 AC（AC-2 两输入框一按钮、AC-7 三入口齐备、AC-8 注册新设备跳转、AC-12 零字面量）在 `DeviceRegister.test.tsx` / `DeviceDetail.test.tsx` + 静态扫描中派生。
 - 唤醒词选择类 AC（20261118_wakenet-switch，**已回填 2026-11-19 实落**）：AC-29（`DeviceRegister.test.tsx`：AC-2 渲染树换代两输入框 + `device-register-wake-word` 选择行 + 默认预选你好小智 + 弹层选项往返 + bind 恒携带 `wn9l_nihaoxiaozhi_tts3`，重绑路径同携）、AC-30（`DeviceEdit.test.tsx` 回显 wakeWordText + 保存携 `wakeWord`；`DeviceEditIT.test.tsx` 真装配选词弹层编排 8/8——改选小爱同学保存携 wake_word / 选回默认词回默认）、AC-31（详情屏 `device-detail-wake-word` 展示 wakeWordText，未设置回退默认词文本）——device 域 80/80 绿，tsc 与 master 同集零新增。
 - 跨组件归属：首页卡渲染与按压接线归 `moecat-home` 的 IT；我的页入口行渲染与按压接线归 `moecat-me` 的 IT（各按自身需求 ID 增量登记）。
+- `20261204_home-entry-pairing` 增量：AC-1 分发 helper 空台账目标改 `Pair1`（`DeviceNav.test.tsx` 的 `AC1_` 用例空分支断言由 `DeviceRegister` 改 `Pair1`，非空 `DeviceDetail` 与「每次先拉取」断言零改动）；AC-8（详情页「注册新设备」）/ AC-24（切换页「注册新设备」）目标改 `Pair1`（`DeviceDetail.test.tsx` / `DeviceSwitchPageIT.test.tsx` 断言同步，文案键 `device.detail.add` 复用不变）。跨组件对账：首页两处入口的 Pair1 去向归 `moecat-home` IT-6（`MoeCatHomeDeviceEntryIT`），本组件只验 helper 空分支与两处按钮目标。
 - 20261108_device-rebind 增量：AC-13/AC-14 服务端 pytest（IT-4 服务端侧）；AC-15/AC-16 移动端单测在 `DeviceRegister.test.tsx` 增补（`AC15_`/`AC16_` 前缀：弹框出现与否 / 取消零请求 / force 重发序列）。
 
 ## 变更记录
 
+- `TC-CHA-10`｜状态 `pending-impl-sync`｜batchId `20261204_home-entry-pairing-b1`｜需求 `20261204_home-entry-pairing`（2026-12-04）｜变更项：单元测试落点注记 AC-1 空分支断言 → `Pair1`、AC-8/AC-24 两处「注册新设备」按钮目标 → `Pair1`；跨组件边界注记（首页 IT-6 承接两处入口，本组件只验 helper 空分支与按钮目标）｜原因：F-CHA-10 / UI-CHA-09 导航目标改写，无新跨单元耦合点（纯导航）｜对端同步：`spec.md`（F-CHA-10）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-09）、`checklist.md` 本需求分节、`loop-state.json`。
 - `TC-CHA-08`｜状态 `done`｜batchId `20261202_device-info-align-03`｜需求 `20261202_device-info-align` 第二轮（2026-12-03）｜变更项：新增 IP-20（设备维护交互链路）与 IT-20 `DeviceMaintenanceIT`（≥15 条断言，待实现回填）｜原因：F-CHA-09 第二轮（F-11/F-12 新交互 + 推送帧驱动口径，切分后契约归本组件 server 份 S-4）｜对端同步：`spec.md`（F-CHA-09）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-08）、`xiaozhi-esp32-server-api.md`（API-CHA-09 / S-4）；跨组件 `ota`（IP-20/IT-20）、`device-reset`（IP-1/IT-1）、`moecat-app`（机制层帧→分区 IT）。
 
 - `TC-CHA-04`｜状态 `done`｜batchId `20261119_inline-edit-01`｜需求 `20261119_inline-edit`（2026-11-19）｜变更项：IT-8 由 `DeviceEditIT` 改写为 `DeviceInlineEditIT`（承接方 F-8 编辑页 → F-9 详情屏行级编辑；原 AC-26/27/28 用例随 F-8 废止删除，新用例覆盖 AC-33/34/35；测试类文件 `DeviceEditIT.test.tsx` 删除、新建 `DeviceInlineEditIT.test.tsx`）；IP-8 标题口径注记（编辑页角色草稿链路废止，注册屏角色草稿链路保留）｜原因：F-CHA-05（「编辑设备」按钮与编辑页废止、行级编辑取代，单字段立即保存引入新调用序列耦合点）｜对端同步：`spec.md`（F-CHA-05）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-04）、`data-model.md`（DM-CHA-04）、`loop-state.json`。

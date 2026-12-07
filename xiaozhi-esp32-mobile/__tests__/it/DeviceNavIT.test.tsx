@@ -39,7 +39,7 @@ async function flush(ms = 500): Promise<void> {
 }
 
 describe('IP-3 DeviceNavIT', () => {
-  it('AC1_dispatch_after_fetch_empty_list：分发先拉服务端清单，空台账 → DeviceRegister', async () => {
+  it('AC1_dispatch_after_fetch_empty_list：分发先拉服务端清单，空台账 → Pair1（20261204_home-entry-pairing）', async () => {
     // 2026-11-08 用户裁定：分发每次先拉服务端真相（首页挂载拉取也会以服务端清单覆盖镜像）——
     // 「空台账」语义须由服务端应答（空清单）表达，而非仅预置本地镜像
     registerSimResponder(((spec) => {
@@ -53,8 +53,9 @@ describe('IP-3 DeviceNavIT', () => {
       navigateToDeviceManagement();
     });
     await flush(); // 分发经 120ms 合并窗口先拉后跳
-    expect(hostTexts(root)).toContain('设备注册');
+    expect(hostTexts(root)).not.toContain('设备注册');
     expect(hostTexts(root)).not.toContain('设备详情');
+    expect(root.root.findAll((n: any) => n.props?.testID === 'pair1-screen').length).toBeGreaterThan(0);
   });
 
   it('AC1_nonempty_mirror_dispatch_to_detail：台账非空 → DeviceDetail', async () => {

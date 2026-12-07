@@ -266,7 +266,31 @@ describe('AC-9 解绑', () => {
       await Promise.resolve();
       await Promise.resolve();
     });
-    expect(mockNavigateTo).toHaveBeenCalledWith('DeviceRegister'); // F-1 回注册屏
+    expect(mockNavigateTo).toHaveBeenCalledWith('DeviceRegister'); // F-1 回注册屏（解绑兜底，AC-9，本轮零改动）
+  });
+
+  it('AC-8 空态兜底「注册新设备」按钮 → Pair1 配网向导（20261204_home-entry-pairing）', async () => {
+    const tree = await renderDetail();
+    mockUnbindDevice.mockResolvedValue({ ok: true });
+    mockListDevices.mockResolvedValue({ ok: true, data: [] });
+    await act(async () => {
+      press(tree, 'device-detail-unbind');
+      await Promise.resolve();
+    });
+    await act(async () => {
+      tree.root.find((n: any) => n.props?.testID === 'device-detail-unbind-ok').props.onPress();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    // 自动跳已消耗一次性守卫；清空 spy 后单独断按压空态兜底按钮
+    mockNavigateTo.mockClear();
+    const addBtn = tree.root.find((n: any) => n.props?.testID === 'device-detail-empty-register');
+    expect(addBtn).toBeTruthy(); // 空态兜底按钮呈现
+    act(() => {
+      addBtn.props.onPress();
+    });
+    expect(mockNavigateTo).toHaveBeenCalledWith('Pair1');
   });
 });
 

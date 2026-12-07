@@ -30,7 +30,7 @@
 | UI-P2 | 首页 · 离线形态 | `OfflineForm.tsx`（`Main` 屏内形态分支，非独立路由） | 新增 | 同上（UI-P1 的分支子树） | `online=false` 时替换 UI-P1 内容区（底部导航保持，CHK-6） | 1（重新配网） | 无（纯导航） | F-8 / AC-25~AC-28 |
 
 - 两「屏」在机制层 22 屏拓扑中的登记（`Main` 主屏 + `Offline` 形态行）见 `specs/specs/moecat-app/specify/data-model.md` §7 第 1/2 行（owner = 本需求 ID）；本条只接线 `Main` 的 `component`（`-api.md` §1.5），**不改机制层拓扑**。
-- 目标屏 `Expr`/`Watch`/`Pair2`/`DeviceRegister` 均为本页跳出的「复用不动」屏：内容归 `20261102_moecat-expr-watch` / `20261102_moecat-pairing` / `20261107_device_manage`，未交付时机制层占位骨架承接，本页不展开卡片。`Pair1` 不作为本页入口（未绑定添加链路统一经 `DeviceRegister`，由 `moecat-device` 分发）。
+- 目标屏 `Expr`/`Watch`/`Pair1`/`DeviceDetail` 均为本页跳出的「复用不动」屏：内容归 `20261102_moecat-expr-watch` / `20261202_ble-provisioning`（`Pair1` 配网向导）/ `20261107_device_manage`（`DeviceDetail`），未交付时机制层占位骨架承接，本页不展开卡片。`20261204_home-entry-pairing` 起空台账两处「添加设备」入口目标统一 `Pair1`（原经 `moecat-device` 分发落 `DeviceRegister` 的口径废止）；非空台账顶部入口仍走 helper 分发到 `DeviceDetail`。
 
 ## 2. 源码目录结构（落点目录树）
 
@@ -69,7 +69,7 @@ xiaozhi-esp32-mobile/src/moecat/home/
 |---|---|---|---|
 | ① 布局容器 | `HomeScreen`（ScrollView + 安全区 inset） | 纵向排布五区 + 形态分支 | 无外部入参；分区订阅 |
 | ② 主数据组件 | `StatusBar` / `MoodCard` / `EventBar` | 设备事实呈现 | `useStore('device')` / `useStore('home')`（§3.6 逐跳） |
-| ③ 交互控制器 | `EntryCards`（含未绑定虚线添加卡 + 重新配网入口） | 四向导航：右上设备快捷入口 / 虚线添加卡 → `moecat-device` 分发（分发先拉服务端清单，2026-11-08 裁定），表情库 / 表盘 → 各屏（零请求） | `navigateTo`（API-4） |
+| ③ 交互控制器 | `EntryCards`（含未绑定虚线添加卡 + 重新配网入口） | 四向导航：右上设备快捷入口 / 虚线添加卡（空台账）→ `navigateTo('Pair1')`（零请求，`20261204_home-entry-pairing`），右上入口非空台账 → `moecat-device` 分发（先拉服务端清单，2026-11-08 裁定），表情库 / 表盘 → 各屏（零请求） | `navigateTo`（API-4） |
 
 **§3.4.1 纵向节奏（2026-11-07 本轮纠偏补齐：原型 `Main.dc.html` 绝对坐标，390×844 内容区）**：
 
@@ -96,7 +96,7 @@ xiaozhi-esp32-mobile/src/moecat/home/
 | 电量文本 | 胶囊内数字文本（未知 `--`） | `battery`（钳制 [0,100]） | `home` 令牌组 |
 | Wi-Fi 图标 | SVG 复刻两态（点亮 / 断连） | `online` | `home` 令牌组 |
 
-**§3.6 心情卡区（F-3 / AC-9~AC-12；2026-11-07 按原型重做）**：原型 76px 横排卡（渐变底 `home.cardGradient`、描边 `home.cardBorder`）：爱心 + 「当前心情」（宽 92）｜表情缩略 62×54（`asset(faceId)`，五档共用原型猫脸图）｜大数字（`fontDisplay` 44，档位配色）｜竖分隔｜档位标签 + 提示语。四要素同取 `moodTier()` 输出（`-api.md` §2.1，gradientKey 对齐 `home` 令牌组五档渐变）；RN 无 masked-view，数字以档位渐变首色实色近似（原设计渐变文字，升级需引入依赖）。**未知态保持同一整行结构**（2026-11-08 用户验收纠偏：未知态不是缩略态——标题组/表情缩略占位（取五档共用猫脸图）/「--」大数字/竖分隔齐全，档位区单行呈现 `home.mood.unknown`，不重复占两行）。**卡槽口径**：404 卡槽二选一互斥，判据同原型 `noDevice`/`hasDevice` 二分、**单一来源 = 本地设备台账**（原型 `Main.dc.html` sc-if 即此二分；2026-11-08 用户验收纠偏：原「`bound` 判心情卡 + 台账空判添加卡」双判据在台账非空、`bound` 未上报象限两不命中，槽位塌陷致入口卡上移遮 hero——且 F-2 第 5 轮裁定已确立台账为未绑定唯一判据）——台账空呈现**未绑定虚线添加卡**（标题/副文案对齐原型 `home.bound.add.*`，点击经 `navigateToDeviceManagement()` → `DeviceRegister`，同 F-2 分发口径）；台账非空呈现心情卡（`mood` 未收到呈未知态「--」整卡未知文案，同 AC-4/INV-5 冷启动口径），判定单点在 `HomeScreen` 卡槽处。
+**§3.6 心情卡区（F-3 / AC-9~AC-12；2026-11-07 按原型重做）**：原型 76px 横排卡（渐变底 `home.cardGradient`、描边 `home.cardBorder`）：爱心 + 「当前心情」（宽 92）｜表情缩略 62×54（`asset(faceId)`，五档共用原型猫脸图）｜大数字（`fontDisplay` 44，档位配色）｜竖分隔｜档位标签 + 提示语。四要素同取 `moodTier()` 输出（`-api.md` §2.1，gradientKey 对齐 `home` 令牌组五档渐变）；RN 无 masked-view，数字以档位渐变首色实色近似（原设计渐变文字，升级需引入依赖）。**未知态保持同一整行结构**（2026-11-08 用户验收纠偏：未知态不是缩略态——标题组/表情缩略占位（取五档共用猫脸图）/「--」大数字/竖分隔齐全，档位区单行呈现 `home.mood.unknown`，不重复占两行）。**卡槽口径**：404 卡槽二选一互斥，判据同原型 `noDevice`/`hasDevice` 二分、**单一来源 = 本地设备台账**（原型 `Main.dc.html` sc-if 即此二分；2026-11-08 用户验收纠偏：原「`bound` 判心情卡 + 台账空判添加卡」双判据在台账非空、`bound` 未上报象限两不命中，槽位塌陷致入口卡上移遮 hero——且 F-2 第 5 轮裁定已确立台账为未绑定唯一判据）——台账空呈现**未绑定虚线添加卡**（标题/副文案对齐原型 `home.bound.add.*`，点击 → `navigateTo('Pair1')` 配网向导，同 F-2/AC-6 口径，`20261204_home-entry-pairing` 改）；台账非空呈现心情卡（`mood` 未收到呈未知态「--」整卡未知文案，同 AC-4/INV-5 冷启动口径），判定单点在 `HomeScreen` 卡槽处。
 
 **§3.7 互动提示区（F-4 / AC-13~AC-16；2026-11-07 拍板确认）**：`InteractHint.tsx` 按原型 chip 样式（高 32 圆角 16，`home.chipBg`/`home.chipBorder`，原型 left:226 / top:108 悬浮 hero 区右段）渲染纯 `Text` 节点（testID 挂 Text），文案取 `home.hint.interact`（带「～」对齐原型），引导用户去**触摸终端设备**；不是按钮、无点击事件、不发请求、无失败提示、无防抖、不弹窗不遮挡。
 
@@ -104,8 +104,8 @@ xiaozhi-esp32-mobile/src/moecat/home/
 
 | 按钮 | key | 归属 | 显示 / 禁用 | 行为 | 目标 | 二次确认 | 成功后 | 失败 | 回链 |
 |---|---|---|---|---|---|---|---|---|---|
-| 顶部设备快捷入口（`20261107_home-device-entry`） | `deviceEntry` | 前端自研 | **品牌区同行右上角**（原型 right:16 / top:52，高 40 圆角 20，+ 图标 + 文案）：台账空 → `device.add`（添加设备）；非空 → 当前设备名称 | 调外部 helper | `navigateToDeviceManagement()`（归 `moecat-device`，分发到 `DeviceDetail` / `DeviceRegister`） | 否 | — | 占位骨架 | F-2 / AC-6~AC-8, F-11 / AC-36, AC-37 |
-| 未绑定虚线添加卡（2026-11-07 恢复原型 noDevice 分支） | `homeAddCard` | 前端自研 | 仅台账空呈现于 404 卡槽（卡槽二分判据见 §3.6，台账非空由心情卡占位；原型 left:12 right:12 / top:404，高 76，虚线描边 + 渐变底 + 圆形加号底 + 尾随箭头）：`home.bound.add.title` / `home.bound.add.hint` | 调外部 helper（同上） | `navigateToDeviceManagement()` → `DeviceRegister` | 否 | — | — | F-2 / AC-6 |
+| 顶部设备快捷入口（`20261107_home-device-entry`；`20261204_home-entry-pairing` 空态改 Pair1） | `deviceEntry` | 前端自研 | **品牌区同行右上角**（原型 right:16 / top:52，高 40 圆角 20，+ 图标 + 文案）：台账空 → `device.add`（添加设备）；非空 → 当前设备名称 | 台账空 → 跳转；非空 → 调外部 helper | 台账空 → `navigateTo('Pair1')`（零请求）；非空 → `navigateToDeviceManagement()`（归 `moecat-device`，先拉清单再分发到 `DeviceDetail`） | 否 | — | 占位骨架 | F-2 / AC-6~AC-8, F-11 / AC-36, AC-37 |
+| 未绑定虚线添加卡（2026-11-07 恢复原型 noDevice 分支；`20261204_home-entry-pairing` 改 Pair1） | `homeAddCard` | 前端自研 | 仅台账空呈现于 404 卡槽（卡槽二分判据见 §3.6，台账非空由心情卡占位；原型 left:12 right:12 / top:404，高 76，虚线描边 + 渐变底 + 圆形加号底 + 尾随箭头）：`home.bound.add.title` / `home.bound.add.hint` | 跳转（零请求） | `navigateTo('Pair1')` | 否 | — | — | F-2 / AC-6 |
 | 表情库 | `exprEntry` | 前端自研 | 常规形态呈现 | 跳转 | `navigateTo('Expr')`（屏归 `20261102_moecat-expr-watch`） | 否 | — | — | AC-17, AC-18 |
 | 时钟表盘 | `watchEntry` | 前端自研 | 常规形态呈现 | 跳转 | `navigateTo('Watch')`（屏归 `20261102_moecat-expr-watch`） | 否 | — | — | AC-17, AC-18 |
 > 按钮全部零网络调用或单一封装调用、无演示装置控件（INV-4）；顶部设备快捷入口的呈现零请求、纯导航，分发判定交 `moecat-device`——〔2026-11-08 用户裁定〕首页挂载每次主动拉取设备台账刷新镜像、入口点击分发前先拉服务端清单（见 `moecat-device` F-1/AC-1），原「入口全程零请求」口径废除；原底部「设备管理」卡已由 `20261107_home-device-entry` 移除。「轻触我，和我互动吧」**不是按钮、不入触点表**——它是引导用户触摸终端的普通提示文字（F-4 / AC-13），零点击事件。
@@ -128,7 +128,7 @@ xiaozhi-esp32-mobile/src/moecat/home/
 
 **§3.2 开发方式**：自研 RN 子树（同 UI-P1 反证口径）；底部主导航保持呈现（`Offline` 属 main 类，机制层 AC-4 判定基数）。
 
-**§3.3 寻址与注册**：无独立寻址（形态分支）；跳转目标 `Pair2` 为机制层拓扑既有行（屏归 `20261102_moecat-pairing`）。
+**§3.3 寻址与注册**：无独立寻址（形态分支）；跳转目标 `Pair1` 为机制层拓扑既有行（屏归 `20261202_ble-provisioning`；`20261203_pair-align` 修正由 Pair2 改 Pair1）。
 
 **§3.4 核心组件清单**：① 容器 = `OfflineForm`（居中纵向布局）；② 主数据 = `useStore('device')`（`online`/`battery`）；③ 交互控制器 = 重新配网按钮（`navigateTo`）；④ 浮层 = 无。
 
@@ -138,7 +138,7 @@ xiaozhi-esp32-mobile/src/moecat/home/
 |---|---|---|---|
 | 离线 hero | 灰阶暗化变体 `asset('home.offline.illustration')`（由 HomeScreen 统一打底） | 资源注册表 | AC-25 |
 | 离线卡 | 断连圆标（SVG）+ 标题 `home.offline.title` + 「可以先检查这几项」面板（`home.offline.check.*` 3 条） | 文案键 + `home` 令牌组 | AC-25 |
-| 重新配网（按钮） | 描边钮 | `navigateTo('Pair2')`，零请求 | AC-25 |
+| 重新配网（按钮） | 描边钮 | `navigateTo('Pair1')`，零请求（`20261203_pair-align` 修正） | AC-25 |
 | 重新连接（按钮） | 渐变实心钮；点击置灰「连接中…」约 2.5s 的**纯前端演示态**（2026-11-07 用户拍板接受其非真实，零真实网络） | 本地 state，零请求（INV-4 豁免留痕） | AC-25 |
 | 低电量警示卡 | 橙色卡（图标 + `home.battery.low` + 百分比 + `home.battery.low.desc`） | `battery` ≤ 20%（CHK-5）；`charging=true` 豁免 | AC-27 |
 
@@ -158,7 +158,7 @@ xiaozhi-esp32-mobile/src/moecat/home/
 | 2 | `imu`/`touch` 帧条目 | 服务端推送 → `home/events.ts`（`comm.subscribe`，DEC-3） | ① `events.ts` 映射为 `HomeEventItem` 写 `home` 分区（owner 单点） | ② `EventBar` 经 `useStore('home')` 读取 | 事件条流水 | 帧到了但流水不动 → AC-19/AC-24 断 | **待 IT-2**：必须真渲染 `events.ts` + StoreProvider + `EventBar`，不得测试直写 `home` 分区喂值 |
 | 3 | 互动提示零交互 + 触摸终端上报帧 | 用户触摸**终端设备** → 服务端推送 `touch` / `state(mood)` 帧（App 侧提示文字无事件、零上行） | ① `touch` 帧 → `home/events.ts` 写 `home` 分区；`state` 帧 → 机制层写 `device` 分区 | ② `EventBar` / `MoodCard` 经 `useStore` 读取 | 事件条 / 心情卡 | 提示文字被包进可点击容器或产生上行请求 → AC-13/AC-14 断；帧没到呈现 → AC-15/AC-16 断 | **待 IT-3**：扫描提示文字零事件属性 + press 后网络桩 0；帧经真实通道注入（不得直写分区） |
 | 4 | `online` 翻转信号 | `state` 帧 → `device` 分区 | ① `HomeScreen` 形态分支判定（单点 selector） | ② `OfflineForm` 挂载/卸载 | 离线形态三元素 + 低电量条 | 离线不切换或恢复失败 → AC-25/AC-26 断 | **待 IT-4**：帧注入驱动真实分支渲染，不得用局部 state 模拟 |
-| 5 | 未绑定自动跳转 | 本地设备台账 `devices.list`（空 = 未绑定；分区由 `device/assemble` 模块加载期注册，2026-11-07 修复） | ① `HomeScreen` 挂载读 `getDevices()` | ② 台账为空 → `navigateTo('DeviceRegister')`；台账非空 → 停留首页 | 设备注册屏 / 首页 | 台账分区未装配 → 恒判未绑定、永远跳注册屏 → AC-6~AC-8 断 | **已通**：IT-1 断言④（真跳转）+ `DeviceAssembly.test.ts`（装配链） |
+| 5 | 空台账添加入口导航（`20261204_home-entry-pairing` 改 Pair1） | 本地设备台账 `devices.list`（空 = 未绑定；分区由 `device/assemble` 模块加载期注册，2026-11-07 修复） | ① `HomeScreen` 挂载读 `getDevices()` 判定两处入口呈现 | ② 台账为空点击顶部入口 / 404 虚线卡 → `navigateTo('Pair1')`；台账非空 → 停留首页、顶部入口走 helper 分发 `DeviceDetail` | 配网向导 Pair1 / 设备详情 / 首页 | 台账分区未装配 → 恒判未绑定 → 入口恒呈 Pair1 去向（不白屏，AC-6） | **待 IT-6/IT-1**：IT-6 断言两态按压目标（空 → Pair1、非空 → DeviceDetail），IT-1 断言④停留首页 + 入口呈现 |
 
 ## 5. 平台配置对象变更清单
 
@@ -189,6 +189,7 @@ __tests__/it/MoeCatHome*IT.test.tsx   # (新增) IP-1~IP-4 集成测试（不计
 - `20261102_moecat-home` 第 5 轮用户裁定（2026-11-07，「进入首页未绑定自动进入设备绑定界面」）：§1 UI-P1 按钮 3→2、新增「台账为空挂载即自动跳 `DeviceRegister`」路由说明并更新目标屏清单；§3.4 交互控制器改三向；§3.6 卡槽口径去掉添加设备大卡；§3.8 按钮表「添加设备」行改为自动跳转行（非按钮）；§4 逐跳清单第 5 行由「`device.bound` → 添加设备卡显隐 → `Pair1`」改为「`devices` 台账 → `HomeScreen` 挂载判定 → `DeviceRegister`」，并标注 `device/assemble` 生产装配缺口修复（受影响 AC-6/AC-7/AC-8 改写）。
 - `20261107_home-device-entry` 用户纠偏（2026-11-07）：撤销自动跳转——§3.8 按钮表「未绑定自动跳转」行与「设备管理」卡行合并为「顶部设备快捷入口」一行（常驻呈现，台账空 → `device.add` 文案 / 非空 → 当前设备名称，按压调 `navigateToDeviceManagement()`）；底部「设备管理」卡移除；入口位置上移至状态条下方。
 - `2026-11-08` 首页设备台账真相同步（用户裁定）：§3.4 交互控制器注记分发先拉服务端清单；§3.8 按钮表注解「顶部设备快捷入口零请求」改为「挂载每次主动拉取台账刷新镜像 + 分发先拉」（原零请求口径废除，接口契约归 `moecat-device` F-1/AC-1）；`HomeScreen.tsx` 挂载 effect 调 `syncDevicesFromServer()`。
+- `20261204_home-entry-pairing`（`UI-CHA-07`，`20261203_pair-align` spec 未回填的一致性收口）：§1 目标屏清单 `Pair2`/`DeviceRegister` → `Pair1`/`DeviceDetail`；§3.4 交互控制器与 §3.6 卡槽口径、§3.8 按钮表（顶部入口 + 404 虚线卡）空台账去向统一 `navigateTo('Pair1')`（零请求），非空台账顶部入口保持 `navigateToDeviceManagement()`；§3.3 离线形态「重新配网」目标 Pair2→Pair1（与 `20261203_pair-align` 已实现代码一致）；§4 逐跳清单第 5 行与 §8.8 导航口径同步；回链 F-2/F-11/F-8 / AC-6/AC-36/AC-37/AC-25。零新增文案键 / 资源 / 色值 / 平台配置（仅导航目标改写）。
 - `20261107` 落盘归位（2026-11-07 用户裁定「前端不出独立 api 设计份」）：原独立 `xiaozhi-esp32-mobile-api.md` **等价迁移**并入本份 §8 模块契约附录（C-0~§4 → §8.1~§8.6，冻结口径随迁、契约内容与口径不变、仅落盘归位），独立份删除；§1~§6 文内引用节号同步改指 §8；顺带修正附录内一处陈旧节号引用（原「按 §5 映射」→ `data-model.md` §2.1）。
 
 ## 8. 模块契约附录（mobile 侧登记处与模块签名）
@@ -205,7 +206,7 @@ __tests__/it/MoeCatHome*IT.test.tsx   # (新增) IP-1~IP-4 集成测试（不计
 | 本组件登记处（本附录定义） | 推送事件登记 3 行（§8.2.1）、`home` 分区注册 def（§8.2.2）、资源登记 11 行（§8.2.3）、文案键集 `home.*` 域（§8.2.4）、`nav/registry.ts` 的 `Main`/`Offline` `component` 接线（§8.2.5） |
 | 本组件对页面暴露（本附录定义） | `home/mood.ts` 的档位纯函数（§8.3.1）、`home/events.ts` 的搬运模块启动入口（§8.3.2）——仅 `HomeScreen` 及其子组件消费 |
 | 页面禁止 | 页面不直写 `device` 分区（写入入口只有机制层通信一处）、不触碰通道对象、不出现帧 / 通道字面量、零 `fetch`（机制层 AC-34/AC-36 落地为本组件 INV-1/INV-4） |
-| 不属本契约 | `Expr`/`Watch`/`Pair2`/`DeviceRegister` 屏的内容与请求（归 `20261102_moecat-expr-watch` / `20261102_moecat-pairing` / `20261107_device_manage`）；`Pair1` 自 2026-11-07 起不再是本页目标屏（添加设备入口移除，改自动跳 `DeviceRegister`）；**服务端互动端点已取消**（本组件零上行请求，原依赖缺口随用户 2026-11-05 纠偏删除） |
+| 不属本契约 | `Expr`/`Watch`/`Pair1`/`DeviceDetail` 屏的内容与请求（归 `20261102_moecat-expr-watch` / `20261202_ble-provisioning` / `20261107_device_manage`）；空台账「添加设备」与离线「重新配网」目标统一 `Pair1`（`20261204_home-entry-pairing` / `20261203_pair-align`，均零请求纯导航）；**服务端互动端点已取消**（本组件零上行请求，原依赖缺口随用户 2026-11-05 纠偏删除） |
 
 ### 8.2 登记处契约
 
@@ -295,7 +296,7 @@ export function startHomeEventCollector(comm: MoeCatComm): () => void;
 3. **未绑定自动跳转**（2026-11-07，F-2/AC-6）：`HomeScreen` 挂载 → 首检延后到导航适配器就绪的 microtask → 读本地设备台账 `devices`（`getDevices().list.length === 0`）→ 台账为空自动 `navigateTo('DeviceRegister')`（跨 Tab 到「我的」栈）；台账非空停留 `Main` → 订阅 `devices` 分区变更重判（注册设备后停止跳转，AC-8）。前置：`device/assemble.ts` 模块加载期 `assembleDevices()` 注册分区并读盘回填（缺自调用则判据恒为空、真机永远跳注册屏；回归网 `DeviceAssembly.test.ts`）。
 4. **帧驱动**：`state` 帧 → 机制层写 `device` → 重渲染（状态条 / 心情卡 / 形态，不再有绑定入口）；`imu`/`touch` 帧 → `events.ts` 写 `home` → 事件条重渲染。
 5. **互动**：无上行（§8.3.3 零接口）；提示文字纯展示；`touch` 帧 → `events.ts` → 事件条，`state(mood)` 帧 → 心情卡回填（模拟用户按提示触摸终端后的设备上报链）。
-6. **导航**：三入口 `navigateTo('Expr'|'Watch'|'Pair2')`（零请求）+ 顶部设备快捷入口 `navigateToDeviceManagement()`（分发先拉服务端清单再跳转——2026-11-08 用户裁定，原零请求口径废除）；返回回 `Main`（分区单例状态保持）。
+6. **导航**：`navigateTo('Expr'|'Watch')` + 离线「重新配网」与空台账两处添加入口 `navigateTo('Pair1')`（零请求，`20261204_home-entry-pairing` / `20261203_pair-align`）+ 顶部设备快捷入口（台账空 → `navigateTo('Pair1')` 零请求；台账非空 → `navigateToDeviceManagement()` 分发先拉服务端清单再跳 `DeviceDetail`——2026-11-08 用户裁定）；返回回 `Main`（分区单例状态保持）。
 
 ### 8.5 错误语义与依赖缺口
 

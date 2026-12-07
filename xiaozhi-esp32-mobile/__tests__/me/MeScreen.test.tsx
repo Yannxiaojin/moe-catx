@@ -186,7 +186,7 @@ describe('MeScreen（moecat-me 五屏交付）', () => {
     expect(getLanguage()).toBe('zh');
   });
 
-  test('AC-11/IT-4 设备入口行：空台账点击 → navigateToDeviceManagement 调用一次 → DeviceRegister', async () => {
+  test('AC-11/IT-4 设备入口行：空台账点击 → navigateToDeviceManagement 调用一次 → Pair1（20261204_home-entry-pairing）', async () => {
     const root = await openMeScreen();
     await act(async () => {
       findPressableByTestId(root, 'me-device-entry').props.onPress();
@@ -194,7 +194,7 @@ describe('MeScreen（moecat-me 五屏交付）', () => {
       await new Promise((r) => setTimeout(r, 300));
     });
     expect(navSpy).toHaveBeenCalledTimes(1); // AC-11 spy 断言（透传真实分发）
-    expect(hostTexts(root)).toContain('设备注册'); // 空台账 → DeviceRegister（IT-4 路由断言）
+    expect(root.root.findAll((n: any) => n.props?.testID === 'pair1-screen').length).toBeGreaterThan(0); // 空台账 → Pair1（IT-4 路由断言）
     expect(fetchSpy).not.toHaveBeenCalled(); // AC-12：零真实网络（分发拉取经 sim 回环）
   });
 

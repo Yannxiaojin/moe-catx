@@ -54,7 +54,7 @@
 | **切换设备（右上角）** | 〔20261117_device-switch-page〕页面内容区右上角**小按钮**（描边 `line`、文字 `accent`、圆角 `radius.md`、内边距取 `space.sm`、文案 `device.detail.switch`；在本屏内容区自绘、不扩 `ScreenShell` 头部——DEC-12）→ `navigateTo('DeviceSwitch')` 跳转 F-7 切换页（AC-10）；原底部「切换设备」按钮与临时选择器弹层移除 |
 | 行级编辑图标 ×3（20261119_inline-edit 新增） | 名称 / 唤醒词 / 角色三行行尾各一枚 SVG 编辑图标按钮（`react-native-svg` Path 绘制、取色 `accent`、命中区 ≥ 32×32、无障碍标签 `device.detail.edit.icon`）；ID / 状态行行尾无图标。点击路径见 §1.2.1 行级编辑弹层 |
 | ~~「编辑设备」按钮~~ | 〔**20261119_inline-edit 废止**〕原信息卡下方「编辑设备」按钮（跳 F-8）移除——渲染树断言该按钮节点数 0（AC-7）；F-8 编辑页整体废止（§1.4） |
-| 操作入口 | 信息卡下方纵向按钮组：①「注册新设备」`device.detail.add`（满宽、圆角 `radius.pill`、底色 `gradientPrimary`；详情态常驻入口 2026-11-18 裁定移除、空态兜底保留）→ `navigateTo('DeviceRegister')`（AC-8）；②「解绑设备」`device.detail.unbind`（描边 `err`、文字 `err`、底色半透明 `panel`、圆角 `radius.md`）→ 二次确认 `device.detail.unbind_confirm`（Alert/Dialog）→ `unbindDevice`（AC-9） |
+| 操作入口 | 信息卡下方纵向按钮组：①「注册新设备」`device.detail.add`（满宽、圆角 `radius.pill`、底色 `gradientPrimary`；详情态常驻入口 2026-11-18 裁定移除、空态兜底保留）→ `navigateTo('Pair1')` 配网向导（`20261204_home-entry-pairing` 改，原 `DeviceRegister` 废止，AC-8）；②「解绑设备」`device.detail.unbind`（描边 `err`、文字 `err`、底色半透明 `panel`、圆角 `radius.md`）→ 二次确认 `device.detail.unbind_confirm`（Alert/Dialog）→ `unbindDevice`（AC-9） |
 | ~~硬件规格卡~~ | 〔**20261202 第二轮废止（UI-CHA-08 / F-4 废止）**〕原型无此卡；型号 / 固件版本并入 §1.0 第二版信息卡对应行（数据源口径不变），MCU / MAC 行随卡删除；渲染树断言该卡节点数 0（AC-49） |
 | 刷新失败 | `device.detail.refresh_fail`（取 `err` / `subText`），不白屏（AC-12） |
 
@@ -74,7 +74,7 @@
 | 容器 | 根视图取 `bg`；内容区 `390×844`、安全区处理 |
 | 顶部栏 | **由框架统一外壳提供**（同上）：标题按注册项 `titleKey` 取用（键 `device.switch.title`〔新增〕）、返回按钮统一走 `goBack()`；本屏不自绘标题栏 |
 | 加载态 | 聚焦刷新未完成：居中 `device.detail.loading`（复用，取 `subText`） |
-| **注册新设备按钮** | 列表上方满宽按钮：文案 `device.detail.add`（复用）、圆角 `radius.pill`、底色 `gradientPrimary` → `navigateTo('DeviceRegister')`（AC-24） |
+| **注册新设备按钮** | 列表上方满宽按钮：文案 `device.detail.add`（复用）、圆角 `radius.pill`、底色 `gradientPrimary` → `navigateTo('Pair1')` 配网向导（`20261204_home-entry-pairing` 改，AC-24） |
 | **设备行 × N** | 平铺**全部**绑定设备（含当前默认项，不排除任何一台，AC-22）：卡片行（底色 `card`、描边 `line`、圆角 `radius.md`）——名称取 `text`、ID 取 `subText`、在线状态取 `ok`（在线）/ `hint`（离线）+ **开关**（RN `Switch` 视觉按令牌取色）：默认项开关为开且禁用、非默认项开关为关可拨动（AC-22） |
 | 开关切换 | 拨动非默认项开关 → `setDefaultDevice` → 成功刷新镜像（该行开关变开、原默认行变关，AC-23）；失败开关回弹 + 就地提示（取 `err`，AC-25）；切换后新默认设备的 `state` 帧承接归 F-6（AC-17/AC-18） |
 | 刷新失败 | `device.detail.refresh_fail`（复用，取 `err` / `subText`），不白屏（AC-12） |
@@ -132,6 +132,7 @@
 - `UI-CHA-02`｜状态 `done`｜需求 `20261117_device-switch-page`（2026-11-17）｜变更项：§1.1 注册屏表单卡三输入框 + 新增「角色选择行」/「角色绑定失败提示」行、注册按钮成功流改返回来源屏；§1.2 详情屏改「右上角切换小按钮 + 编辑/注册/解绑三入口」、角色展示行与称呼/状态行补记、删除选择器弹层行；新增 §1.3 设备切换页 / §1.4 编辑设备页两节；§2 追溯表重排（弹层键标注退役）；§4.2.3 屏接线 +2 行；§4.3.1 增 `updateDevice`；§4.4 编排第 3/5 条改写 + 新增第 8/9 条；§4.5 错误语义更新｜原因：用户三条需求 + 角色屏改版指令；右上角自绘不扩外壳（DEC-12）、注册成功返回来源屏（DEC-13）、编辑页面化（DEC-14）、注册角色行复用暂存模式（DEC-15）｜对端同步：`spec.md`（F-CHA-01）、`design.md`（D-CHA-01）、`data-model.md`（DM-CHA-01）、`integration-test.md`（TC-CHA-01）、`checklist.md` 本需求分节；跨组件 `xiaozhi-service`（其 F-CHA-01 / MOB-CHA-02）。
 - `UI-CHA-03`｜状态 `done`｜需求 `20261118_wakenet-switch`（2026-11-19）｜变更项：§1.1 注册屏表单卡改「两输入框 + 唤醒词选择行」、§1.2 详情信息卡称呼行改唤醒词行、§1.4 编辑页改「名称输入框 + 唤醒词选择行」；§2 追溯表两行键更新；§4.3.1 `bindDevice` 第 4 参 `botName` → `wakeWord`、`updateDevice` patch `botName` → `wakeWord`、新增 `getWakeWords()`；§4.5 编辑失败语义措辞更新｜原因：bot_name 称呼链废止、改服务端固化 WakeNet 词集下拉选择（数据源＝`GET /xiaozhi/wake-words`，端上零硬编码词表；默认预选你好小智）｜对端同步：`spec.md`（F-CHA-04）、`design.md`（D-CHA-05）、`data-model.md`（DM-CHA-03）、`integration-test.md`（TC-CHA-03）；跨组件 `xiaozhi-service`（其 F-CHA-03）。
 - `UI-CHA-04`｜状态 `done`｜batchId `20261119_inline-edit-01`｜需求 `20261119_inline-edit`（2026-11-19）｜变更项：§1.2 详情屏改写（信息卡行序加角色行紧随唤醒词、三行行级编辑图标、原「编辑设备」按钮标注废止）、新增 §1.2.1 行级编辑弹层（名称输入弹层 / 唤醒词选择弹层 / 角色即选即绑入口）、§1.4 编辑设备页整节废止、§4.2.3 路由注册表移除 `DeviceEdit` 行｜原因：用户 2026-11-19「不要编辑设备按钮、角色放唤醒词后、三行加编辑图标单项修改立即保存」；单页行级编辑取代独立编辑页｜对端同步：`spec.md`（F-CHA-05）、`data-model.md`（DM-CHA-04）、`integration-test.md`（TC-CHA-04）、`loop-state.json`；跨组件旁路登记 `xiaozhi-service` role 域（`detail` 模式 + `role.select.bind_fail` 键）。
+- `UI-CHA-09`｜状态 `pending-impl-sync`｜batchId `20261204_home-entry-pairing-b1`｜需求 `20261204_home-entry-pairing`（2026-12-04）｜变更项：§1.2 详情屏「注册新设备」按钮与 §1.3 切换页「注册新设备」按钮目标 `DeviceRegister` → `navigateTo('Pair1')`（AC-8/AC-24 改写）、§8 分发伪码空台账分支注释同步；文案键 `device.detail.add` 复用不变、零新增键/资源/色值｜原因：用户「添加设备时界面还是老的，使用新的配网界面来」，拍板全部新设备入口统一 Pair1（Pair4→DeviceRegister 豁免保留）｜对端同步：`spec.md`（F-CHA-10）、`integration-test.md`（TC-CHA-10）、`checklist.md` 本需求分节、`loop-state.json`。
 - `UI-CHA-08`｜状态 `done`｜batchId `20261202_device-info-align-03`｜需求 `20261202_device-info-align` 第二轮（2026-12-03）｜变更项：§1.0 整节改写第二版（OTA 卡渲染「立即升级」按钮、信息卡六行删蓝牙名称行删卡头、次要分组、底部并列恢复出厂 + 解绑、废止硬件规格卡）、§1.2 硬件卡行标注废止、§2 追溯表退役/新增键行、§4.3.1 新增三封装签名、§4.4 编排 +2 条、§4.5 错误语义 +5 行｜原因：用户四项裁定（顶部维持 / 真做升级与恢复出厂方案 A / 信息卡全按原型收敛删蓝牙名称行 / 充电文本维持无容量）+ 切分确认（CHK-1 推送帧裁定：终态经机制层 `ota` 推送帧驱动）｜对端同步：`spec.md`（F-CHA-09）、`data-model.md`（DM-CHA-01）、`xiaozhi-esp32-server-api.md`（API-CHA-09 / S-4）、跨组件 `ota`（F-CHA-01）、`device-reset`（F-CHA-01）、`moecat-app`（推送帧旁路登记）。
 
 ## 4. 模块契约附录（mobile 侧登记处与模块签名）
@@ -224,7 +225,7 @@ export function factoryResetDevice(deviceId: string): Promise<DeviceApiResult<{ 
 ```ts
 export function navigateToDeviceManagement(): void;
 // 每次先 listDevices() 拉取服务端真相（2026-11-08 用户裁定，无 loaded 门控）；
-// 拉取后 list 空 → navigateTo('DeviceRegister')；否则 → navigateTo('DeviceDetail')
+// 拉取后 list 空 → navigateTo('Pair1')（`20261204_home-entry-pairing` 改）；否则 → navigateTo('DeviceDetail')
 ```
 
 | 项 | 约定 |

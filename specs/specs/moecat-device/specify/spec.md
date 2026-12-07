@@ -27,18 +27,18 @@
 
 ### F-1 入口分发能力（支持从其他入口进入）
 
-本组件提供 `navigateToDeviceManagement()` 分发能力：被首页顶部设备快捷入口 / 我的页设备入口行等**外部入口**调用时，**每次先 `GET /xiaozhi/device/list` 拉取服务端真相**（2026-11-08 用户裁定：不做 loaded 门控、无零请求分发路径），按拉取后的设备台账分发——台账为空（服务端无绑定设备）→ 跳转 `DeviceRegister`；否则 → 跳转 `DeviceDetail`。具体入口的视觉与布局归 `moecat-home` / `moecat-me` 各自 spec，本组件不重复定义。
+本组件提供 `navigateToDeviceManagement()` 分发能力：被首页顶部设备快捷入口（仅台账非空路径）/ 我的页设备入口行等**外部入口**调用时，**每次先 `GET /xiaozhi/device/list` 拉取服务端真相**（2026-11-08 用户裁定：不做 loaded 门控、无零请求分发路径），按拉取后的设备台账分发——台账为空（服务端无绑定设备）→ 跳转 `Pair1` 新配网向导（`20261204_home-entry-pairing` 改，原 `DeviceRegister` 口径废止）；否则 → 跳转 `DeviceDetail`。具体入口的视觉与布局归 `moecat-home` / `moecat-me` 各自 spec，本组件不重复定义。首页空台账的顶部入口与 404 虚线添加卡已由 `moecat-home` 直接 `navigateTo('Pair1')`，不经本 helper（纯导航零请求）。
 
-- **输入**：外部入口按压（首页卡 / 我的页行）；服务端 `list` 应答。
-- **输出**：拉取后台账空 → 当前屏 `DeviceRegister`；非空 → 当前屏 `DeviceDetail`；数据影响 = 拉取结果落 `devices` 镜像。
+- **输入**：外部入口按压（首页卡非空路径 / 我的页行）；服务端 `list` 应答。
+- **输出**：拉取后台账空 → 当前屏 `Pair1`；非空 → 当前屏 `DeviceDetail`；数据影响 = 拉取结果落 `devices` 镜像。
 - **界面元素**：无（本条只提供分发能力，不渲染入口 UI）。
 - **界面行为与联动**：每次分发前先 `GET /xiaozhi/device/list` 拉取再判定 `[AC-1]`。
-- **交互状态**：加载 = 拉取期间不跳转；错误 = 拉取失败按当前镜像（含离线缓存水合值）口径判定、按 AC-12 处理；空数据 = 跳注册屏。
-- **变更记录**：`20261107_device_manage` 用户裁定入口归位后重写（受影响 AC-1）；`2026-11-08` 用户裁定改为**每次分发先拉取服务端真相**——废除「镜像已初始化零请求分发」路径与 `loaded` 标识（受影响 AC-1、data-model TBL-1、`device/nav.ts`）。
+- **交互状态**：加载 = 拉取期间不跳转；错误 = 拉取失败按当前镜像（含离线缓存水合值）口径判定、按 AC-12 处理；空数据 = 跳 Pair1 配网向导。
+- **变更记录**：`20261107_device_manage` 用户裁定入口归位后重写（受影响 AC-1）；`2026-11-08` 用户裁定改为**每次分发先拉取服务端真相**——废除「镜像已初始化零请求分发」路径与 `loaded` 标识（受影响 AC-1、data-model TBL-1、`device/nav.ts`）；`20261204_home-entry-pairing` 空台账分发目标由 `DeviceRegister` 改为 `Pair1`（受影响 AC-1；非空分发零改动）。
 
 **验收标准**
 
-- **AC-1**：`navigateToDeviceManagement()` 被外部入口调用时，**每次先触发一次 `list` 拉取**（不做任何已拉取门控），按拉取后台账判定：空 → 当前屏为 `DeviceRegister`、非空 → 当前屏为 `DeviceDetail`；拉取失败不篡改镜像、按当前镜像口径分发（空 → 注册屏，不白屏）。（验证手段：`DeviceNav.test.tsx` 中 mock `listDevices` 断言恰一次调用与分发目标——空/非空/已持有镜像仍拉取/失败兜底四态）
+- **AC-1**：`navigateToDeviceManagement()` 被外部入口调用时，**每次先触发一次 `list` 拉取**（不做任何已拉取门控），按拉取后台账判定：空 → 当前屏为 `Pair1`（不是 `DeviceRegister`）、非空 → 当前屏为 `DeviceDetail`；拉取失败不篡改镜像、按当前镜像口径分发（空 → Pair1，不白屏）。（验证手段：`DeviceNav.test.tsx` 中 mock `listDevices` 断言恰一次调用与分发目标——空/非空/已持有镜像仍拉取/失败兜底四态）
 
 ### F-2 设备注册界面
 
@@ -88,7 +88,7 @@
 | 角色行（卡内，唤醒词后） | 行 | `role.entry.label` + 当前角色名 | 展示 | 无编辑入口（设置归 AI 页签，20261121） |
 | 硬件规格卡 | 卡片 | 见 F-4 | 展示 | 随默认设备 |
 | 切换设备（右上角） | 小按钮 | `device.detail.switch` | 呈现于页面右上角 | 点击 → `navigateTo('DeviceSwitch')`（跳 F-7，AC-10） |
-| 注册新设备 | 按钮 | `device.detail.add` | 空态兜底保留（2026-11-18 裁定） | 点击 → `navigateTo('DeviceRegister')` |
+| 注册新设备 | 按钮 | `device.detail.add` | 空态兜底保留（2026-11-18 裁定） | 点击 → `navigateTo('Pair1')`（`20261204_home-entry-pairing` 改配网向导） |
 | 解绑设备 | 按钮 | `device.detail.unbind` | 呈现 | 点击 → 二次确认 → `unbind` |
 
 - **界面行为与联动**：进入时 `GET /xiaozhi/device/list` 刷新镜像、只渲染 `isDefault` 项 `[AC-6]`；渲染树**不存在「编辑设备」按钮与 `DeviceEdit` 屏节点**、三枚行级编辑图标齐备 `[AC-7]`；点「注册新设备」跳注册屏 `[AC-8]`；点「解绑设备」二次确认后调 `unbind`、成功后刷新镜像并重定默认设备 `[AC-9]`；点右上角「切换设备」跳转设备切换页 `[AC-10]`；角色行随唤醒词行之后呈现在信息卡内 `[AC-32]`。
@@ -99,7 +99,7 @@
 
 - **AC-6**：`DeviceDetail` 渲染后信息卡文案与 `list` 响应中 `isDefault===true` 项的名称 / ID 一致；渲染树中**不存在常驻设备列表节点**（多设备时也不逐台平铺）。（验证手段：sim 应答含 2~3 台设备的 list + 渲染树断言信息卡文本与列表节点数为 0）
 - **AC-7**：详情页存在右上角「切换设备」小按钮与「解绑设备」入口控件，各可点击；仅名称行行尾存在一枚编辑图标按钮，**唤醒词 / 角色行行尾无编辑图标**（20261121_ai-settings-relocate：编辑入口移至 AI 页签）；渲染树中**不存在「编辑设备」按钮节点**、不存在 `DeviceEdit` 屏路由节点。（验证手段：渲染树断言控件 `onPress` 存在性 + 编辑按钮节点数为 0 + 唤醒词/角色行图标节点数为 0）
-- **AC-8**：点击「注册新设备」→ 当前屏 `DeviceRegister`、返回路径 +1。（验证手段：导航序列断言）
+- **AC-8**：点击「注册新设备」→ 当前屏 `Pair1` 配网向导（`20261204_home-entry-pairing` 改，原 `DeviceRegister` 废止）、返回路径 +1。（验证手段：导航序列断言）
 - **AC-9**：点击「解绑设备」→ 出现二次确认（`device.detail.unbind_confirm`）→ 确认后调 `unbind` → 成功后镜像移除该项、信息卡按服务端顺延后的新默认设备更新；解绑唯一设备时按 F-1 回注册屏。（验证手段：sim 应答 unbind + list，断言调用序列、确认弹层与信息卡文本）
 - **AC-10**：点击右上角「切换设备」→ 当前屏为设备切换页（F-7）、返回路径 +1；详情屏自身不发生切换调用。（验证手段：导航序列断言 + `set-default` 调用数 0）
 - **AC-31**（废止，20261204_device-detail-align 第三版）：原详情屏信息卡唤醒词展示行随「次要分组」卡删除（用户裁定「唤醒词在块都不要了」）；唤醒词设置入口归 AI 页签（`moecat-ai` F-12）不受影响。
@@ -184,7 +184,7 @@
 
 | 元素 | 控件类型 | 名称/文案 | 默认 | 联动 |
 |---|---|---|---|---|
-| 注册新设备 | 按钮 | `device.detail.add`（复用既有键） | 呈现于列表上方 | 点击 → `navigateTo('DeviceRegister')`（AC-24） |
+| 注册新设备 | 按钮 | `device.detail.add`（复用既有键） | 呈现于列表上方 | 点击 → `navigateTo('Pair1')`（`20261204_home-entry-pairing` 改，AC-24） |
 | 设备行 × N | 列表项 | 名称 / ID / 在线状态（`device.status.online`/`offline`）+ 开关 | 全部设备（含默认项） | 拨动非默认项开关 → 切换默认（AC-22/AC-23） |
 
 - **界面行为与联动**：聚焦时刷新镜像 `[AC-22]`；开关单选语义与切换调用 `[AC-23]`；注册入口跳转 `[AC-24]`；切换失败回弹 `[AC-25]`。
@@ -195,7 +195,7 @@
 
 - **AC-22**：设备切换页渲染 `list` 全部设备（含当前默认设备，不排除任何一台），每行含名称 / ID / 在线状态与开关；默认项开关为开且禁用、其余项开关为开可拨动以外的关态。（验证手段：sim 应答含 2~3 台设备的 list + 渲染树断言行数、行内容与开关状态）
 - **AC-23**：拨动某非默认设备开关 → 恰一次切换默认调用 → 成功后该设备开关变开、原默认设备开关变关、镜像 `isDefault` 重排、页面即时更新。（验证手段：sim 应答 set-default + 调用序列与开关状态断言）
-- **AC-24**：点击「注册新设备」→ 当前屏 `DeviceRegister`、返回路径 +1。（验证手段：导航序列断言）
+- **AC-24**：点击「注册新设备」→ 当前屏 `Pair1` 配网向导（`20261204_home-entry-pairing` 改）、返回路径 +1。（验证手段：导航序列断言）
 - **AC-25**：切换默认调用失败 → 开关状态不变（拨动回弹）、镜像不变、就地提示失败文案、不白屏。（验证手段：失败注入 + 开关状态与镜像快照断言）
 
 ### F-8 编辑设备页（名称 / 唤醒词 / 角色）——〔20261119_inline-edit 废止〕
@@ -338,7 +338,7 @@
 
 ## 流程描述（P-n）
 
-- P-1 入口分发流程：外部入口按压 → 调用 `navigateToDeviceManagement()` → 读本地 `devices` 镜像（未初始化则先 `list` 拉取）→ 空 → `navigateTo('DeviceRegister')`；否则 `navigateTo('DeviceDetail')`。
+- P-1 入口分发流程：外部入口按压 → 调用 `navigateToDeviceManagement()` → 先 `GET /xiaozhi/device/list` 拉取服务端真相 → 空 → `navigateTo('Pair1')` 配网向导（`20261204_home-entry-pairing` 改，原 `DeviceRegister` 废止）；否则 `navigateTo('DeviceDetail')`。（首页空台账的右上入口与 404 虚线卡由 `moecat-home` 直接 `navigateTo('Pair1')`，不经本 helper）
 - P-2 注册流程（20261117_device-switch-page 改写）：`DeviceRegister` 输入（名称/ID 必填，唤醒词/角色可选）→ 校验非空 → 调绑定接口 → 成功：**追加**调设默认接口使新设备成为默认 →（表单已选角色）**追加**调角色绑定接口（失败：停留注册屏就地提示 role_fail、注册成功流不阻断，AC-21）→ 刷新镜像 + **返回来源屏**（注册前台账为空 → 设备详情屏；AC-20）；bind 失败：就地提示、不调 set-default（跨账号占用走 P-6 弹层）。
 - P-3 切换流程（20261117_device-switch-page 改写）：`DeviceDetail` 点右上角「切换设备」→ 跳转设备切换页（F-7，聚焦刷新台账）→ 拨动目标非默认设备开关 → 调设默认接口 → 成功：刷新镜像、`isDefault` 重排、开关状态刷新；失败：开关回弹、镜像不变。
 - P-4 解绑流程：`DeviceDetail` 点「解绑设备」→ 二次确认 → 调解绑接口 → 成功：刷新镜像（解绑默认设备按服务端顺延结果确定新默认设备）。
@@ -362,6 +362,7 @@
 
 ## 变更记录（需求级）
 
+- `20261204_home-entry-pairing/F-CHA-10`｜状态 `synced`｜batchId `20261204_home-entry-pairing-b1`｜方向：用户纠偏→需求｜变更项：F-1 分发 helper 空台账目标 `DeviceRegister`→`Pair1`（AC-1 改写）、F-3 详情页「注册新设备」与 F-7 切换页「注册新设备」按钮目标→`Pair1`（AC-8/AC-24 改写）、P-1 流程同步｜原因：用户报「添加设备时界面还是老的，使用新的配网界面来」，拍板全部新设备入口统一 Pair1（Pair4→DeviceRegister 的 AC-14 豁免保留）｜**范围澄清**：F-3 的 `useEffect` 空台账自动跳 `DeviceRegister`（解绑唯一设备兜底，AC-9）属被动兜底而非「添加设备入口」，用户未点名、本轮零改动；Pair4「开始使用」→`DeviceRegister`（AC-14）同豁免｜对端同步：`xiaozhi-esp32-mobile-ui.md`（UI-CHA-09）、`integration-test.md`（TC-CHA-10）、`checklist.md` 本需求分节、`loop-state.json`｜关联 AC-1, AC-8, AC-24。
 - `F-CHA-01`｜状态 `synced`｜方向：用户答复闭环→需求（2026-11-07 CHK-5 / CHK-7 答复回写）｜变更项：§1 服务端契约注记、§依赖缺口登记（硬件规格数据源 + 入口衔接口径改既定事实）｜原因：CHK-5 答复「扩机制层分区携带 model/board/version/mac」、CHK-7 四项均按 AI 推荐答复｜契约影响：零（F/AC/INV/P/SC 正文零变更）｜对端同步：`design.md`（D-CHA-01）、`data-model.md`、`xiaozhi-esp32-mobile-api.md`、`xiaozhi-esp32-server-api.md`、`integration-test.md`、`checklist.md` 闭环删节。
 - `F-CHA-02`｜状态 `synced`｜方向：实现前设计质疑→需求（2026-11-07 用户拍板「服务端升级统一体」）｜变更项：§服务端接口契约注记、§依赖缺口登记第一条（服务端从「零改动」改「最小响应体映射改造」）｜原因：机制层 `normalizeResponse`（AC-41）只认 `{ok}` 统一体，legacy `{success}` 体经 `comm.request` 必判失败且丢载荷，设计原口径（api.ts 层翻译 `{success}`）不可实现；已核实 legacy 体在仓库内消费方仅剩旧屏 `src/services/api.ts`（运行时不可达）｜契约影响：服务端 S-1 响应体形状变更（路径/语义/service 层零变更），F/AC 正文零变更｜对端同步：`design.md`（D-CHA-02）、`xiaozhi-esp32-server-api.md`（S-1/S-3）、`xiaozhi-esp32-mobile-ui.md`（§4.3.1）、`integration-test.md`（IP-1 注记）。
 - `F-CHA-03`｜状态 `done`｜方向：新需求输入→需求（20261108_device-rebind，用户 2026-11-08 提出「设备已被其它账号绑定时提示是否重新绑定，绑定后原账号自动解绑」）｜变更项：header（需求 ID 追加）、§范围与边界（跨账号重绑管/不管两条）、§服务端接口契约注记（bind 契约扩展）、F-2 变更记录行、**新增 F-5**（跨账号重绑确认 + AC-13~AC-16）、P-6、SC-1（12→16 条）、§依赖缺口登记（占用识别与抢绑通道）｜原因：新需求——跨账号占用从「一律拒绝」改为「确认后可抢绑、原账号自动解绑」；同账号占用维持拒绝改明确文案（CHK-1 已裁定）、原账号不推送（CHK-2 已裁定）｜契约影响：服务端 S-1 bind 行（失败响应补 code + 请求体可选 force），数据模型零变更无迁移｜对端同步：`design.md`（D-CHA-03）、`data-model.md`（DM-CHA-01）、`xiaozhi-esp32-server-api.md`（API-CHA-01）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-01）、`integration-test.md`（TC-CHA-01）、`checklist.md` 新分节。

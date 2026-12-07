@@ -285,13 +285,12 @@ describe('T8 HomeScreen', () => {
     expect(tree.root.findAll((n: any) => n.props?.testID === 'home-mood-face-unknown').length).toBeGreaterThan(0);
   });
 
-  test('AC-6 台账空进入首页不自动跳转；右上入口与虚线添加卡同呈「添加设备」，点击进入设备注册屏', async () => {
-    // 20261107_home-device-entry：撤销自动跳转——停留首页；第 2 轮纠偏（SPEC-CHA-02）：
-    // 入口定稿品牌区同行右上角，404 卡槽恢复虚线添加卡（同文案键/同分发目标）
+  test('AC-6 台账空进入首页不自动跳转；右上入口与虚线添加卡同呈「添加设备」，点击进 Pair1 配网向导', async () => {
+    // 20261204_home-entry-pairing：两处空台账入口统一 navigateTo('Pair1')，纯导航零请求
     const nav = require('../../../src/moecat/nav/index');
     const { registerDevicesSlice, applyServerList } = require('../../../src/moecat/device/store');
     registerDevicesSlice(); // 已装配但台账为空（生产首次启动形态）
-    applyServerList([]); // 空台账（分发按拉取后的台账判定——2026-11-08 用户裁定每次先拉再分发）
+    applyServerList([]); // 空台账
     const spy = jest.spyOn(nav, 'navigateTo');
     const tree = await renderHome();
     expect(spy).not.toHaveBeenCalled(); // 无自动导航，停留 Main
@@ -300,13 +299,37 @@ describe('T8 HomeScreen', () => {
     const addCard = tree.root.find((n: any) => n.props?.testID === 'home-add-device');
     expect(addCard).toBeTruthy(); // 404 卡槽虚线添加卡呈现（AC-6 扩展）
     expect(hostTexts(tree)).toContain('添加设备'); // 台账空 → device.add 文案
+    const fetchSpy = jest.spyOn(globalThis, 'fetch');
+    fetchSpy.mockClear();
     await act(async () => {
-      addCard.props.onPress(); // 虚线卡点击 → 分发 helper 先拉（本文件替身）再分发 → 空台账 → DeviceRegister
+      addCard.props.onPress(); // 虚线卡点击 → Pair1（20261204_home-entry-pairing）
       await Promise.resolve();
       await Promise.resolve();
     });
-    expect(spy).toHaveBeenCalledWith('DeviceRegister');
+    expect(spy).toHaveBeenCalledWith('Pair1');
+    expect(fetchSpy).not.toHaveBeenCalled(); // 空台账入口纯导航零请求
     spy.mockRestore();
+  });
+
+  test('AC-6 台账空右上入口点击进 Pair1（不调分发 helper，零网络）', async () => {
+    const nav = require('../../../src/moecat/nav/index');
+    const deviceNav = require('../../../src/moecat/device/nav');
+    const { registerDevicesSlice, applyServerList } = require('../../../src/moecat/device/store');
+    registerDevicesSlice();
+    applyServerList([]);
+    const navSpy = jest.spyOn(nav, 'navigateTo');
+    const helperSpy = jest.spyOn(deviceNav, 'navigateToDeviceManagement');
+    const tree = await renderHome();
+    const entry = tree.root.find((n: any) => n.props?.testID === 'home-device-entry');
+    expect(entry).toBeTruthy();
+    await act(async () => {
+      entry.props.onPress();
+      await Promise.resolve();
+    });
+    expect(navSpy).toHaveBeenCalledWith('Pair1');
+    expect(helperSpy).not.toHaveBeenCalled(); // 空台账不调 helper
+    navSpy.mockRestore();
+    helperSpy.mockRestore();
   });
 
   test('AC-7 台账非空进入首页不发生自动导航、顶部入口呈设备名称、五区正常渲染', async () => {

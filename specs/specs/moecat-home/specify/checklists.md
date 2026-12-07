@@ -15,4 +15,6 @@
 > **契约冻结状态（2026-11-11 增量）**：`20261111_device-switch-online` 本需求分节已删空（CHK-1~CHK-5 与 DEC-1 共 6 项由用户 2026-11-11「按推荐冻结spec」拍板全部按 AI 推荐口径裁定回写——切换成功服务端即重推新默认设备一帧 `state`；未达快照前清空未知态；`imu`/`touch` 照旧全记入；缺 `deviceId` 按非默认设备整帧丢弃 + 忽略计数；设备标识归一化 / MCP 就绪窗口 / 5s↔30s 倒挂本期不修仅登记升级条件；DEC-1 服务端 `set-default` 成功后 `snapshot_state(新设备)` 恰推 1 帧）；本需求增量份（`spec.md` F-13 / `design.md` / `data-model.md` / 两份 `-api.md` / `-ui.md` / `integration-test.md` IP-8）已冻结，集成点矩阵 8 个 IP 缺口 0；冻结批次 `20261111_switch-b1` 记于 `loop-state.json`。
 - `20261203_mood-init` 心情初值写入时机改定 —— **已闭环删除（2026-12-03）**：DEC-1 由用户答复「1」（即选项 1 / 推荐 A）裁定——心情初值 100 的写入落点取 **A：`_ensure_cache` 缓存首次建立即写 `mood=100`**（单点改动，覆盖设备绑定后首次连接 / 首次上报 / 首次互动与进程重启重建全部路径；绑定设备 `state` 快照恒带 `mood`，效果与「绑定 handler 写 + 上线钩子兜底」等价且少两处改动）；现行口径以 `spec.md` AC-48 与 `xiaozhi-esp32-server-api.md` §1.6/§5 为真源。
 
+- `20261204_home-entry-pairing` 添加设备入口统一改用新配网向导 —— **已闭环删除（2026-12-07）**：CHK-1/CHK-2 与 DEC-1 共 3 项由用户拍板**全部按 AI 推荐口径答复**——空台账两处入口按首页挂载拉取的 `devices.list` 镜像判空、空路径 `navigateTo('Pair1')` 零请求不额外拉取；F-8 离线「重新配网」Pair2→Pair1 本轮一并回填（`20261203_pair-align` spec 一致性收口）；纯导航改写零新文案键/资源/色值/平台配置。结论已回写 `spec.md` F-2/F-8/F-11 与 AC-6/AC-25/AC-36/AC-37、`xiaozhi-esp32-mobile-ui.md`、`integration-test.md` IP-6；现行口径以各份为真源。
+
 
