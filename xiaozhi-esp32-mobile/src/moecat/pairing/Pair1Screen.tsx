@@ -2,14 +2,17 @@
  * Pair1 搜索设备屏（moecat-pairing，20261202_ble-provisioning · F-1 / AC-1/2/9/10；
  * 〔20261203_pair-align / AC-17〕按原型 Pair1.dc.html 全量对齐：三态状态标题 + 副文案 +
  * 「发现 N 台设备」分区标题 + 描边重新搜索小按钮（扫描期禁用防重）+ help 按钮 +
- * Animated 双环脉冲 + SVG 设备图 + 设备卡（友好名 / rssi→信号强·弱 / 未绑定 / 独立渐变「连接」按钮）。
+ * Animated 双环脉冲 + 实拍设备图（pair.device）+ 设备卡（友好名 / rssi→信号强·弱 / 未绑定 / 独立渐变「连接」按钮）。
+ * 〔20261207_pair1-visual-align / AC-23〕按 Pair1.dc.html 四项视觉复刻：实拍设备图+双环+虚线圈、
+ * 三条编号渐变步骤卡片、布局顺序（图→状态→卡片→搜索行→help）、重搜与 foundHeader 同行（空态 count=0 常驻）。
  * 协议按标准（内部 Xiaozhi-Blufi 过滤、界面 Moe-Cat X 友好名，CHK-4 豁免不变）。
  * 零色值字面量（tokens）、零文案字面量（useText）、上行只经 pairing/api.ts。
  */
 import React, {useEffect, useRef, useState} from 'react';
-import {Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
+import {Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import Svg, {Circle, Path} from 'react-native-svg';
 import {tokens} from '../theme/tokens';
+import {asset} from '../assets/registry';
 import {useText} from '../i18n/index';
 import {navigateTo} from '../nav/index';
 import {connect, scan} from './api';
@@ -50,11 +53,10 @@ function PulseRings(): React.ReactElement {
     <View style={styles.pulseWrap} testID="pair1-pulse">
       <Animated.View style={[styles.ring, ring(a1)]} />
       <Animated.View style={[styles.ring, ring(a2)]} />
-      {/* 中央设备图（SVG 复刻：设备圆盘 + 蓝牙符号） */}
-      <Svg width={72} height={72} viewBox="0 0 72 72">
-        <Circle cx={36} cy={36} r={34} fill={tokens.card} stroke={tokens.accent} strokeWidth={2} />
-        <Path d="M30 24 L46 38 L38 44 L38 28 L46 34 L30 48" fill="none" stroke={tokens.accent} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
-      </Svg>
+      {/* 静态虚线圈（原型 260 容器中的 dashed circle） */}
+      <View style={styles.dashedCircle} testID="pair-device-dashed" />
+      {/* 中央实拍设备图（原型 150×150、cover / 50% 55%，AC-23①） */}
+      <Image source={asset('pair.device')} style={styles.deviceImage} testID="pair-device-image" resizeMode="cover" />
     </View>
   );
 }
@@ -108,13 +110,18 @@ export function Pair1Screen(): React.ReactElement {
       <PulseRings />
       <Text style={styles.status} testID="pair1-status">{statusText}</Text>
       <Text style={styles.subtitle}>{t('pair.search.subtitle')}</Text>
-      {/* 「重新搜索」常驻（AC-17 found 态 + AC-9 空态可点；扫描期禁用防重） */}
-      <View style={styles.foundRow}>
-        {devices.length > 0 ? (
-          <Text style={styles.foundHeader}>{t('pair.search.found_header', {count: devices.length})}</Text>
-        ) : (
-          <View />
-        )}
+      {/* AC-23② 三条编号渐变步骤卡片（原型 top:466；文案 pair.search.hint1/2/3，序号 UI 层渲染） */}
+      <View style={styles.steps}>
+        {[t('pair.search.hint1'), t('pair.search.hint2'), t('pair.search.hint3')].map((text, i) => (
+          <View key={i} style={styles.stepCard} testID={`pair-step-card-${i + 1}`}>
+            <View style={styles.stepNum}><Text style={styles.stepNumText}>{i + 1}</Text></View>
+            <Text style={styles.stepText}>{text}</Text>
+          </View>
+        ))}
+      </View>
+      {/* AC-23④ 搜索标题行：foundHeader 常驻（空态 count=0）+ 重新搜索同行右侧（扫描期禁用防重） */}
+      <View style={styles.foundRow} testID="pair-found-row">
+        <Text style={styles.foundHeader}>{t('pair.search.found_header', {count: devices.length})}</Text>
         <Pressable
           style={[styles.rescanBtn, scanning && styles.rescanDisabled]}
           onPress={onRescan}
@@ -158,11 +165,6 @@ export function Pair1Screen(): React.ReactElement {
       <Pressable style={styles.help} testID="pair1-help">
         <Text style={styles.helpText}>{t('pair.search.help')}</Text>
       </Pressable>
-      <View style={styles.hints}>
-        <Text style={styles.hint}>{t('pair.search.hint1')}</Text>
-        <Text style={styles.hint}>{t('pair.search.hint2')}</Text>
-        <Text style={styles.hint}>{t('pair.search.hint3')}</Text>
-      </View>
     </ScrollView>
   );
 }
@@ -170,8 +172,15 @@ export function Pair1Screen(): React.ReactElement {
 const styles = StyleSheet.create({
   root: {flex: 1, backgroundColor: tokens.bg},
   content: {padding: tokens.space.lg},
-  pulseWrap: {alignItems: 'center', justifyContent: 'center', marginVertical: tokens.space.lg, width: 160, height: 160, alignSelf: 'center'},
-  ring: {position: 'absolute', width: 120, height: 120, borderRadius: 60, borderWidth: 2, borderColor: tokens.accent},
+  pulseWrap: {alignItems: 'center', justifyContent: 'center', marginVertical: tokens.space.md, width: 260, height: 260, alignSelf: 'center'},
+  ring: {position: 'absolute', width: 150, height: 150, borderRadius: 75, borderWidth: 2, borderColor: tokens.accent},
+  dashedCircle: {position: 'absolute', width: 200, height: 200, borderRadius: 100, borderWidth: 1, borderColor: tokens.line, borderStyle: 'dashed'},
+  deviceImage: {width: 150, height: 150, borderRadius: 75, backgroundColor: tokens.card},
+  steps: {marginTop: tokens.space.md, gap: tokens.space.sm},
+  stepCard: {flexDirection: 'row', alignItems: 'center', gap: tokens.space.sm, borderRadius: tokens.radius.lg, borderWidth: 1, borderColor: tokens.line, padding: tokens.space.sm, backgroundColor: tokens.panel},
+  stepNum: {width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: tokens.accent},
+  stepNumText: {color: tokens.bg, fontSize: tokens.fontSize.caption, fontWeight: '700'},
+  stepText: {color: tokens.text, fontSize: tokens.fontSize.caption, flex: 1},
   status: {color: tokens.text, fontSize: tokens.fontSize.header, fontWeight: '700', textAlign: 'center'},
   subtitle: {color: tokens.subText, fontSize: tokens.fontSize.caption, textAlign: 'center', marginTop: tokens.space.xs},
   foundRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: tokens.space.lg},
@@ -187,6 +196,4 @@ const styles = StyleSheet.create({
   connectText: {color: tokens.bg, fontSize: tokens.fontSize.caption, fontWeight: '700'},
   help: {marginTop: tokens.space.lg, alignItems: 'center', padding: tokens.space.sm},
   helpText: {color: tokens.accent, fontSize: tokens.fontSize.caption},
-  hints: {marginTop: tokens.space.md},
-  hint: {color: tokens.hint, fontSize: tokens.fontSize.caption, marginTop: tokens.space.xs, textAlign: 'center'},
 });

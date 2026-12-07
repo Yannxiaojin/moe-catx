@@ -181,3 +181,21 @@
   - 依赖: T20
 
 可并行组：{T13, T14, T15} → {T16, T17, T18, T19} → T20 → T21
+
+## 20261207_pair1-visual-align Pair1 视觉按原型复刻（AC-23）
+本需求目标：Pair1 四项按 Pair1.dc.html 复刻（实拍设备图+双环+虚线圈 / 编号渐变卡片 / 布局顺序 / 重搜同行），纯视觉零协议改动
+本需求独立验证：`cd xiaozhi-esp32-mobile && node_modules/.bin/jest src/moecat/pairing/__tests__/PairAlign.test.tsx __tests__/it/PairAlignIT.test.tsx __tests__/it/Pair1VisualIT.test.tsx --silent && node_modules/.bin/tsc --noEmit && pnpm web:build` 全绿
+
+- [x] T24 [P] 资源登记先红：注册 `pair.device` 资源项（`src/moecat/assets/registry.entries.ts` 新增 import expr-device.jpg + registerAsset id `pair.device`，owner `20261207_pair1-visual-align`），并写 `Pair1VisualIT` 结构机判（AC-23①④：设备图节点 source = asset('pair.device')、四段顺序、重搜同行、空态标题 count=0）先红
+  - 输入: spec.md AC-23 / integration-test.md IP-5；输出: 资源登记 + 失败态 IT（红）；不变量: 不改 Pair1Screen 生产码、零新增 i18n 键、测试名带 AC-23；验收点: ↔ AC-23 + IP-5/IT-5（先红）；文件范围: 允许 `xiaozhi-esp32-mobile/src/moecat/assets/registry.entries.ts`、`xiaozhi-esp32-mobile/__tests__/it/Pair1VisualIT.test.tsx`；禁止改 Pair1Screen.tsx；验证命令: `cd xiaozhi-esp32-mobile && node_modules/.bin/jest __tests__/it/Pair1VisualIT.test.tsx --silent`（期望红）
+  - 依赖: 无
+- [x] T25 [P] 单测先红：`src/moecat/pairing/__tests__/PairAlign.test.tsx` 增 AC-23 用例（三条编号卡片数量与序号、hint1/2/3 文案键、无 SVG 蓝牙圆盘），先红
+  - 输入: spec.md AC-23②；输出: 失败态单测（红）；不变量: 不改生产码、不动 AC-17~22 既有用例；验收点: ↔ AC-23②（先红）；文件范围: 允许 `xiaozhi-esp32-mobile/src/moecat/pairing/__tests__/PairAlign.test.tsx`；禁止改生产码；验证命令: `cd xiaozhi-esp32-mobile && node_modules/.bin/jest src/moecat/pairing/__tests__/PairAlign.test.tsx --silent`（期望红）
+  - 依赖: 无
+- [x] T26 实现 Pair1 四项复刻转绿：重写 `src/moecat/pairing/Pair1Screen.tsx` 布局——①设备图（260×260 容器 + `asset('pair.device')` 实拍图约150×150 cover/50%55% + Animated 双环脉冲 + 静态虚线圈）②编号卡片（三条渐变圆角20带边框卡片、序号1/2/3 UI 层渲染、文案 pair.search.hint1/2/3）③布局顺序（设备图→状态→编号卡片→搜索标题行→help）④重搜同行（foundHeader 常驻 count=0 也显示、rescanBtn 同行右侧）；保留既有 scan 逻辑/防重/设备卡/连接按钮/help 零改动
+  - 输入: T24/T25 红用例 + AC-23；输出: 四项复刻转绿；不变量: 零色值字面量（tokens）、零文案字面量（useText）、零协议/状态机/会话改动、AC-17 控件齐备不回退；验收点: ↔ AC-23 + IP-5/IT-5；文件范围: 允许 `xiaozhi-esp32-mobile/src/moecat/pairing/Pair1Screen.tsx`；禁止改其它生产码；验证命令: `cd xiaozhi-esp32-mobile && node_modules/.bin/jest src/moecat/pairing/__tests__/PairAlign.test.tsx __tests__/it/Pair1VisualIT.test.tsx --silent`
+  - 依赖: T24, T25
+- [x] T27 完工自检：pairing 定向单测 + PairAlignIT + Pair1VisualIT + tsc + web:build 全绿；IT 回填证据、loop-state 置交付
+  - 输入: T26 实现；输出: 全绿证据 + IT 回填；不变量: 不弱化断言、既有 IT 零回归；验收点: ↔ AC-23 + AC-17~22 零回归全绿；文件范围: 允许 `specs/specs/moecat-pairing/{tasks,integration-test,loop-state.json,review/}`；禁止改 spec 契约正文；验证命令: `cd xiaozhi-esp32-mobile && node_modules/.bin/jest src/moecat/pairing __tests__/it/PairAlignIT.test.tsx __tests__/it/Pair1VisualIT.test.tsx --silent && node_modules/.bin/tsc --noEmit && pnpm web:build`
+  - 依赖: T26
+依赖顺序：T24/T25 → T26 → T27。可并行组：{T24, T25}。

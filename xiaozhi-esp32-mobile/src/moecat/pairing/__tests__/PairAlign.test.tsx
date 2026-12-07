@@ -60,6 +60,7 @@ import {act, create} from 'react-test-renderer';
 import {NavigationContainer} from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {localeValue} from '../../i18n/locales/register';
+import {asset} from '../../assets/registry';
 import {Pair1Screen} from '../Pair1Screen';
 import {Pair2Screen} from '../Pair2Screen';
 import {Pair3Screen} from '../Pair3Screen';
@@ -151,6 +152,56 @@ describe('AC-17 Pair1 对齐原型', () => {
     mockScan.mockReturnValue(new Promise(() => undefined)); // 挂起
     const tree = await screenOf(<Pair1Screen />);
     expect(find(tree, 'pair1-rescan').props.disabled).toBe(true);
+  });
+});
+
+describe('AC-23 Pair1 视觉按原型复刻', () => {
+  it('AC-23① 设备图为真实资源 pair.device（非 SVG 蓝牙圆盘），双环脉冲 + 虚线圈齐备', async () => {
+    const tree = await screenOf(<Pair1Screen />);
+    const img = find(tree, 'pair-device-image');
+    expect(img).toBeTruthy();
+    expect(img.props.source).toEqual(asset('pair.device'));
+    expect(find(tree, 'pair1-pulse')).toBeTruthy(); // 双环脉冲容器
+    expect(find(tree, 'pair-device-dashed')).toBeTruthy(); // 静态虚线圈
+    // 旧 SVG 蓝牙圆盘 testID 不应存在
+    expect(tree.root.findAll((n: any) => n.props?.testID === 'pair1-bluetooth-svg').length).toBe(0);
+  });
+
+  it('AC-23② 三条编号渐变卡片（序号 1/2/3 UI 层渲染，文案 pair.search.hint1/2/3）', async () => {
+    const tree = await screenOf(<Pair1Screen />);
+    for (const n of [1, 2, 3]) {
+      expect(find(tree, `pair-step-card-${n}`)).toBeTruthy();
+    }
+    const texts = textsOf(tree);
+    expect(texts).toContain('1');
+    expect(texts).toContain('2');
+    expect(texts).toContain('3');
+    expect(texts).toContain('用 Type-C 线给小泡泡通电');
+    expect(texts).toContain('顺时针扭动背后音量开关，直到指示灯闪烁');
+    expect(texts).toContain('屏幕出现蓝牙图标后，等待设备被搜索到');
+  });
+
+  it('AC-23③④ 空态四段顺序 + foundHeader 常驻 count=0 + 重搜同行', async () => {
+    mockScan.mockResolvedValue([]);
+    const tree = await screenOf(<Pair1Screen />);
+    const texts = textsOf(tree);
+    // 空态 foundHeader 常驻「发现 0 台设备」（不再空 View）
+    expect(texts).toContain('发现 0 台设备');
+    // 四段顺序：设备图 → 状态 → 编号卡片 → 搜索标题行 → help
+    const ids = ['pair-device-image', 'pair1-status', 'pair-step-card-1', 'pair-found-row', 'pair1-help'];
+    const json = JSON.stringify(tree.toJSON());
+    let prev = -1;
+    for (const id of ids) {
+      const idx = json.indexOf(`"testID":"${id}"`);
+      expect(idx).toBeGreaterThan(prev); // 严格递增 = 顺序正确
+      prev = idx;
+    }
+    // 重搜按钮与 foundHeader 同处 foundRow 容器（结构判断，避免 JSON.stringify TestInstance）
+    const row = find(tree, 'pair-found-row');
+    expect(row).toBeTruthy();
+    expect(row.findAll((n: any) => n.props?.testID === 'pair1-rescan').length).toBeGreaterThan(0);
+    const rowHasCount0 = row.findAll((n: any) => typeof n.props?.children === 'string' && n.props.children.includes('发现 0 台设备'));
+    expect(rowHasCount0.length).toBeGreaterThan(0);
   });
 });
 

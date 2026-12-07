@@ -6,7 +6,7 @@
 
 - **单元测试**：从 `spec.md` 每条 AC 派生，测试名带 AC 号，本份不维护清单。
 - **本份测什么**：配网模块与导航/状态中心/i18n 的跨单元耦合——四屏接线owner、扫描→连接→下发→进度→完成的数据流、BLE 会话生命周期、失败传播、阶段事件字段契约。
-- **不测什么**：BluFi 协议栈自身的加密正确性（板级已实现，固件侧既有测试）/ 界面观感（归 ⑤ UAT）/ 单函数分支（归单测）。
+- **不测什么**：BluFi 协议栈自身的加密正确性（板级已实现，固件侧既有测试）/ 界面观感（归 ⑤ UAT）/ 单函数分支（归单测）。**例外**：`20261207_pair1-visual-align` 的 AC-23 为「结构可机判」（渲染树顺序 / 资源 id / 编号卡片数 / 同行布局），不涉颜色观感，由 IP-5 承接。
 - **谁跑**：③ IMPLEMENT 阶段 B 不跑；阶段 C 交付闸门前跑一次（`*IT` Jest）。
 - **子工程分节**：`xiaozhi-esp32-mobile`（主责）/ 跨子工程（board-moe 复用核对）。
 
@@ -18,8 +18,9 @@
 | IP-2 | Pair2 表单 ↔ `pairing/api.configure` ↔ BluFi 下发 | ssid/password 字段 + 凭据不落本地 | 无 | IT-2 | 装配链档（桩 BLE 传输） |
 | IP-3 | BluFi 阶段事件 ↔ `pairing/api.status` ↔ Pair3 进度环 | ProvStageEvent.stage 字段 + 重复事件幂等 | 无 | IT-3 | 装配链档（桩阶段事件） |
 | IP-4 | Pair4 完成 ↔ 会话关闭 ↔ 设备绑定入口 | 会话释放 + 导航目标 + 设备事实来源 | 无 | IT-4 | 装配链档（真实导航装配） |
+| IP-5 | Pair1 屏组件 ↔ 资源注册表 `pair.device` ↔ i18n `pair.search.hint1/2/3` ↔ 布局顺序 | 渲染树元素序 + 资源 id + 编号卡片数 + 同行布局（AC-23） | 已实现（`20261207_pair1-visual-align`，IT-5 PASS 2026-12-07） | IT-5（`Pair1VisualIT`） | 装配链档（sim，结构机判） |
 
-> 缺口计数：**0**（四个集成点均有 IT 承接）。凡断言「服务端应返回 X」「设备应回某指令」的外部产出义务 IT 须升真实链路档——本组件不新增服务端/设备契约（固件 BluFi 与服务端注册链路均既有且不在本期改动），故本期四点为装配链档；真机 BLE ↔ 固件 BluFi 握手实跑按「本期不做」登记（升级条件见文末）。
+> 缺口计数：**0**（五个集成点均有 IT 承接，IP-5 由 `20261207_pair1-visual-align` 新增）。凡断言「服务端应返回 X」「设备应回某指令」的外部产出义务 IT 须升真实链路档——本组件不新增服务端/设备契约（固件 BluFi 与服务端注册链路均既有且不在本期改动），故本期各点为装配链档；真机 BLE ↔ 固件 BluFi 握手实跑按「本期不做」登记（升级条件见文末）。
 
 ### IP-1 屏注册接线 ｜ P1 ｜ `PairRegistrationIT`
 
@@ -76,7 +77,18 @@
 - 执行证据：`pnpm test -- --runTestsByPath __tests__/it/PairProvisionIT.test.tsx` → 7 passed。
 - 〔20261203_pair-align 完工回填〕AC-17~AC-21 单测落 `src/moecat/pairing/__tests__/PairAlign.test.tsx`（14 用例全绿）；AC-22 集成测试落新文件 `__tests__/it/PairAlignIT.test.tsx`（3 个 it 全绿：真装配 it-utils 链 + sim 通道，未扩展 PairProvisionIT——后者装置为 mock 装配，与本轮「入口可达」真链路语义隔离，断言组⑦~⑫落地该文件）。执行证据：`npx jest src/moecat/pairing __tests__/it/PairAlignIT.test.tsx --silent` → 全绿；全量回归 4 失败套件与基线（stash 对比）完全一致，零新增失败。
 
+### IP-5 Pair1 视觉结构（AC-23）｜ P2 ｜ `Pair1VisualIT`（`20261207_pair1-visual-align` 新增）
+
+- 链路：Pair1 屏组件 ↔ 资源注册表 `asset('pair.device')` ↔ i18n `pair.search.hint1/2/3` 与 `pair.search.found_header` ↔ 渲染树布局顺序。
+- 真实依赖：真实 `Pair1Screen` + 真实 `asset`/`i18n` 注册表（sim 通道即可，不依赖 BLE 真机）。
+- 断言（结构机判，不涉颜色观感）：① 渲染树中设备图节点 `testID=pair-device-image` 存在且 source = `asset('pair.device')` ② 双环 Animated 节点 + 虚线圈节点存在 ③ 编号步骤卡片三张（`testID=pair-step-card-1/2/3`）且文案取 `pair.search.hint1/2/3` ④ 四段顺序 = 设备图 → 状态标题 → 步骤卡片 → 搜索标题行 → help（按渲染树 findAll 索引断言）⑤ 搜索标题（`pair.search.found_header` 插值 count=0 → 「发现 0 台设备」）与「重新搜索」按钮同处 `foundRow` 容器、空态标题仍呈现（`pair-device-image` 之后、help 之前）。
+- 为什么单元测试抓不到：单测只看单元素存在；四段相对顺序、资源 id 是否真接注册表、空态标题是否被空 View 替换，只在真实装配渲染树中暴露。
+- 装配同构声明：真渲染 `Pair1Screen`（可嵌 `ScreenShell` 或裸渲染，屏内结构不变），资源/i18n 用真实注册表，不桩 `asset()`；BLE 扫描用 sim 桩返回空列表。
+- 档位：装配链档（sim，结构机判）。
+
 ## 变更记录
+
+- `20261207_pair1-visual-align/TC-CHA-04`｜状态 `impl-synced`｜batchId `20261207_pair1-visual-align-b1`｜方向：需求→测试（AC-23 结构可机判）｜变更项：新增 IP-5 + IT-5（`Pair1VisualIT`）——设备图资源 id / 双环+虚线圈 / 三张编号卡片 / 四段顺序 / 重搜同行与空态标题机判；「不测什么」补例外说明（界面观感归 UAT，但 AC-23 结构可机判由本点承接）；矩阵 4→5 集成点、缺口仍 0｜对端同步：`spec.md`（F-CHA-05 / AC-23）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-04）、`checklist.md` 本需求分节、`loop-state.json`｜关联 AC-23。
 
 - `20261202_ble-provisioning/TC-CHA-02`｜状态 `pending-impl-sync`｜batchId `20261202_ble-provisioning-b1`｜方向：用户裁定回流（CHK-1 成功判据来源）｜变更项：IP-3 断言③补注「`wifiOk` 来源 = 标准 BluFi Wi-Fi 连接状态上报；仅 `credentialSent` 不得判成功」｜原因：用户「其它按推荐」｜对端同步：`spec.md`（F-CHA-02）、`design.md`（D-CHA-02）、`data-model.md`（DM-CHA-02）｜关联 AC-5/AC-6。
 
