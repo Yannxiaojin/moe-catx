@@ -69,7 +69,7 @@
 
 ## 集成测试（IT-n）
 
-### IT-19 `DeviceInfoDisplayIT`（jest，移动端 sim 真装配）——测试类 `__tests__/it/DeviceInfoDisplayIT.test.tsx`（20261202 实现回填；20261204 第三版改写断言口径）
+### IT-19 `DeviceInfoDisplayIT`（jest，移动端 sim 真装配）——测试类 `__tests__/it/DeviceInfoDisplayIT.test.tsx`（20261202 实现回填 6 用例；20261204 第三版改写为 11 用例全绿：九组断言含 AC-49 节点数 0 / AC-50 Pair2 跳转 / AC-56 行样式机判 / AC-42 样式；电量条渐变填充经静态机判承载——test-renderer 遍历 react-native-svg 子树触发惰性 navigation 上下文异常，渐变视觉归 ⑤ 真机目视）
 
 - 范围：AC-42（设备卡字段 + 边界 + 未知态 + **样式对齐原型**）、AC-43（头像资源登记呈现）、AC-44（信息卡六行行序与字段映射 + 开发者模式跳转）、AC-45（OTA 卡版本呈现 + 立即升级按钮，随 F-11 交付更新）、AC-46（恢复出厂 + 解绑并列）、AC-47（切换/名称编辑/解绑零回退）、**AC-49（次要分组三行节点数 0）**、**AC-50（Wi-Fi「更换」→ Pair2 + 会话 ssid 呈现）**、**AC-56（行样式机判）**、AC-48（零字面量静态扫描）。
 - 断言（20261204 第三版 9 组）：① sim 注入 `state{battery:66,online:true,charging:false}` 帧 → 设备卡呈现 `66%`、进度条 66%、在线徽标、充电文本仅「未充电」（**无容量字样**）；充电 true → 文本仅「充电中」；**电量条高 6 / 渐变填充、百分比 Fredoka、充电文本独立行**；② 注入 `battery:-5`/`NaN`/字符串 → 未知态、条 0、不崩溃；无字段 → 未知态；③ 台账样本 + 分区 `model/version` → 六行按序呈现对应值，**蓝牙名称行、唤醒词行、角色行、状态行、次要分组卡节点数均为 0**，Wi-Fi 行无写死演示值；点开发者模式 → 当前屏 `DevMode`；④ 点 Wi-Fi 行「更换」→ 导航至 `Pair2`（返回路径 +1）、点击零网络请求；注入配网会话 ssid → Wi-Fi 值呈会话 ssid；⑤ OTA 卡按 F-11 交付口径呈现「立即升级」按钮；⑥ 底部恢复出厂 + 解绑两按钮并列；⑦ 切换按钮 / 名称行编辑图标仍存在、点击分别走 AC-10 / AC-33 调用序列；⑧ 信息卡行样式断言：行高 46、行间分隔线、标签与值常规字重（无 700）、固件 / ID 值 Fredoka（AC-56）；⑨ 零色值 / 零文案字面量静态扫描（AC-48）。
@@ -184,3 +184,5 @@
 - TC-CHA-03（20261121_ai-settings-relocate · 状态 `pending-sync`）· batchId `20261121_ai-settings-relocate-01`。缺口 0（本组件无服务新增待定项）。
 
 - `TC-CHA-10`｜状态 `pending-impl-sync`｜batchId `20261204_device-detail-align-01`｜方向：用户纠偏→测试设计（2026-12-04 ⑤ 验收四点纠偏）｜变更项：IT-19 断言组由 6 组改写为 9 组（第三版口径：AC-42 样式断言 / AC-49 三行删除节点数 / AC-50 Wi-Fi→Pair2 与会话 ssid / AC-56 行样式机判；OTA 卡断言④随 F-11 交付口径更新为「立即升级」按钮呈现）｜对端同步：`spec.md`（F-CHA-10）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-10）、`design.md`（D-CHA-11）。
+
+- `20261204_device-detail-align 完工登记`：`__tests__/it/DeviceDetailRoleIT.test.tsx`（20261117 绑定后显示修复，3 用例）整类删除——其唯一承载语义「详情屏角色行服务端真相展示」随本轮 AC-32 废止（用户裁定删次要分组三行）失效；角色设置能力归 AI 页签不受影响（role 域测试仍覆盖）。

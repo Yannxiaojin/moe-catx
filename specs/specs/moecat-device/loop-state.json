@@ -2,8 +2,8 @@
   "feature": "moecat-device",
   "component_path": "specs/specs/moecat-device",
   "subproject": "xiaozhi-esp32-mobile",
-  "status": "implementing",
-  "currentStep": "IMPLEMENT",
+  "status": "implement_delivered",
+  "currentStep": "IMPLEMENT_DELIVERED",
   "specState": {
     "specPath": "specify/spec.md",
     "designPath": "specify/design.md",
@@ -14,14 +14,9 @@
     "note": "新轮次 20261204_device-detail-align：⑤ 验收四点纠偏——信息卡行样式对齐原型（AC-56）/Wi-Fi 更换真接线 Pair2（AC-50）/删次要分组三行（AC-31/32/51 废止）/设备卡电量条与充电文案样式（AC-42 改写）；F-CHA-10"
   },
   "pendingSteps": [
-    "③ IMPLEMENT：T22~T25（SPEC 增量地基/删次要分组/Wi-Fi 接线与样式改版/测试更新与回归）"
+    "交付闸门合并主干 + ④代码审核 + ⑤用户验收（本轮即验收纠偏，已按 F-CHA-10 落地）"
   ],
-  "pendingChangeIds": [
-    "F-CHA-10",
-    "D-CHA-11",
-    "UI-CHA-10",
-    "TC-CHA-10"
-  ],
+  "pendingChangeIds": [],
   "changeSeq": 9,
   "codeLocation": {
     "state": "worktree",
@@ -31,7 +26,7 @@
   },
   "openBatch": {
     "batchId": "20261204_device-detail-align-01",
-    "lifecycle": "frozen",
+    "lifecycle": "closed",
     "startedAt": "2026-12-04",
     "members": [
       "F-CHA-10"
@@ -40,7 +35,8 @@
       "D-CHA-11",
       "UI-CHA-10",
       "TC-CHA-10"
-    ]
+    ],
+    "closedAt": "2026-12-04"
   },
   "frozenBatch": {
     "batchId": "20261202_device-info-align-03",
@@ -56,7 +52,8 @@
     "rationale": "7a 全按推荐裁定、7b 回流闭环、7c 用户显式授权进实现；不再二次确认"
   },
   "lastVerify": {
-    "round": "20261203 ③ IMPLEMENT 阶段 C 自检",
-    "result": "mobile jest: DeviceDetail 27/27、IT-19 6/6、IT-20 6/6、push_ota 4/4；server pytest: 10/10；固件生产构建通过、QEMU 测试构建通过、host 纯逻辑 2/2 绿"
+    "round": "20261204_device-detail-align-01",
+    "result": "pass",
+    "note": "T23~T25 全勾：device 域 8 套件 90 用例全绿（IT-19 11 用例）；DeviceDetailRoleIT 随 AC-32 废止整类删除并登记；tsc 21=21 基线零新增；全量回归失败用例集与 master 基线（stash 对比）完全一致 12=12；web:build 通过"
   }
 }

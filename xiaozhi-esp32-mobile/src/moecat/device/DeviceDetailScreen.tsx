@@ -33,6 +33,7 @@ import { useText } from '../i18n/index';
 import { useStore } from '../store/MoeCatStoreProvider';
 import { navigateTo } from '../nav/index';
 import { asset } from '../assets/registry';
+import { CardGradient } from '../home/visuals'; // 20261204_device-detail-align AC-42：电量条渐变填充复用 home 渐变容器
 import {
   factoryResetDevice,
   getDeviceFirmware,
@@ -42,10 +43,7 @@ import {
   type DeviceFirmwareInfo,
 } from './api';
 import { getDefaultDevice, syncDevicesFromServer, useDevices } from './store';
-// 20261115_xiaozhi-role 旁路登记：信息卡「角色」行（当前角色 id 读 service 真相
-// defaultDevice.roleId + role 清单取角色名；单向依赖 role 域）；
-// 〔20261121〕角色编辑入口迁 AI 页签，本屏仅保留只读展示（navigateToRoleSelect 已无调用）
-import { listRoles } from '../screens/role/api';
+import { currentSsid } from '../pairing/api'; // 20261204_device-detail-align AC-50：Wi-Fi 行值取配网会话最近 ssid（跨组件只读消费）
 
 /** 机制层 `device` 实时状态分区里的硬件字段（CHK-5：随连接上报、WS 推送写入；本组件只读） */
 interface HardwareFields {
@@ -232,24 +230,8 @@ export function DeviceDetailScreen(): React.ReactElement {
   const charging = typeof hardware.charging === 'boolean' ? hardware.charging : null;
   const online = typeof hardware.online === 'boolean' ? hardware.online : null;
 
-  // 20261115_xiaozhi-role 旁路登记：信息卡「角色」行的当前角色名。
-  // 数据源 = 服务端真相 defaultDevice.roleId（device/list 返回、聚焦时重拉），
-  // 清单仅作 id→name 映射，无绑定即显示「未设置」态。
-  const currentRoleId = defaultDevice?.roleId ?? null;
-  const [roleNames, setRoleNames] = useState<Record<number, string>>({});
-  useEffect(() => {
-    let cancelled = false;
-    void listRoles().then((result) => {
-      if (cancelled || !result.ok || !result.data) return;
-      const names: Record<number, string> = {};
-      for (const role of result.data.roles) names[role.id] = role.name;
-      setRoleNames(names);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  const currentRoleName = currentRoleId !== null ? (roleNames[currentRoleId] ?? null) : null;
+  // 〔20261204_device-detail-align〕角色展示行随次要分组卡删除（AC-32 废止）——
+  // 原 listRoles id→name 映射加载链整体移除；角色设置能力归 AI 页签不受影响。
 
   // —— F-9 名称行级编辑（AC-33）：输入弹层回显当前名 → 确认即 updateDevice 仅携 name ——
   const [nameModalVisible, setNameModalVisible] = useState(false);
@@ -340,25 +322,34 @@ export function DeviceDetailScreen(): React.ReactElement {
                 </Text>
               </View>
             </View>
+            {/* 20261204_device-detail-align AC-42：电量条 6px 渐变填充（粉→蓝 tokens 渐变对）+
+                百分比 Fredoka；充电文案独立成行位于电量条下方（对齐原型 DeviceInfo） */}
             <View style={styles.batteryRow}>
               <View
                 style={styles.barTrack}
                 testID="device-detail-battery-bar"
                 accessibilityValue={{ min: 0, max: 100, now: battery ?? 0 }}
               >
-                <View style={[styles.barFill, { width: `${battery ?? 0}%` }]} />
+                <View style={[styles.barFill, { width: `${battery ?? 0}%` }]}>
+                  <CardGradient
+                    colors={tokens.home.batteryFill}
+                    radius={3}
+                    horizontal
+                    testId="device-detail-battery-fill"
+                  />
+                </View>
               </View>
               <Text style={styles.batteryText} testID="device-detail-battery-text">
                 {battery !== null ? `${battery}%` : t('device.detail.battery.unknown')}
               </Text>
-              <Text style={styles.chargeText} testID="device-detail-charging">
-                {charging === true
-                  ? t('device.detail.charging')
-                  : charging === false
-                    ? t('device.detail.not_charging')
-                    : t('device.detail.unknown')}
-              </Text>
             </View>
+            <Text style={styles.chargeText} testID="device-detail-charging">
+              {charging === true
+                ? t('device.detail.charging')
+                : charging === false
+                  ? t('device.detail.not_charging')
+                  : t('device.detail.unknown')}
+            </Text>
           </View>
           {/* OTA 卡（20261202 第二轮 AC-45）：版本比对 + 立即升级按钮（服务端 S-4 契约；
               进行态与终态经机制层 ota 推送帧驱动，10 分钟兜底） */}
@@ -392,9 +383,9 @@ export function DeviceDetailScreen(): React.ReactElement {
               </Text>
             </Pressable>
           </View>
-          {/* 当前设备信息卡：七行行序 名称 / 蓝牙名称 / Wi-Fi 网络 / 设备型号 / 固件版本 /
-              设备 ID / 开发者模式（AC-44），后接既有唤醒词 / 角色 / 状态行（AC-47 零回退）；
-              名称行行尾编辑图标（AC-32 恰一枚） */}
+          {/* 当前设备信息卡（20261204 第三版）：六行行序 名称 / Wi-Fi 网络 / 设备型号 /
+              固件版本 / 设备 ID / 开发者模式（AC-44）；行高 46 + 行间 1px 分隔线（AC-56）；
+              名称行行尾编辑图标（恰一枚） */}
           <View style={styles.card} testID="device-detail-current">
             <View testID="device-detail-info-card">
             <View style={styles.infoRow}>
@@ -412,37 +403,44 @@ export function DeviceDetailScreen(): React.ReactElement {
                 </Pressable>
               </View>
             </View>
-            {/* Wi-Fi 网络行（20261202 第二轮）：无数据源走未知态 +「更换」占位样式，点击零请求提示 */}
-            <View style={styles.infoRow}>
+            <View style={styles.rowDivider} testID="device-detail-row-divider" />
+            {/* Wi-Fi 网络行（20261204_device-detail-align AC-50 第三版）：值取配网会话最近 ssid
+                （无会话未知态，不写死演示值）；行尾「更换」→ navigateTo('Pair2') 重新配置网络，
+                纯导航零请求 */}
+            <Pressable
+              style={styles.infoRow}
+              onPress={() => navigateTo('Pair2')}
+              testID="device-detail-wifi-change"
+              accessibilityRole="button"
+            >
               <Text style={styles.infoLabel}>{t('device.detail.info.wifi')}</Text>
-              <Pressable
-                style={styles.infoValueWrap}
-                onPress={() => { setNotice(t('device.detail.wifi.change_todo')); }}
-                testID="device-detail-wifi-change"
-                accessibilityRole="button"
-              >
-                <Text style={styles.infoValue}>{t('device.detail.unknown')}</Text>
-                <Text style={styles.infoValue}>{t('device.detail.wifi.change_todo')}</Text>
-              </Pressable>
-            </View>
-            {/* 设备型号 / 固件版本行（AC-44）：取分区硬件字段，缺省未知态 */}
+              <View style={styles.infoValueWrap}>
+                <Text style={styles.infoValue}>{currentSsid() ?? t('device.detail.unknown')}</Text>
+                <Text style={styles.wifiChange}>{t('device.detail.wifi.change')}</Text>
+              </View>
+            </Pressable>
+            <View style={styles.rowDivider} testID="device-detail-row-divider" />
+            {/* 设备型号 / 固件版本行（AC-44）：取分区硬件字段，缺省未知态；值字体 Fredoka（AC-56） */}
             <View style={styles.infoRow}>
               <Text style={styles.infoLabel}>{t('device.detail.model')}</Text>
               <Text style={styles.infoValue} testID="device-detail-info-model">
                 {model ?? t('device.detail.unknown')}
               </Text>
             </View>
+            <View style={styles.rowDivider} testID="device-detail-row-divider" />
             <View style={styles.infoRow}>
               <Text style={styles.infoLabel}>{t('device.detail.firmware')}</Text>
-              <Text style={styles.infoValue} testID="device-detail-info-firmware">
+              <Text style={[styles.infoValue, styles.infoValueFont]} testID="device-detail-info-firmware">
                 {version ?? t('device.detail.unknown')}
               </Text>
             </View>
+            <View style={styles.rowDivider} testID="device-detail-row-divider" />
             <View style={styles.infoRow}>
               <Text style={styles.infoLabel}>{t('device.detail.id')}</Text>
-              <Text style={styles.infoValue}>{defaultDevice.id}</Text>
+              <Text style={[styles.infoValue, styles.infoValueFont]}>{defaultDevice.id}</Text>
             </View>
-            {/* 开发者模式行（AC-44）：跳 DevMode 屏（机制既有占位屏，零新增屏） */}
+            <View style={styles.rowDivider} testID="device-detail-row-divider" />
+            {/* 开发者模式行（AC-44）：跳 DevMode 屏（机制既有占位屏，零新增屏）；末行无分隔线 */}
             <Pressable
               style={styles.infoRow}
               onPress={() => navigateTo('DevMode')}
@@ -454,41 +452,9 @@ export function DeviceDetailScreen(): React.ReactElement {
             </Pressable>
             </View>
           </View>
-          {/* 次要分组（20261202 第二轮）：唤醒词 / 角色 / 状态——既有功能保留位，只读展示 */}
-          <View style={styles.card} testID="device-detail-secondary">
-            {/* 唤醒词行（20261118_wakenet-switch AC-31）：展示所选唤醒词文本——服务端 list
-                恒回显 wake_word/wake_word_text；未设置/缺省回退展示默认词文本「你好小智」；
-                20261121 起行尾无编辑图标（设置归 AI 页签，CHK-9 裁定） */}
-            <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>{t('device.detail.wake_word')}</Text>
-              <Text style={styles.infoValue} testID="device-detail-wake-word">
-                {defaultDevice.wakeWordText ?? t('device.register.wake_word.default')}
-              </Text>
-            </View>
-            {/* 角色行（20261119_inline-edit AC-32：由独立卡挪进信息卡、紧随唤醒词行；
-                20261121 起行尾无编辑图标——设置归 AI 页签，仅只读展示） */}
-            <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>{t('role.entry.label')}</Text>
-              <Text
-                style={[styles.infoValue, currentRoleName === null && styles.roleValueUnset]}
-                testID="device-detail-role-value"
-              >
-                {currentRoleName ?? (currentRoleId !== null ? t('role.entry.set') : t('role.entry.unset'))}
-              </Text>
-            </View>
-            <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>{t('device.detail.status')}</Text>
-              <Text
-                style={[
-                  styles.infoValue,
-                  defaultDevice.status === 'online' ? styles.statusOnline : styles.statusOffline,
-                ]}
-                testID="device-detail-status"
-              >
-                {t(defaultDevice.status === 'online' ? 'device.status.online' : 'device.status.offline')}
-              </Text>
-            </View>
-          </View>
+          {/* 次要分组卡（唤醒词 / 角色 / 状态三行）随 20261204_device-detail-align 删除
+              （用户裁定「唤醒词在块都不要了」、信息卡对齐原型只留 7 行语义，AC-49/AC-51 废止）；
+              唤醒词 / 角色设置能力归 AI 页签不受影响 */}
           {/* 原「硬件规格」卡随 20261202 第二轮 F-4 废止（原型无此卡，渲染树节点数 0）；
               型号 / 固件版本已并入上方信息卡对应行，MCU / MAC 行随卡删除 */}
 
@@ -685,18 +651,26 @@ const styles = StyleSheet.create({
     gap: tokens.space.sm,
   },
   cardTitle: { color: tokens.subText, fontSize: tokens.fontSize.caption },
+  // 20261204_device-detail-align AC-56：行样式对齐原型——行高 46、行间 1px 分隔线、
+  // 标签与值均常规字重（非粗体）、值 14px 级 text 色
   infoRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: tokens.space.md,
+    height: 46,
   },
+  // 行间 1px 分隔线（AC-56）：独立 hairline 元素承载（行与行之间插入、末行不插），
+  // 避免行级 borderBottom 在测试环境与 infoRowLast 覆盖耦合
+  rowDivider: { height: 1, backgroundColor: tokens.line },
   infoLabel: { color: tokens.subText, fontSize: tokens.fontSize.body },
-  infoValue: { color: tokens.text, fontSize: tokens.fontSize.body, fontWeight: '700' },
+  infoValue: { color: tokens.text, fontSize: tokens.fontSize.body },
+  infoValueFont: { fontFamily: tokens.fontDisplay }, // 固件版本 / 设备 ID 值取 Fredoka（AC-56）
+  wifiChange: { color: tokens.accent, fontSize: tokens.fontSize.caption }, // Wi-Fi 行尾「更换」accent 小字
   // 行尾编辑图标容器（20261119_inline-edit）：值与图标水平排布、图标命中区扩展
   infoValueWrap: { flexDirection: 'row', alignItems: 'center', gap: tokens.space.sm },
   editIcon: { padding: tokens.space.xs },
-  roleValueUnset: { color: tokens.hint, fontWeight: '400' }, // 角色未设置态（原独立卡 hint 口径随迁）
+  roleValueUnset: { color: tokens.hint }, // 开发者模式行 › 箭头取 hint 色（原角色行样式类复用）
   centerText: {
     color: tokens.subText,
     fontSize: tokens.fontSize.body,
@@ -734,9 +708,8 @@ const styles = StyleSheet.create({
   otaUpgradeText: { color: tokens.text, fontSize: tokens.fontSize.body, fontWeight: '700' },
   footerButtons: { flexDirection: 'row', gap: tokens.space.md },
   footerButton: { flex: 1 },
-  statusOnline: { color: tokens.ok },
-  statusOffline: { color: tokens.hint },
-  // —— 20261202_device-info-align 设备卡 / OTA 卡样式（零色值字面量，全取 tokens）——
+  // —— 20261202_device-info-align 设备卡 / OTA 卡样式（零色值字面量，全取 tokens）；
+  //     20261204_device-detail-align AC-42：电量条 6px 渐变、百分比 Fredoka、充电文案独立行 ——
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: tokens.space.md },
   avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: tokens.panel },
   heroMeta: { flex: 1, gap: tokens.space.xs },
@@ -747,13 +720,13 @@ const styles = StyleSheet.create({
   batteryRow: { flexDirection: 'row', alignItems: 'center', gap: tokens.space.sm },
   barTrack: {
     flex: 1,
-    height: 8,
+    height: 6,
     borderRadius: tokens.radius.pill,
     backgroundColor: tokens.panel,
     overflow: 'hidden',
   },
-  barFill: { height: '100%', borderRadius: tokens.radius.pill, backgroundColor: tokens.ok },
-  batteryText: { color: tokens.text, fontSize: tokens.fontSize.caption, fontWeight: '700' },
+  barFill: { height: '100%' }, // 填充渐变由内嵌 CardGradient（tokens.home.batteryFill）承载
+  batteryText: { color: tokens.text, fontSize: tokens.fontSize.caption, fontWeight: '600', fontFamily: tokens.fontDisplay },
   chargeText: { color: tokens.subText, fontSize: tokens.fontSize.caption },
   modalMask: {
     flex: 1,
