@@ -53,3 +53,9 @@ CONFIG_ESP32_WIFI_STATIC_RX_BUFFER_NUM=6
 # 中小分配切碎。降到 4KB：仅真正需要快速/DMA 的小分配留片内，其余走 PSRAM。
 # 与已存在的 sdkconfig_moe 同步（本 defaults 只在首构生成时生效，既有配置以 sdkconfig 为准）。
 CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=4096
+
+# ── IPC 任务栈：BLE 初始化跨核中断分配防溢出（2026-12-04）──
+# 真机 ipc0 在 BLE_INIT 期间栈溢出（backtrace: esp_intr_alloc_intrstatus_bind →
+# gpspi_flash_ll_set_read_mode），IDF ESP32S3 默认 1280B 不够。提到 2048B（IDF 在
+# APPTRACE 时自身采用的安全值），双核各多占 768B。与已存在的 sdkconfig_moe 同步。
+CONFIG_ESP_IPC_TASK_STACK_SIZE=2048
