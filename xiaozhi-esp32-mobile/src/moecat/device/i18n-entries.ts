@@ -32,7 +32,6 @@ export const DEVICE_TEXT_KEYS = [
   'device.register.wake_word',
   'device.register.wake_word.select',
   'device.register.wake_word.default',
-  'device.detail.wake_word',
   'device.detail.title',
   'device.detail.name',
   'device.detail.id',
@@ -56,7 +55,6 @@ export const DEVICE_TEXT_KEYS = [
   'device.detail.firmware',
   'device.detail.mac',
   'device.detail.hardware_unknown',
-  'device.detail.status', // 当前设备在线态标签（接回老界面 DeviceItem.status）
   'device.status.online', // 在线
   'device.status.offline', // 离线
   // 〔20261119_inline-edit〕device.detail.edit（按钮）/ edit_title / edit.name / edit.wake_word /
@@ -88,7 +86,7 @@ export const DEVICE_TEXT_KEYS = [
   'device.detail.factory_reset_message', // 恢复出厂后果明示正文
   'device.detail.factory_reset_ok', // 恢复出厂确认按钮
   'device.detail.factory_reset_issued', // 已下发提示
-  'device.detail.wifi.change_todo', // Wi-Fi 更换占位提示
+  'device.detail.wifi.change', // Wi-Fi 行尾「更换」小字（20261204 AC-50：点击 → Pair2 重新配置网络）
 ] as const;
 
 export type DeviceTextKey = (typeof DEVICE_TEXT_KEYS)[number];

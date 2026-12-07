@@ -173,7 +173,6 @@ const enTexts: Record<MoeCatTextKey, string> = {
   'device.register.wake_word': 'Wake Word',
   'device.register.wake_word.select': 'Select wake word',
   'device.register.wake_word.default': 'Ni hao Xiao Zhi',
-  'device.detail.wake_word': 'Wake Word',
   'device.detail.title': 'Device Details',
   'device.detail.name': 'Name',
   'device.detail.id': 'ID',
@@ -197,7 +196,6 @@ const enTexts: Record<MoeCatTextKey, string> = {
   'device.detail.firmware': 'Firmware',
   'device.detail.mac': 'MAC address',
   'device.detail.hardware_unknown': 'Device not connected, no hardware info',
-  'device.detail.status': 'Status',
   'device.status.online': 'Online',
   'device.status.offline': 'Offline',
   // 〔20261119_inline-edit〕edit button/page keys retired (DM-CHA-04); name_empty / fail kept
@@ -226,7 +224,7 @@ const enTexts: Record<MoeCatTextKey, string> = {
   'device.detail.factory_reset_message': 'All device settings (including Wi-Fi and account binding) will be cleared. The device will restart and enter provisioning mode.',
   'device.detail.factory_reset_ok': 'Reset now',
   'device.detail.factory_reset_issued': 'Issued, the device will restart',
-  'device.detail.wifi.change_todo': 'Coming soon',
+  'device.detail.wifi.change': 'Change',
   'device.detail.unknown': 'Unknown',
 
   // —— role.* domain (20261115_xiaozhi-role, role select screen/gender/age tier; mobile-ui §4.2) ——

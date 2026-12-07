@@ -173,7 +173,6 @@ const zhTexts: Record<MoeCatTextKey, string> = {
   'device.register.wake_word': '唤醒词',
   'device.register.wake_word.select': '选择唤醒词',
   'device.register.wake_word.default': '你好小智',
-  'device.detail.wake_word': '唤醒词',
   'device.detail.title': '设备详情',
   'device.detail.name': '名称',
   'device.detail.id': 'ID',
@@ -197,7 +196,6 @@ const zhTexts: Record<MoeCatTextKey, string> = {
   'device.detail.firmware': '固件版本',
   'device.detail.mac': 'MAC 地址',
   'device.detail.hardware_unknown': '设备未连接，暂无硬件信息',
-  'device.detail.status': '状态',
   'device.status.online': '在线',
   'device.status.offline': '离线',
   // —— 20261117 设备编辑（编辑按钮 + 弹层）——
@@ -227,7 +225,7 @@ const zhTexts: Record<MoeCatTextKey, string> = {
   'device.detail.factory_reset_message': '将清空设备上的所有配置（含 Wi-Fi 与账号绑定），设备将重启并进入配网模式。',
   'device.detail.factory_reset_ok': '确认恢复',
   'device.detail.factory_reset_issued': '已下发，设备将重启',
-  'device.detail.wifi.change_todo': '功能即将上线',
+  'device.detail.wifi.change': '更换',
   'device.detail.unknown': '未知',
 
   // —— role.* 域（归属 20261115_xiaozhi-role，角色选择屏/性别/年龄档；mobile-ui §4.2）——

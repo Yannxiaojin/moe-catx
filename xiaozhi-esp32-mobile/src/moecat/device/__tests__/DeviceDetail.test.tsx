@@ -157,7 +157,7 @@ describe('AC-6 信息卡只渲染默认项', () => {
     expect(texts).toContain('d1');
     expect(texts).not.toContain('卧室小泡泡'); // 非默认项不平铺（设备列表归 F-7 切换页）
     expect(texts).not.toContain('d2');
-    expect(texts).toContain('在线'); // 状态行呈现
+    expect(texts).not.toContain('唤醒词'); // 20261204 AC-49：唤醒词/角色/状态行随次要分组删除
   });
 });
 
@@ -206,37 +206,19 @@ describe('AC-7 行级编辑入口（20261121 改写：编辑入口迁 AI 页签�
   });
 });
 
-describe('AC-32 信息卡行序与图标有无（20261121 改写：仅名称行一枚编辑图标）', () => {
-  it('角色行位于信息卡内（唤醒词行之后），ID/唤醒词/角色/状态行行尾无编辑图标', async () => {
+describe('AC-49/AC-56 信息卡六行与次要分组删除（20261204 第三版）', () => {
+  it('次要分组卡节点数 0，唤醒词/角色/状态文本不呈现；信息卡内恰一枚名称编辑图标', async () => {
     const tree = await renderDetail();
-    // 角色行与唤醒词行、名称行、状态行同处「当前设备」信息卡节点内
-    const card = tree.root.find((n: any) => n.props?.testID === 'device-detail-secondary');
-    const cardTexts: string[] = [];
-    const walk = (node: any): void => {
-      if (!node) return;
-      if (typeof node === 'string') {
-        cardTexts.push(node);
-        return;
-      }
-      if (Array.isArray(node)) {
-        node.forEach(walk);
-        return;
-      }
-      if (typeof node.props?.children === 'string') cardTexts.push(node.props.children);
-      (node.children ?? []).forEach(walk);
-    };
-    walk(card);
-    expect(cardTexts).toContain('唤醒词');
-    expect(cardTexts).toContain('角色');
-    expect(cardTexts.indexOf('角色')).toBeGreaterThan(cardTexts.indexOf('唤醒词')); // 角色行紧随唤醒词行
-    // 20261202 第二轮：唤醒词 / 角色 / 状态收进次要分组，整组只读、零编辑图标；
-    // 名称行编辑图标在 device-detail-info-card 内（AC-33 口径不变）
-    const iconCount = card.findAll(
-      (n: any) =>
-        String(n.props?.testID ?? '').startsWith('device-detail-edit-') &&
-        typeof n.type === 'string',
-    ).length;
-    expect(iconCount).toBe(0);
+    // 20261204_device-detail-align：次要分组卡（唤醒词/角色/状态）整体删除（AC-49）
+    expect(tree.root.findAll((n: any) => n.props?.testID === 'device-detail-secondary')).toHaveLength(0);
+    expect(tree.root.findAll((n: any) => n.props?.testID === 'device-detail-wake-word')).toHaveLength(0);
+    expect(tree.root.findAll((n: any) => n.props?.testID === 'device-detail-role-value')).toHaveLength(0);
+    expect(tree.root.findAll((n: any) => n.props?.testID === 'device-detail-status')).toHaveLength(0);
+    const texts = textsOf(tree);
+    expect(texts).not.toContain('唤醒词');
+    expect(texts).not.toContain('角色');
+    // 名称行编辑图标仍在信息卡内（AC-33 口径不变，AC-47 零回退；host 树可能含包装节点，断言存在）
+    expect(tree.root.findAll((n: any) => n.props?.testID === 'device-detail-edit-name').length).toBeGreaterThan(0);
   });
 });
 
@@ -531,7 +513,7 @@ describe('AC-48 零字面量', () => {
       'device.detail.ota.title',
       'device.detail.ota.upgrade',
       'device.detail.factory_reset',
-      'device.detail.wifi.change_todo',
+      'device.detail.wifi.change',
       'device.detail.info.wifi',
       'device.detail.devmode',
       'device.detail.unknown',
@@ -542,25 +524,14 @@ describe('AC-48 零字面量', () => {
   });
 });
 
-describe('「角色」只读展示行（20261115_xiaozhi-role 旁路 / 20261117 改只读）', () => {
-  it('服务端真相 roleId + 清单映射 → 角色名回显；无绑定显示未设置', async () => {
-    mockListRoles.mockResolvedValue({
-      ok: true,
-      data: { roles: [{ id: 7, name: '朵朵', gender: 'female', age_tier: 'child', personality_tags: [] }] },
-    });
+describe('次要分组删除后旧节点回归防线（20261204 AC-49）', () => {
+  it('注入 roleId 样本 → 角色展示行仍不呈现（设置归 AI 页签不受影响）', async () => {
     applyServerList([{ id: 'd1', name: '客厅小泡泡', isDefault: true, status: 'online', roleId: 7 } as DeviceRecord]);
     mockListDevices.mockResolvedValue({
       ok: true,
       data: [{ id: 'd1', name: '客厅小泡泡', isDefault: true, status: 'online', roleId: 7 }],
     });
     const tree = await renderDetail();
-    const value = tree.root.find((n: any) => n.props?.testID === 'device-detail-role-value');
-    expect(value.props.children).toContain('朵朵');
-  });
-
-  it('无绑定 → 未设置态', async () => {
-    const tree = await renderDetail();
-    const value = tree.root.find((n: any) => n.props?.testID === 'device-detail-role-value');
-    expect(value.props.children).toBe('未设置');
+    expect(tree.root.findAll((n: any) => n.props?.testID === 'device-detail-role-value')).toHaveLength(0);
   });
 });

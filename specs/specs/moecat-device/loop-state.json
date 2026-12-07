@@ -2,35 +2,42 @@
   "feature": "moecat-device",
   "component_path": "specs/specs/moecat-device",
   "subproject": "xiaozhi-esp32-mobile",
-  "status": "implement_delivered（20261202-device-info-align-03：实现完成、自检通过，待交付闸门）",
+  "status": "implement_delivered",
   "currentStep": "IMPLEMENT_DELIVERED",
   "specState": {
     "specPath": "specify/spec.md",
     "designPath": "specify/design.md",
     "tasksPath": "tasks/tasks.md",
     "reviewPath": "review/review.md",
-    "loopRound": "20261202_device-info-align",
+    "loopRound": "20261204_device-detail-align",
     "designReady": true,
-    "note": "第二轮（batchId 20261202_device-info-align-03）SPEC 落盘：F-10 第二版 + F-11/F-12 + AC-49~55 + F-4/AC-11 废止 + server 份 S-4 三接口契约 + DM-CHA-01 迁移 + IT-20；CHK-1 用户裁定推送帧（moecat-app 机制层旁路登记）；CHK-A1~A4 待裁定（跨组件 CHK/DEC 分落在 ota / device-reset / moecat-app 确认区）；第一轮（batchId-02）已实现待合并"
+    "note": "新轮次 20261204_device-detail-align：⑤ 验收四点纠偏——信息卡行样式对齐原型（AC-56）/Wi-Fi 更换真接线 Pair2（AC-50）/删次要分组三行（AC-31/32/51 废止）/设备卡电量条与充电文案样式（AC-42 改写）；F-CHA-10"
   },
   "pendingSteps": [
-    "交付闸门：spec tasks 勾选回填 / changes.md 状态刷新；未合并主干"
+    "交付闸门合并主干 + ④代码审核 + ⑤用户验收（本轮即验收纠偏，已按 F-CHA-10 落地）"
   ],
-  "pendingChangeIds": [
-    "F-CHA-09",
-    "UI-CHA-08",
-    "API-CHA-09",
-    "DM-CHA-01",
-    "TC-CHA-08"
-  ],
+  "pendingChangeIds": [],
   "changeSeq": 9,
   "codeLocation": {
     "state": "worktree",
-    "worktreePath": "/home/leiyf/esp/xiaozhi-esp32-device-info",
-    "branch": "xiaozhi-esp32-device-info",
-    "note": "沿用本需求 worktree（基线 master 4fe19ad0）；第二轮 SPEC 与实现增量均在该 worktree"
+    "worktreePath": "/home/leiyf/esp/xiaozhi-esp32-device-detail-align",
+    "branch": "xiaozhi-esp32-device-detail-align",
+    "note": "20261204_device-detail-align 新需求 worktree（基于 master 4f970a2f）；旧登记 xiaozhi-esp32-device-info worktree 属已交付需求的过期登记，本轮刷新"
   },
-  "openBatch": null,
+  "openBatch": {
+    "batchId": "20261204_device-detail-align-01",
+    "lifecycle": "closed",
+    "startedAt": "2026-12-04",
+    "members": [
+      "F-CHA-10"
+    ],
+    "designMembers": [
+      "D-CHA-11",
+      "UI-CHA-10",
+      "TC-CHA-10"
+    ],
+    "closedAt": "2026-12-04"
+  },
   "frozenBatch": {
     "batchId": "20261202_device-info-align-03",
     "lifecycle": "frozen",
@@ -45,7 +52,8 @@
     "rationale": "7a 全按推荐裁定、7b 回流闭环、7c 用户显式授权进实现；不再二次确认"
   },
   "lastVerify": {
-    "round": "20261203 ③ IMPLEMENT 阶段 C 自检",
-    "result": "mobile jest: DeviceDetail 27/27、IT-19 6/6、IT-20 6/6、push_ota 4/4；server pytest: 10/10；固件生产构建通过、QEMU 测试构建通过、host 纯逻辑 2/2 绿"
+    "round": "20261204_device-detail-align-01",
+    "result": "pass",
+    "note": "T23~T25 全勾：device 域 8 套件 90 用例全绿（IT-19 11 用例）；DeviceDetailRoleIT 随 AC-32 废止整类删除并登记；tsc 21=21 基线零新增；全量回归失败用例集与 master 基线（stash 对比）完全一致 12=12；web:build 通过"
   }
 }
