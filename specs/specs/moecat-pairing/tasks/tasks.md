@@ -181,15 +181,3 @@
   - 依赖: T20
 
 可并行组：{T13, T14, T15} → {T16, T17, T18, T19} → T20 → T21
-
-## 20261204_home-entry-pairing AC-22 入口枚举补全（纯 spec 验收口径，无代码改动）
-本需求目标：AC-22 入口可达枚举补全为四处，Pair4→DeviceRegister 按 AC-14 豁免；四屏/BluFi/会话结构零改动
-本需求独立验证：AC-22 验收枚举与已实现代码一致（首页两处入口 + 离线重新配网 + device helper/按钮 → Pair1），PairAlignIT/PairProvisionIT 全绿
-
-- [x] T22 [P] 静态对账：AC-22 枚举的四处入口在 `xiaozhi-esp32-mobile/src/moecat/` 中目标均为 Pair1，Pair4「开始使用」仍 DeviceRegister
-  - 输入: spec.md AC-22 / AC-14；输出: 对账结论（grep 证据）；不变量: 不改生产码、Pair4 豁免不回退；验收点: ↔ AC-22, AC-14；文件范围: 只读 `src/moecat/home/`、`src/moecat/device/`、`src/moecat/pairing/`；禁止改任何文件；验证命令: `cd xiaozhi-esp32-mobile && grep -rn "navigateTo('Pair1')\|navigateTo('DeviceRegister')" src/moecat/`
-  - 依赖: 无
-- [x] T23 回归验证：PairAlignIT/PairProvisionIT 全绿、tsc 零新增错误（确认 AC 枚举补全零代码回归）
-  - 输入: T22 对账；输出: 全绿证据；不变量: 不弱化断言；验收点: ↔ AC-22；文件范围: 只读；验证命令: `cd xiaozhi-esp32-mobile && node_modules/.bin/jest __tests__/it/PairAlignIT.test.tsx __tests__/it/PairProvisionIT.test.tsx -q && node_modules/.bin/tsc --noEmit`
-  - 依赖: T22
-依赖顺序：T22 → T23。
