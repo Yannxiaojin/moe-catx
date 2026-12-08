@@ -79,8 +79,8 @@ describe('Pair1VisualIT（IP-5 / IT-5）', () => {
     for (const n of [1, 2, 3]) expect(find(tree, `pair-step-card-${n}`)).toBeTruthy();
     const json = JSON.stringify(tree.toJSON());
     expect(json).toContain('用 Type-C 线给小泡泡通电');
-    expect(json).toContain('顺时针扭动背后音量开关，直到指示灯闪烁');
-    expect(json).toContain('屏幕出现蓝牙图标后，等待设备被搜索到');
+    expect(json).toContain('顺时针扭动背后音量开关，进行开机');
+    expect(json).toContain('屏幕出现蓝牙图标，即进入配对模式');
   });
 
   it('AC-23③④ 空态四段顺序 + foundRow 内 foundHeader(count=0) 与 rescan 同行', async () => {

@@ -81,12 +81,17 @@ export function Pair1Screen(): React.ReactElement {
     };
   }, []);
 
-  // AC-17：扫描期间「重新搜索」禁用防重（先清空旧结果再扫）
+  // 「重新搜索」：先置扫描态（可见反馈），并发跑 scan 与最小 300ms 反馈窗，
+  // 两者都完成才落结果态——避免 Web 无 BLE 时 scan 立即返回、true/false 被批处理合并导致「点了没反应」。
   const onRescan = async () => {
     if (scanning) return;
     setScanning(true);
     setDevices([]);
-    setDevices(await scan());
+    const [found] = await Promise.all([
+      scan(),
+      new Promise<void>((resolve) => setTimeout(resolve, 300)),
+    ]);
+    setDevices(found);
     setScanning(false);
   };
 
@@ -176,11 +181,12 @@ const styles = StyleSheet.create({
   ring: {position: 'absolute', width: 150, height: 150, borderRadius: 75, borderWidth: 2, borderColor: tokens.accent},
   dashedCircle: {position: 'absolute', width: 200, height: 200, borderRadius: 100, borderWidth: 1, borderColor: tokens.line, borderStyle: 'dashed'},
   deviceImage: {width: 150, height: 150, borderRadius: 75, backgroundColor: tokens.card},
-  steps: {marginTop: tokens.space.md, gap: tokens.space.sm},
-  stepCard: {flexDirection: 'row', alignItems: 'center', gap: tokens.space.sm, borderRadius: tokens.radius.lg, borderWidth: 1, borderColor: tokens.line, padding: tokens.space.sm, backgroundColor: tokens.panel},
-  stepNum: {width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: tokens.accent},
-  stepNumText: {color: tokens.bg, fontSize: tokens.fontSize.caption, fontWeight: '700'},
-  stepText: {color: tokens.text, fontSize: tokens.fontSize.caption, flex: 1},
+  // 原型 Pair1.dc.html top:466：整块渐变圆角容器（radius.lg + line 描边）包三条无边框行
+  steps: {marginTop: tokens.space.md, gap: tokens.space.sm, borderRadius: tokens.radius.lg, borderWidth: 1, borderColor: tokens.line, padding: tokens.space.md, backgroundColor: tokens.panel},
+  stepCard: {flexDirection: 'row', alignItems: 'center', gap: tokens.space.sm},
+  stepNum: {width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: tokens.line},
+  stepNumText: {color: tokens.text, fontSize: tokens.fontSize.label, fontWeight: '700'},
+  stepText: {color: tokens.text, fontSize: tokens.fontSize.body, flex: 1},
   status: {color: tokens.text, fontSize: tokens.fontSize.header, fontWeight: '700', textAlign: 'center'},
   subtitle: {color: tokens.subText, fontSize: tokens.fontSize.caption, textAlign: 'center', marginTop: tokens.space.xs},
   foundRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: tokens.space.lg},
