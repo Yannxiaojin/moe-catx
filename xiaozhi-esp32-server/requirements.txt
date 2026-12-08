@@ -50,3 +50,5 @@ portalocker==3.2.0
 Jinja2==3.1.6
 vosk==0.3.45
 # 机器人称呼 → 拼音串（esp-sr MultiNet 命令词口径，20261116_role-prompt AC-127/AC-130；esp 环境已装 0.50.0）
+# 设备自定义大模型密钥加密（devmode · AES-GCM 认证加密，DEC-1）
+cryptography>=44.0.0

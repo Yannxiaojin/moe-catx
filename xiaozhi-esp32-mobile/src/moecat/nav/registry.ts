@@ -25,6 +25,7 @@ import { EditorScreen } from '../remind/EditorScreen'; // 20261102_moecat-remind
 import { MeScreen } from '../me/MeScreen'; // 20261107_device_manage：我的主屏（含设备入口）
 import { TimezoneScreen } from '../me/TimezoneScreen'; // 20261114_device-timezone：时区设置屏接线（直引屏文件，同 LangScreen 口径）
 import { PrivacyScreen } from '../me/PrivacyScreen'; // 20261102_moecat-me：隐私与权限屏接线
+import { DevModeScreen } from '../devmode/DevModeScreen'; // 20261102_moecat-devmode：开发者模式屏接线
 import { HelpScreen } from '../me/HelpScreen'; // 20261102_moecat-me：帮助与反馈屏接线
 import { AboutScreen } from '../me/AboutScreen'; // 20261102_moecat-me：关于我们屏接线
 import { DeviceRegisterScreen } from '../device/DeviceRegisterScreen'; // 20261107_device_manage：设备注册屏
@@ -93,7 +94,7 @@ export const MOECAT_SCREENS: readonly MoeCatScreenDef[] = [
   // 即选即绑），注册屏/详情屏角色入口已随本需求删除——唯一入边在 ai 栈；原 tab:'me' 会使
   // AI 页跨栈压子页到 me 栈，选完角色 goBack 落在「我的」页签（跨主入口返回语义）
   { id: 'RoleSelect', titleKey: 'role.select.title', header: 'title-back', kind: 'sub', tab: 'ai', owner: '20261115_xiaozhi-role', component: RoleSelectScreen },
-  { id: 'DevMode', titleKey: 'nav.title.DevMode', header: 'title-back', kind: 'sub', tab: 'me', owner: '20261102_moecat-devmode', component: null },
+  { id: 'DevMode', titleKey: 'nav.title.DevMode', header: 'title-back', kind: 'sub', tab: 'me', owner: '20261102_moecat-devmode', component: DevModeScreen },
   { id: 'Remind', titleKey: 'nav.title.Remind', header: 'title-back', kind: 'sub', tab: 'me', owner: '20261102_moecat-remind', component: RemindScreen },
   // UI-CHA-02：闹钟/自定义提醒共用编辑子屏，navigateTo 携 params {kind, id?} 逐跳（UI-C2/UI-C3）
   { id: 'RemindEditor', header: 'none', kind: 'sub', tab: 'me', owner: '20261102_moecat-remind', component: EditorScreen },

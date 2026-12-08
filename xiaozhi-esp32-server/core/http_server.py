@@ -3,6 +3,7 @@ import time
 from aiohttp import web
 from config.logger import setup_logging
 from core.api.auth_middleware import create_auth_middleware
+from core.api.devmode_handler import DevModeHandler
 from core.api.ota_handler import OTAHandler
 from core.api.vision_handler import VisionHandler
 from core.api.emoji_handler import EmojiHandler
@@ -45,6 +46,7 @@ class SimpleHttpServer:
         self.user_handler = UserHandler(config)
         self.websocket_server = websocket_server
         self.device_handler = DeviceHandler(config, websocket_server)
+        self.devmode_handler = DevModeHandler(config)
         self.device_maintenance_handler = DeviceMaintenanceHandler(config, websocket_server)
         # 小智角色接口（20261115_xiaozhi-role §1.10/§1.11）
         self.role_handler = RoleHandler(config, websocket_server)
@@ -468,6 +470,19 @@ class SimpleHttpServer:
                         web.get(
                             "/xiaozhi/device/list",
                         self.device_handler.handle_list,
+                        ),
+                        # 开发者模式 · 自定义大模型（devmode）
+                        web.get(
+                            "/xiaozhi/device/llm-config",
+                            self.devmode_handler.handle_get_config,
+                        ),
+                        web.post(
+                            "/xiaozhi/device/llm-config",
+                            self.devmode_handler.handle_save_config,
+                        ),
+                        web.post(
+                            "/xiaozhi/device/llm-config/test",
+                            self.devmode_handler.handle_test_connection,
                         ),
                         # 设备维护（20261202_device-info-align S-4.1~S-4.3）
                         web.get(

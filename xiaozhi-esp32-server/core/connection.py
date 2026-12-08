@@ -12,6 +12,7 @@ import traceback
 import subprocess
 import websockets
 
+from core.utils.devmode_llm import load_devmode_llm_config, PROVIDER_NAME
 from core.utils.util import (
     extract_json_from_string,
     check_vad_update,
@@ -927,11 +928,29 @@ class ConnectionHandler:
         except Exception as e:
             self.logger.bind(tag=TAG).error(f"后台初始化失败: {e}")
 
+    def _apply_devmode_llm_config(self):
+        """按设备把用户自定义模型注入本会话配置；不可用时保持默认模型。"""
+        device_id = self.device_id or self.headers.get("device-id")
+        cfg = load_devmode_llm_config(device_id)
+        if cfg is None:
+            return False
+        try:
+            self.config.setdefault("LLM", {})[PROVIDER_NAME] = cfg
+            self.config.setdefault("selected_module", {})["LLM"] = PROVIDER_NAME
+            self.logger.bind(tag=TAG).info("已应用设备自定义大模型配置")
+            return True
+        except Exception as exc:
+            self.logger.bind(tag=TAG).warning(
+                f"应用设备自定义大模型配置失败，使用默认模型: {exc}"
+            )
+            return False
+
     async def _initialize_private_config_async(self):
         """从接口异步获取差异化配置（异步版本，不阻塞主循环）"""
         if not self.read_config_from_api:
             self.need_bind = False
             self.bind_completed_event.set()
+            self._apply_devmode_llm_config()
             return
         try:
             begin_time = time.time()
@@ -990,6 +1009,9 @@ class ConnectionHandler:
             self.config["selected_module"]["LLM"] = private_config["selected_module"][
                 "LLM"
             ]
+        # 用户自定义模型优先于远程私有配置（devmode · AC-12）
+        if self._apply_devmode_llm_config():
+            init_llm = True
         if private_config.get("VLLM", None) is not None:
             self.config["VLLM"] = private_config["VLLM"]
             self.config["selected_module"]["VLLM"] = private_config["selected_module"][

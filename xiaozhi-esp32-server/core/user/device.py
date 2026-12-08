@@ -7,7 +7,7 @@
 """
 from config.logger import setup_logging
 from core.user.database import get_session
-from core.user.models import Device
+from core.user.models import Device, DeviceLlmConfig
 from core import wake_words
 
 TAG = __name__
@@ -233,6 +233,13 @@ class DeviceService:
             self.logger.bind(tag=TAG).error(f"获取设备列表失败: {e}")
             return {"success": False, "message": f"获取设备列表失败: {str(e)}", "devices": []}
 
+    def _delete_llm_config(self, session, user_id: int, device_id: str) -> None:
+        """解绑时物理删除该设备的自定义大模型配置（devmode · AC-19）。"""
+        session.query(DeviceLlmConfig).filter(
+            DeviceLlmConfig.user_id == user_id,
+            DeviceLlmConfig.device_id == device_id,
+        ).delete(synchronize_session=False)
+
     def unbind_device(self, user_id: int, device_id: str) -> dict:
         """解绑当前用户的一台设备。若解绑的是默认设备，则自动将最近绑定的设备设为默认。"""
         device_id = (device_id or "").strip()
@@ -250,6 +257,11 @@ class DeviceService:
                     return {"success": False, "message": "未找到该设备的绑定记录"}
                 was_default = bool(device.is_default)
                 session.delete(device)
+                # 解绑同事务内物理删除自定义大模型配置；失败只告警不阻断解绑（AC-19）
+                try:
+                    self._delete_llm_config(session, user_id, device_id)
+                except Exception as e:
+                    self.logger.bind(tag=TAG).warning(f"解绑时删除自定义大模型配置失败: {e}")
                 # 解绑默认设备后，自动将最近绑定的设备设为默认，保证始终有一个默认设备
                 if was_default:
                     next_dev = (
