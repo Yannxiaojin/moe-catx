@@ -471,8 +471,8 @@ const enTexts: Record<MoeCatTextKey, string> = {
   'pair.search.found': 'Bluetooth · Strong signal · Unbound',
   'pair.search.rescan': 'Search again',
   'pair.search.hint1': 'Power on Moe-Cat with a USB-C cable',
-  'pair.search.hint2': 'Turn the volume dial clockwise until the light blinks',
-  'pair.search.hint3': 'Wait for the Bluetooth icon to appear and the device to be found',
+  'pair.search.hint2': 'Turn the volume dial clockwise to power on',
+  'pair.search.hint3': 'When the Bluetooth icon appears, pairing mode starts',
   'pair.search.help': 'Can’t find it? View help',
   // —— 20261203_pair-align prototype-alignment additions ——
   'pair.search.subtitle': 'Turn on Bluetooth and keep your phone near the device',

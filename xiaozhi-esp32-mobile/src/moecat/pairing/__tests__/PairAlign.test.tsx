@@ -177,8 +177,27 @@ describe('AC-23 Pair1 视觉按原型复刻', () => {
     expect(texts).toContain('2');
     expect(texts).toContain('3');
     expect(texts).toContain('用 Type-C 线给小泡泡通电');
-    expect(texts).toContain('顺时针扭动背后音量开关，直到指示灯闪烁');
-    expect(texts).toContain('屏幕出现蓝牙图标后，等待设备被搜索到');
+    expect(texts).toContain('顺时针扭动背后音量开关，进行开机');
+    expect(texts).toContain('屏幕出现蓝牙图标，即进入配对模式');
+  });
+
+  it('重新搜索点击后至少 300ms 可见 searching 态（Web 无 BLE 立即返回也不吞反馈）', async () => {
+    mockScan.mockResolvedValue([]); // 模拟 Web 无 BLE：scan 立即返回空
+    const tree = await screenOf(<Pair1Screen />);
+    const btn = find(tree, 'pair1-rescan');
+    expect(find(tree, 'pair1-status').props.children).toBe('还没有发现设备');
+    await act(async () => {
+      btn.props.onPress();
+    });
+    // 点击后立刻处于扫描态（标题切 scanning + 按钮禁用）——Promise.all 的 300ms 窗未被批处理吞掉
+    expect(find(tree, 'pair1-status').props.children).toBe('正在搜索附近的小泡泡…');
+    expect(find(tree, 'pair1-rescan').props.disabled).toBe(true);
+    // 推进 300ms 后恢复空结果态
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 320));
+    });
+    expect(find(tree, 'pair1-status').props.children).toBe('还没有发现设备');
+    expect(find(tree, 'pair1-rescan').props.disabled).toBe(false);
   });
 
   it('AC-23③④ 空态四段顺序 + foundHeader 常驻 count=0 + 重搜同行', async () => {

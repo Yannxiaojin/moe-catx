@@ -472,8 +472,8 @@ const zhTexts: Record<MoeCatTextKey, string> = {
   'pair.search.found': '蓝牙 · 信号强 · 未绑定',
   'pair.search.rescan': '重新搜索',
   'pair.search.hint1': '用 Type-C 线给小泡泡通电',
-  'pair.search.hint2': '顺时针扭动背后音量开关，直到指示灯闪烁',
-  'pair.search.hint3': '屏幕出现蓝牙图标后，等待设备被搜索到',
+  'pair.search.hint2': '顺时针扭动背后音量开关，进行开机',
+  'pair.search.hint3': '屏幕出现蓝牙图标，即进入配对模式',
   'pair.search.help': '找不到设备？查看帮助',
   // —— 20261203_pair-align 对齐原型新增译文 ——
   'pair.search.subtitle': '请打开手机蓝牙，并让手机靠近设备',
