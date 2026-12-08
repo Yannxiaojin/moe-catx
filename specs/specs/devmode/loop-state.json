@@ -14,9 +14,7 @@
     "架构取向": "移动端 DevMode 屏经统一请求封装访问服务端；服务端自建表按设备存配置、Key 加密 + 掩码回显，会话初始化时按设备覆盖默认模型，关闭/非法回退默认；解绑时物理删除配置行",
     "关键契约": "三端点 /xiaozhi/device/llm-config{,/test} 统一响应体；t_device_llm_configs(user_id,device_id) 唯一约束；cryptography AES-GCM + 专用主密钥；公网 HTTPS / loopback HTTP 白名单、10 秒超时；解绑物理删除（AC-19/IP-5）；固件零改动、无 llm_changed 下发"
   },
-  "pendingSteps": [
-    "出口：用户确认后提交并合并 xiaozhi-esp32-devmode 分支回主干"
-  ],
+  "pendingSteps": [],
   "completedSteps": [
     "阶段A：tasks/tasks.md 派生完成（17 任务、六要素 + AC-1~19/IP-1~5 回链、测试前置）",
     "阶段B：17 任务全部实现，T1~T17 均勾选；服务端与移动端测试先红后绿",
@@ -28,7 +26,7 @@
     "state": "worktree",
     "worktreePath": "/home/leiyf/esp/xiaozhi-esp32-devmode",
     "branch": "xiaozhi-esp32-devmode",
-    "mergedAt": ""
+    "mergedAt": "8957a4a3"
   },
   "frozenBatch": {
     "batchId": "20261207_devmode-spec-01",
