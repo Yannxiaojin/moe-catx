@@ -1,12 +1,16 @@
 # -*- coding: utf-8 -*-
 """用户表 ORM 模型。"""
+from datetime import datetime, timezone
+
 from sqlalchemy import (
     Boolean,
     Column,
     DateTime,
+    Index,
     Integer,
     String,
     Text,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.orm import synonym
@@ -431,4 +435,45 @@ class UserTheme(Base):
             "theme_id": self.theme_id,
             "download_progress": self.download_progress,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+        }
+
+
+class DeviceLlmConfig(Base):
+    """设备自定义大模型配置（devmode · 20261102_moecat-devmode）。
+
+    每台设备一份配置：启用态 + 接口地址 + 模型标识 + AES-GCM 密文与掩码。
+    密钥明文永不落库；设备解绑时随绑定关系物理删除（AC-19）。
+    """
+
+    __tablename__ = "t_device_llm_configs"
+    __table_args__ = (
+        UniqueConstraint("user_id", "device_id", name="uq_dev_llm_user_device"),
+        Index("idx_dev_llm_user_device", "user_id", "device_id"),
+    )
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(Integer, nullable=False)
+    device_id = Column(String(64), nullable=False)
+    enabled = Column(Integer, nullable=False, default=1)
+    base_url = Column(String(512), nullable=False, default="")
+    model = Column(String(128), nullable=False, default="")
+    encrypted_key = Column(Text, nullable=False, default="")
+    key_mask = Column(String(64), nullable=False, default="")
+    created_at = Column(
+        String(32), nullable=False,
+        default=lambda: datetime.now(timezone.utc).isoformat(),
+    )
+    updated_at = Column(
+        String(32), nullable=False,
+        default=lambda: datetime.now(timezone.utc).isoformat(),
+        onupdate=lambda: datetime.now(timezone.utc).isoformat(),
+    )
+
+    def to_echo(self) -> dict:
+        """对外回显结构：永不返回密文（AC-11）。"""
+        return {
+            "enabled": bool(self.enabled),
+            "base_url": self.base_url,
+            "model": self.model,
+            "key_mask": self.key_mask,
         }

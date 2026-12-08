@@ -226,3 +226,25 @@ CREATE TABLE IF NOT EXISTS t_user_theme (
     download_progress INTEGER      NULL,
     updated_at        DATETIME     DEFAULT CURRENT_TIMESTAMP
 );
+
+
+-- ---------------------------------------------------------------------------
+-- 设备自定义大模型配置表 t_device_llm_configs（devmode · V20261207120000）
+-- 每设备一份；密钥只存 AES-GCM 密文与掩码，明文永不落库（AC-10/AC-11）
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS t_device_llm_configs (
+    id            INTEGER      PRIMARY KEY AUTOINCREMENT,
+    user_id       INTEGER      NOT NULL,
+    device_id     VARCHAR(64)  NOT NULL,
+    enabled       INTEGER      NOT NULL DEFAULT 1,
+    base_url      VARCHAR(512) NOT NULL DEFAULT '',
+    model         VARCHAR(128) NOT NULL DEFAULT '',
+    encrypted_key TEXT         NOT NULL DEFAULT '',
+    key_mask      VARCHAR(64)  NOT NULL DEFAULT '',
+    created_at    TEXT         NOT NULL DEFAULT (datetime('now')),
+    updated_at    TEXT         NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (user_id, device_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_dev_llm_user_device
+    ON t_device_llm_configs (user_id, device_id);
