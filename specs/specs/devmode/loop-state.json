@@ -1,0 +1,51 @@
+{
+  "feature": "devmode",
+  "component_path": "specs/specs/devmode",
+  "currentStep": "IMPLEMENT",
+  "status": "implement_done",
+  "specState": {
+    "specPath": "specify/spec.md",
+    "frCount": 3,
+    "acCount": 19,
+    "designReady": true,
+    "contractFrozen": true
+  },
+  "planState": {
+    "架构取向": "移动端 DevMode 屏经统一请求封装访问服务端；服务端自建表按设备存配置、Key 加密 + 掩码回显，会话初始化时按设备覆盖默认模型，关闭/非法回退默认；解绑时物理删除配置行",
+    "关键契约": "三端点 /xiaozhi/device/llm-config{,/test} 统一响应体；t_device_llm_configs(user_id,device_id) 唯一约束；cryptography AES-GCM + 专用主密钥；公网 HTTPS / loopback HTTP 白名单、10 秒超时；解绑物理删除（AC-19/IP-5）；固件零改动、无 llm_changed 下发"
+  },
+  "pendingSteps": [
+    "出口：用户确认后提交并合并 xiaozhi-esp32-devmode 分支回主干"
+  ],
+  "completedSteps": [
+    "阶段A：tasks/tasks.md 派生完成（17 任务、六要素 + AC-1~19/IP-1~5 回链、测试前置）",
+    "阶段B：17 任务全部实现，T1~T17 均勾选；服务端与移动端测试先红后绿",
+    "阶段C：完工检查通过——AC-1~19 全部命中带号测试、IT-1~5 类名回填 integration-test.md、服务端 21 用例 / 移动端 12 用例全绿、tsc 无 devmode 错误、web:build 通过"
+  ],
+  "pendingChangeIds": [],
+  "changeSeq": 3,
+  "codeLocation": {
+    "state": "worktree",
+    "worktreePath": "/home/leiyf/esp/xiaozhi-esp32-devmode",
+    "branch": "xiaozhi-esp32-devmode",
+    "mergedAt": ""
+  },
+  "frozenBatch": {
+    "batchId": "20261207_devmode-spec-01",
+    "lifecycle": "frozen",
+    "members": ["F-CHA-01", "F-CHA-02"],
+    "designMembers": ["D-CHA-01", "DM-CHA-01", "API-CHA-01", "UI-CHA-01", "TC-CHA-01", "D-CHA-02", "DM-CHA-02", "API-CHA-02", "UI-CHA-02", "TC-CHA-02"]
+  },
+  "correctionBatch": {
+    "batchId": "20261207_devmode-correction-01",
+    "lifecycle": "frozen",
+    "members": ["F-CHA-03"],
+    "designMembers": ["D-CHA-03", "DM-CHA-03", "API-CHA-03", "TC-CHA-03"],
+    "syncedTo": ["spec.md", "design.md", "data-model.md", "xiaozhi-esp32-server-api.md", "integration-test.md", "loop-state.json", "changes.md"]
+  },
+  "lastVerify": {
+    "round": 5,
+    "result": "passed",
+    "note": "③ IMPLEMENT 完成：T1~T17 全勾；服务端 pytest tests/test_devmode*.py 21 passed、移动端 pnpm test -- __tests__/devmode/ __tests__/it/DevModeConfigIT.test.tsx 12 passed、tsc 无 devmode 错误、pnpm web:build 成功；AC-1~19 对账零缺口，IP-1~5 测试类已回填；工作区未提交、未合并主干"
+  }
+}
