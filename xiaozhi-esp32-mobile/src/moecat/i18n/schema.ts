@@ -20,6 +20,7 @@ import { NAV_TEXT_KEYS } from '../nav/i18n-entries'; // 20261110_moecat-header r
 import { PAIR_TEXT_KEYS } from '../pairing/i18n-entries'; // 20261202_ble-provisioning registration（配网向导）
 
 import { REMIND_TEXT_KEYS } from '../remind/i18n-entries'; // 20261102_moecat-remind registration
+import { DEVMODE_TEXT_KEYS } from '../devmode/i18n-entries'; // 20261102_moecat-devmode registration
 import { ROLE_TEXT_KEYS } from '../screens/role/i18n-entries'; // 20261115_xiaozhi-role registration
 
 export type MoeCatTextKey =
@@ -31,6 +32,7 @@ export type MoeCatTextKey =
   | (typeof SLEEP_TEXT_KEYS)[number]
   | (typeof DEVICE_TEXT_KEYS)[number]
   | (typeof REMIND_TEXT_KEYS)[number]
+  | (typeof DEVMODE_TEXT_KEYS)[number]
   | (typeof WATCH_TEXT_KEYS)[number]
   | (typeof NAV_TEXT_KEYS)[number]
   | (typeof PAIR_TEXT_KEYS)[number]
