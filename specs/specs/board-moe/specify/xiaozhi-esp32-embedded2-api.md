@@ -24,11 +24,14 @@
 - 送显契约（`PushFrame`，Refresh/FlushFrame 共用）：`esp_cache_msync` C2M 回写 → 内部 SRAM 32B 对齐中转块 → **16 行/块** CASET/RASET/RAMWR 窗口推送（`PushPixels`）；单笔上界 11520B，无整帧单笔。
 - **失败语义（送显）**：`Init` 时内部 SRAM 中转块 `heap_caps_aligned_alloc(32, …, INTERNAL|8BIT)` 失败 → `usable_=false` 且 `Init` 返回 `ESP_ERR_NO_MEM`，不送显、不崩溃；`PushFrame` 块推送中 `PushPixels` 返回非 `ESP_OK` 仅 `ESP_LOGW` 并 break 当前帧（不重试死循环、不阻塞看门狗任务）；**DMA 源恒为 `refresh_block_`（内部 SRAM）**，引擎 `BlitStrip` 条带写回帧缓冲后由本路径统一送显，绝不把 PSRAM 缓冲/引擎条带直交 `esp_lcd_panel_io_tx_color`（GPDMA 无法直访 cacheable PSRAM，直交会迫驱动分配内部 DRAM 私有 TX 缓冲而失败）；`BlitStrip` 只写回帧缓冲、不直推面板。
 - 绘制原语覆写全集：`Clear / DrawText / DrawTextCentered / DrawTextCenteredAt / Refresh / BlitStrip / FlushFrame/ SetBacklight(+BacklightOn 板内查询) / Render(空钩子)`；文本经框架矢量字体引擎（`display_font.h`，32px，4bit 覆盖度 alpha 混色入 RGB565，缺字形 8px 占位前进不崩）。
-- **整帧送显 TE 同步**（20261025_te-sync）：初始化收尾（0x29 后）下发 0x35 0x00 开 GC9B72 TE 输出；LCD_TE（GPIO8）输入 + 边沿中断 → 二值信号量；`PushFrame` 先排空旧信号再等 TE 帧起始（约 30ms 超时兜底，缺失降级无同步送显，不阻塞不报错）——上游（EAF 皮肤 / 数字人）无需感知，`FlushFrame` / `FlushFrameRect` 语义不变。板级**不覆写** `FlushFrameRect`（AC-24 形态纪律：单 GRAM 无双缓冲，局部/分片送显致满屏密集横条），数字人脏区送显经框架基类默认退化整帧 TE 对齐送显（20261108 撤销外部第二轮误引入的子矩形覆写）。TE 等待自适应降级：连续超时判 TE 缺失即跳过空等，并周期打印命中/超时计数。
-- **送显形态纪律**（20261101_te-revert 补记，与 AC-24 同步）：板级送显**只允许**「整帧一次 TE 对齐 +
-  连续写完」这一形态——**不得**引入分片 / 片级 TE 对齐（每片各等一次 TE 会让画面逐片推进，把 1 条
-  撕裂分界放大为 N 条，实机表现为满屏密集横条）；**不得**据此在应用层引入局部送显假设（本板
-  `FlushFrameRect` 未覆写，基类退化为整帧送显）。送显形态的任何改动须先真机目视确认横条数量不增加。
+- **整帧送显 TE 同步**（20261025_te-sync）：初始化收尾（0x29 后）下发 0x35 0x00 开 GC9B72 TE 输出；LCD_TE（GPIO8）输入 + 边沿中断 → 二值信号量；`PushFrame` 先排空旧信号再等 TE 帧起始（约 30ms 超时兜底，缺失降级无同步送显，不阻塞不报错）——上游（EAF 皮肤 / 数字人）无需感知，`FlushFrame` / `FlushFrameRect` 语义不变。`FlushFrameRect` 送显形态 20261208 起升级为**窗口化局部送显**（契约见 §11；此前板级不覆写、数字人脏区经框架基类默认退化整帧 TE 对齐送显，20261108 曾撤销外部第二轮误引入的子矩形覆写）。TE 等待自适应降级：连续超时判 TE 缺失即跳过空等，并周期打印命中/超时计数。
+- **送显形态纪律**（20261101_te-revert 补记、20261208 随 AC-24 修订扩展，与 AC-24 同步）：板级送显只允许
+  「整帧一次 TE 对齐 + 连续写完」与「窗口化局部送显（§11）」两种形态——**不得**引入分片 / 片级 TE 对齐
+  （每片各等一次 TE 会让画面逐片推进，把 1 条撕裂分界放大为 N 条，实机表现为满屏密集横条）；
+  局部送显仅允许经 §11 窗口判定路径，禁止未经窗口判定的区域直推。送显形态的任何改动须先真机目视确认
+  横条数量不增加。
+  - 变更记录：20261208_dirty-region-push 修订——旧口径「只允许整帧一种形态 / 本板 FlushFrameRect 未覆写」
+    随 AC-24 修订失效，局部形态判据归 §11（AC-32~35）。
 - 变更记录：
   - `20261020_board-moe` 迁移登记 + 对齐：送显粒度「逐行」修正为 16 行分块（D-1）；GetFramebuffer nullptr 理由改写（D-2，原 32bpp 越界前提随数字人 V20.5 后端删除而失效，保留理由=框架降级契约+真机通道归 digital-human）；表前/表外前置收尾命令补文（D-4）
 
@@ -208,3 +211,17 @@
 
 **变更记录**
 - 20261204_provision-mode-switch API-CHA-01 新增本节三项契约（重配启停/模式取值/内存约束），回链 F-10 AC-29~31；consumer 为框架配网服务，readChain=business，无实体。
+## §11 20261208_dirty-region-push 窗口化局部送显契约（F-4 · AC-24 修订 / AC-32~35）
+
+- **C-窗口判定纯函数（AC-32）**：板级新增零依赖判定头（声明入 `include/`，不引 IDF/RTOS 头，host 可直接编译）。输入：脏矩形行范围 `[y0,y1)`（面板坐标）、面板行数（360）、扫描周期（标称 60Hz=16.7ms，DEC-1）、行写入时间（40MHz 理论 144µs/行 ×1.25 保守系数，DEC-1）、晚窗调度边距（≥1ms，DEC-1/2）。输出三择一 + 延迟量：
+  - `kEarlyWindow`：TE 后立即写；成立条件 = 脏区写入总时长 < 扫描线到达 `y0` 的时刻；
+  - `kLateWindow`：扫描越过 `y1` + 调度边距后写；成立条件 = 剩余到下一次 TE 的时间 ≥ 脏区写入总时长；
+  - `kFallbackFullFrame`：两窗均不成立（含整屏脏区、输入异常）→ 回退整帧 `PushFrame`。
+  判定只读输入、无副作用、不持有面板状态；保守方向恒为「多回退、不冒险」。
+- **C-FlushFrameRect 覆写语义（AC-33/34）**：板级覆写框架子矩形送显入口——首帧/清屏帧恒整帧；其余帧先经 C-窗口判定：`kEarlyWindow` 等 TE 后即写；`kLateWindow` 等 TE → `vTaskDelay`（毫秒粒度 + 边距，DEC-2）→ 写；`kFallbackFullFrame` 走既有整帧路径。局部写 = 设 CASET/RASET 脏区窗口 → 16 行分块（每块行数可小于 16，尾块按实际行数）→ 缓存回写 → SRAM 中转 `PushPixels`，**块间连续、无 TE 等待**；任一块失败仅告警 break 当前帧（AC-23 同口径）。TE 缺失自适应降级沿用既有；送显互斥有界等待不变。
+- **C-观测与回退（AC-34/35）**：周期日志追加局部/整帧/回退计数（复用 TE 统计日志节奏，不新增热路径逐帧日志）；真机横条不增加为保留条件，回退手段 = 撤 `FlushFrameRect` 覆写即恢复形态①，无配置项、无 NVS。
+- **consumer**：框架显示原语调用方（数字人 `PresentFrame`、时钟/睡眠表盘渲染），调用语义零改动（DEC-3）；readChain=business；无实体/无数据模型变更。
+
+**变更记录**
+- 20261208_dirty-region-push API-CHA-01 新增本节四项契约（窗口判定/覆写语义/观测回退/消费方面），回链 F-4 AC-24 修订、AC-32~35。
+- 20261208_dirty-region-push 7b 回流（随 D-CHA-02）：DEC-1 参数定值与 DEC-2 vTaskDelay 毫秒粒度已按裁定固化入 C-窗口判定纯函数与 C-FlushFrameRect 覆写语义条目（本节正文即裁定后口径）。
