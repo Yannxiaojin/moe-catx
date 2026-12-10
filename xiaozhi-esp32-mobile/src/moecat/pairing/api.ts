@@ -14,7 +14,8 @@ import {
 } from './ble/blufi';
 import {bleAvailable, scanDevices, type BleScanSource} from './ble/scanner';
 import {beginSession, currentConnectionId, endSession, rotateConnection, session, setSsid, updateStage} from './ble/session';
-import type {BleDeviceItem, FailureReason, ProvisionStageEvent, Unsubscribe} from './types';
+import type {BleDeviceItem, FailureReason, ProvisionStageEvent, Unsubscribe, WifiScanResult} from './types';
+import {__resetWifiScanForTest, scanWifiResult} from './wifi/scanner';
 
 let permissionGranted = true;
 let transport: {write: (frame: {opcode: number; payload: string}) => Promise<void>} | null = null;
@@ -86,16 +87,29 @@ export function status(listener: (e: ProvisionStageEvent) => void): Unsubscribe 
   return () => listeners.delete(listener);
 }
 
-let wifiListResult: string[] = [];
-
-/** 〔20261203_pair-align / AC-18〕设备侧扫描 Wi-Fi 列表（Pair2 SSID 选择列表来源；无结果时仅手填） */
-export async function scanWifi(): Promise<string[]> {
-  if (!bleAvailable()) return [];
-  return [...wifiListResult];
+/**
+ * 〔20261209_wifi-scan-list / UI-CHA-05 / AC-24, AC-26〕手机侧 Wi-Fi 扫描归一结果
+ * （列表 + 可用态 + 原因）：透传 wifi/scanner 适配层（进屏调用一次、全量含 5G、SSID 去重、
+ * 能力门/权限/失败映射 reason）；无原生能力时 available=false 降级手填。
+ */
+export async function scanWifi(): Promise<WifiScanResult> {
+  return scanWifiResult();
 }
 
-export function __setWifiListForTest(list: string[]): void {
-  wifiListResult = list;
+// 测试装配钩子透传（IT 经 api 取得，与生产同一适配层入口切换能力门/权限/扫描源）
+export {setWifiScanModeForTest, setWifiScanSourceForTest} from './wifi/scanner';
+
+/**
+ * 〔20261209_wifi-scan-list〕废弃：设备侧扫描列表钩子退役（scanWifi 已改手机侧 WifiScanResult，
+ * 见 __setWifiScanSourceForTest）；保留签名兼容既有 PairAlignIT 装配调用，内部空操作。
+ */
+export function __setWifiListForTest(_list: string[]): void {
+  /* 废弃空操作：设备侧扫描列表口径已退役 */
+}
+
+/** 〔20261209_wifi-scan-list / IT-6〕读取最近一次 configure 下发的帧序列（断言密文用） */
+export function __getSentFramesForTest(): Array<{opcode: number; payload: string}> {
+  return ((globalThis as any).__pairSentFrames as Array<{opcode: number; payload: string}>) ?? [];
 }
 
 /** 〔20261203_pair-align / AC-20〕供 Pair4 读取会话真实 SSID（未提交为 null） */
@@ -139,7 +153,7 @@ export function __resetPairingForTest(): void {
   connectCalls = 0;
   disconnectCalls = 0;
   stageEventStub = null;
-  wifiListResult = [];
+  __resetWifiScanForTest(); // 〔20261209_wifi-scan-list〕清扫描注入态与在途 promise
   (globalThis as any).__pairConnectCalls = 0;
   (globalThis as any).__pairDisconnectCalls = 0;
   (globalThis as any).__pairSentFrames = [];
