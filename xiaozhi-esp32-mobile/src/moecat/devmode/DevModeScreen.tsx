@@ -152,7 +152,7 @@ export function DevModeScreen(): React.ReactElement {
 
   return (
     <View testID="devmode-screen" style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <View style={styles.card}>
           <Text style={styles.rowTitle}>{t('devmode.enable.title')}</Text>
           <Text style={styles.rowSub}>{t('devmode.enable.subtitle')}</Text>
@@ -263,6 +263,8 @@ export function DevModeScreen(): React.ReactElement {
 }
 
 const styles = StyleSheet.create({
+  // 滚动容器显式高度约束：缺省时高度由 Yoga 推导，Android 上会按内容撑开并被父容器裁剪 → 拉不动
+  scroll: { flex: 1 },
   container: { flex: 1, backgroundColor: tokens.bg },
   content: { padding: tokens.space.lg, gap: tokens.space.md },
   card: {

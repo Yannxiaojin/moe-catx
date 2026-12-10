@@ -246,6 +246,7 @@ export function HomeScreen(): React.ReactElement {
         </Svg>
       </View>
       <ScrollView
+        style={styles.scroll}
         contentContainerStyle={[styles.content, { paddingTop: Math.max(insets.top + tokens.space.md, HOME_CONTENT_Y0) }]}
         showsVerticalScrollIndicator={false}
       >
@@ -283,6 +284,8 @@ export function HomeScreen(): React.ReactElement {
 }
 
 const styles = StyleSheet.create({
+  // 滚动容器显式高度约束：缺省时高度由 Yoga 推导，Android 上会按内容撑开并被父容器裁剪 → 拉不动
+  scroll: { flex: 1 },
   container: { flex: 1, backgroundColor: tokens.home.bg },
   hero: {
     position: 'absolute',

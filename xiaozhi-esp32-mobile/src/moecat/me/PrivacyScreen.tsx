@@ -117,7 +117,7 @@ export function PrivacyScreen(): React.ReactElement {
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         {/* 顶部栏由框架统一外壳承接（20261110_moecat-header，AC-50） */}
 
         {/* 分区一：App 权限（单卡 5 行，行高约 62，1px 描边分隔） */}
@@ -180,6 +180,8 @@ export function PrivacyScreen(): React.ReactElement {
 }
 
 const styles = StyleSheet.create({
+  // 滚动容器显式高度约束：缺省时高度由 Yoga 推导，Android 上会按内容撑开并被父容器裁剪 → 拉不动
+  scroll: { flex: 1 },
   // 屏容器（底色 tokens.bg，内容 ScrollView；内容边距对齐原型 left/right 16）
   container: { flex: 1, backgroundColor: tokens.bg },
   content: { paddingHorizontal: tokens.space.lg, paddingTop: tokens.space.xl, paddingBottom: tokens.space.xl },

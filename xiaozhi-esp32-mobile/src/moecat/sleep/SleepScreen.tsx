@@ -143,7 +143,7 @@ export function SleepScreen(): React.ReactElement {
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top }]}>
+      <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, { paddingTop: insets.top }]}>
         <SleepHeader />
         <View style={styles.zones}>
           <SleepNowPlayingBar
@@ -174,6 +174,8 @@ export function SleepScreen(): React.ReactElement {
 }
 
 const styles = StyleSheet.create({
+  // 滚动容器显式高度约束：缺省时高度由 Yoga 推导，Android 上会按内容撑开并被父容器裁剪 → 拉不动
+  scroll: { flex: 1 },
   container: { flex: 1, backgroundColor: tokens.bg },
   content: {
     paddingBottom: 100, // 让出底部悬浮 Tab 条

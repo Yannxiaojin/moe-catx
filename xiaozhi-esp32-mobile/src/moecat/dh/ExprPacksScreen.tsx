@@ -87,7 +87,7 @@ export function ExprPacksScreen(): React.ReactElement {
     <View style={styles.screen}>
       <Text style={styles.screenTitle}>{t('dh.packs.title')}</Text>
       {loadFailed ? <Text style={styles.error}>{t('dh.packs.load_failed')}</Text> : null}
-      <ScrollView contentContainerStyle={styles.list}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.list}>
         {packs === null ? null : packs.length === 0 ? (
           <Text style={styles.empty}>{t('dh.packs.empty')}</Text>
         ) : (
@@ -100,6 +100,8 @@ export function ExprPacksScreen(): React.ReactElement {
 }
 
 const styles = StyleSheet.create({
+  // 滚动容器显式高度约束：缺省时高度由 Yoga 推导，Android 上会按内容撑开并被父容器裁剪 → 拉不动
+  scroll: { flex: 1 },
   screen: { flex: 1, backgroundColor: tokens.bg, paddingHorizontal: tokens.space.lg, paddingTop: tokens.space.xl },
   screenTitle: { color: tokens.text, fontSize: tokens.fontSize.title, marginBottom: tokens.space.md },
   list: { gap: tokens.space.md, paddingBottom: tokens.space.xl },

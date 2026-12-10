@@ -59,7 +59,9 @@ export function MoeCatTabBar({ state, navigation }: BottomTabBarProps): React.Re
   };
 
   return (
-    <View style={barStyle}>
+    // box-none：容器本身不拦截触摸（底部空白区的手势穿透到下层 ScrollView，Android 上底部不再「拉不动」），
+    // 仅 4 个 Pressable 命中自身区域（点击切页不受影响）
+    <View style={barStyle} pointerEvents="box-none">
       {MAIN_TABS.map((entry, index) => {
         const selected = state.index === index;
         const color = selected ? tokens.accent : tokens.subText;

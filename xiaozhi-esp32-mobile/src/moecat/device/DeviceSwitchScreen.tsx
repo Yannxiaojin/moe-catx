@@ -71,7 +71,7 @@ export function DeviceSwitchScreen(): React.ReactElement {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.screen} testID="device-switch-screen">
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.screen} testID="device-switch-screen">
       {loading ? (
         <Text style={styles.centerText} testID="device-switch-loading">
           {t('device.detail.loading')}
@@ -145,8 +145,12 @@ export function DeviceSwitchScreen(): React.ReactElement {
 }
 
 const styles = StyleSheet.create({
+  // 滚动容器显式高度约束：缺省时高度由 Yoga 推导，Android 上会按内容撑开并被父容器裁剪 → 拉不动
+  scroll: { flex: 1 },
   screen: {
-    flex: 1,
+    // 内容容器不得用 flex:1（RN 不给 contentContainer 叠 base 样式，flex:1 会把内容钉死成一屏高
+    // → 既无滚动范围，溢出部分又被 Android 裁掉）；改 flexGrow:1，背景仍铺满、内容可超屏可滚
+    flexGrow: 1,
     backgroundColor: tokens.bg,
     paddingHorizontal: tokens.space.lg,
     paddingTop: tokens.space.xl,

@@ -86,7 +86,14 @@ export function LanguageCards({ options, language, disabled = false, onSelect }:
         </View>
       </View>
       {/* 卡组横向滚动：卡片固定宽高靠左排列，不随屏宽均分；语言增多时横向滑动可达、不被压缩 */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.grid}>
+      {/* 横向卡片组：nestedScrollEnabled={false} → Android 上不参与嵌套滚动仲裁，
+          竖向拖动交外层竖向 ScrollView（否则从卡片区起手时竖向滚动被内层吞掉）；横向滑动不受影响 */}
+      <ScrollView
+        horizontal
+        nestedScrollEnabled={false}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.grid}
+      >
         {options.map((option) => {
           const selected = language === option.id;
           return (

@@ -346,7 +346,7 @@ export function AIScreen(): React.ReactElement {
 
   return (
     <View style={styles.container} accessibilityLabel={t('ai.title')}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <AiHero />
         <View style={styles.body}>
           <SettingSlider
@@ -491,6 +491,8 @@ export function AIScreen(): React.ReactElement {
 }
 
 const styles = StyleSheet.create({
+  // 滚动容器显式高度约束：缺省时高度由 Yoga 推导，Android 上会按内容撑开并被父容器裁剪 → 拉不动
+  scroll: { flex: 1 },
   container: { flex: 1, backgroundColor: tokens.bg },
   content: {
     paddingBottom: 100, // 让出底部悬浮 Tab 条（sleep 屏同款）

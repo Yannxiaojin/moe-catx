@@ -27,7 +27,7 @@ export function AboutScreen(): React.ReactElement {
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         {/* 顶部栏由框架统一外壳承接（20261110_moecat-header，AC-50） */}
 
         {/* 品牌区（居中列）：App 图标 + 品牌字 + 副文 + 版本徽标；原型 X 三色渐变字收敛为单色 tokens.text */}
@@ -69,6 +69,8 @@ export function AboutScreen(): React.ReactElement {
 }
 
 const styles = StyleSheet.create({
+  // 滚动容器显式高度约束：缺省时高度由 Yoga 推导，Android 上会按内容撑开并被父容器裁剪 → 拉不动
+  scroll: { flex: 1 },
   // 屏容器（底色 tokens.bg，内容 ScrollView；内容边距对齐原型 left/right 16）
   container: { flex: 1, backgroundColor: tokens.bg },
   content: { paddingHorizontal: tokens.space.lg, paddingTop: tokens.space.xl, paddingBottom: tokens.space.xl },
