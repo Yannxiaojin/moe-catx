@@ -197,7 +197,7 @@
 - [ ] T23 [P] 测试先红：扫描适配层与 Pair2 屏单测（AC-24/AC-25/AC-26/AC-27 + AC-18 回归）
   - 输入：spec.md AC-24~AC-27 判定句；integration-test.md IP-6 断言组。
   - 输出：`src/moecat/pairing/__tests__/PairWifiScan.test.tsx`，测试名带 AC 号：`AC-24` 进屏自动扫一次 + 列表渲染 ssid/信号强弱/锁标 + 同名去重 + 2.4G/5G 混合样本均渲染；`AC-25` 点选锁定（无直接手填框）+ 「添加其它网络」展开手填；`AC-26` 能力门关闭/权限拒绝/扫描 reject/空结果四装配降级提示且手填可提交；`AC-27` 选 5G 提示「不支持 5GHz，仅支持 2.4GHz」且下一步禁用 + 手填 5G 关键词阻断不误杀纯 2.4G；`AC-18` 回归（告警条/眼睛/渐变按钮仍在）。
-  - 不变量：用例执行真实 Pair2Screen 与真实适配层（不桩掉屏组件自身）；扫描源经注入钩子切换（与生产同构：能力门/权限状态经适配层注入点）；断言到文本/禁用态/调用次数层。
+  - 不变量：mock `../api`（对齐既有 PairAlign.test.tsx 约定，不桩掉屏组件自身）；scanWifi 返回 WifiScanResult 结果对象（真实链路与注入钩子同构归 T24 IT）；断言到文本/禁用态/调用次数层。
   - 验收点：↔ AC-18/AC-24~AC-27；先跑失败（实现前）→ 实现后转通过。
   - 文件范围：允许 `src/moecat/pairing/__tests__/PairWifiScan.test.tsx`；禁止改源码。
   - 验证命令：`cd xiaozhi-esp32-mobile && node_modules/.bin/jest src/moecat/pairing/__tests__/PairWifiScan.test.tsx --silent`（实现前 expected FAIL）
