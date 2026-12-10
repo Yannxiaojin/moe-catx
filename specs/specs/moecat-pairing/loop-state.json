@@ -38,9 +38,9 @@
     }
   ],
   "lastVerify": {
-    "round": 7,
-    "result": "SPEC 7a/7b 已完成：CHK-1/4/5 裁定（信号+锁标、5GHz 全量呈现+选中提示阻断、点选锁定+「添加其它网络」手填）与 DEC-1~3 按推荐已回流五份文档；checklist 已删；待 7c 用户二次确认后冻结契约，currentStep 保持 SPEC",
-    "note": "需求 20261209_wifi-scan-list 第 2 轮回流；worktree /home/leiyf/esp/xiaozhi-esp32-moecat-pairing"
+    "round": 8,
+    "result": "IMPLEMENT 阶段 B 完成：T22~T28 全绿（pairing 单测 + PairAlignIT/PairProvisionIT/PairWifiScanIT 共 38 用例全过、tsc 零新增、eslint 0 error）；IT-6 测试类已回填 integration-test.md；真机 Android 扫描实跑登记「本期不做」SKIPPED(env)",
+    "note": "需求 20261209_wifi-scan-list 编码收尾；worktree /home/leiyf/esp/xiaozhi-esp32-moecat-pairing"
   },
   "pendingChangeIds": [
     "F-CHA-06",

@@ -19,7 +19,7 @@
 | IP-3 | BluFi 阶段事件 ↔ `pairing/api.status` ↔ Pair3 进度环 | ProvStageEvent.stage 字段 + 重复事件幂等 | 无 | IT-3 | 装配链档（桩阶段事件） |
 | IP-4 | Pair4 完成 ↔ 会话关闭 ↔ 设备绑定入口 | 会话释放 + 导航目标 + 设备事实来源 | 无 | IT-4 | 装配链档（真实导航装配） |
 | IP-5 | Pair1 屏组件 ↔ 资源注册表 `pair.device` ↔ i18n `pair.search.hint1/2/3` ↔ 布局顺序 | 渲染树元素序 + 资源 id + 编号卡片数 + 同行布局（AC-23） | 已实现（`20261207_pair1-visual-align`，IT-5 PASS 2026-12-07） | IT-5（`Pair1VisualIT`） | 装配链档（sim，结构机判） |
-| IP-6 | Pair2 进屏 ↔ `wifi/scanner.ts` 手机扫描适配 ↔ `WifiScanResult` ↔ 列表/降级提示 ↔ `api.configure(ssid,pwd)` | 归一结果对象（items/available/reason，全量含 5GHz）+ SSID 显式参数 + 点选锁定/「添加其它网络」手填 | 无（本需求新增） | IT-6（`PairWifiScanIT`） | 装配链档（桩扫描源）；真机 Android 实跑见「本期不做」 |
+| IP-6 | Pair2 进屏 ↔ `wifi/scanner.ts` 手机扫描适配 ↔ `WifiScanResult` ↔ 列表/降级提示 ↔ `api.configure(ssid,pwd)` | 归一结果对象（items/available/reason，全量含 5GHz）+ SSID 显式参数 + 点选锁定/「添加其它网络」手填 | 已实现（`20261209_wifi-scan-list`，IT-6 PASS 2026-12-10，`__tests__/it/PairWifiScanIT.test.tsx`） | IT-6（`PairWifiScanIT`） | 装配链档（桩扫描源 + 桩 BLE 传输）；真机 Android 实跑见「本期不做」 |
 
 > 缺口计数：**0**（六个集成点均有 IT 承接，IP-6 由 `20261209_wifi-scan-list` 新增）。凡断言「服务端应返回 X」「设备应回某指令」的外部产出义务 IT 须升真实链路档——本组件不新增服务端/设备契约（固件 BluFi 与服务端注册链路均既有且不在本期改动），故本期各点为装配链档；真机 BLE ↔ 固件 BluFi 握手实跑按「本期不做」登记（升级条件见文末）。
 

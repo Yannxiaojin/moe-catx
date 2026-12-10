@@ -39,12 +39,11 @@ import {NavigationContainer} from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {Pair2Screen} from '../../src/moecat/pairing/Pair2Screen';
 import {
-  configure,
-  scanWifi,
+  __getSentFramesForTest,
+  __resetPairingForTest,
   setBleTransportForTest,
   setWifiScanModeForTest,
   setWifiScanSourceForTest,
-  __getSentFramesForTest,
 } from '../../src/moecat/pairing/api';
 import {BLUFI_CTRL} from '../../src/moecat/pairing/ble/blufi';
 
@@ -99,7 +98,8 @@ const RAW_MIXED = [
 ];
 
 beforeEach(() => {
-  jest.resetModules();
+  // 经 api 的重置钩子清配网会话/监听/扫描注入态（严禁 jest.resetModules：会产生 React 双实例崩溃）
+  __resetPairingForTest();
 });
 
 afterEach(() => {
@@ -111,12 +111,16 @@ describe('IP-6 手机侧扫描适配链（IT-6）', () => {
   it('断言①：进屏经适配层自动扫描恰一次，2.4G/5G 混合样本均渲染 + 强/弱 + 锁标 + 同名去重（AC-24/CHK-1/3/4）', async () => {
     setWifiScanSourceForTest(async () => RAW_MIXED);
     const tree = await screenOf(<Pair2Screen />);
+    await act(async () => {
+      find(tree, 'pair2-ssid-row').props.onPress(); // 展开列表面板（AC-18 选择按钮形态）
+      await Promise.resolve();
+    });
     expect(find(tree, 'pair2-wifi-Home_2.4G')).toBeTruthy();
     expect(find(tree, 'pair2-wifi-Office_5G')).toBeTruthy(); // 5G 项可见（CHK-4）
     expect(find(tree, 'pair2-wifi-Same_SSID')).toBeTruthy();
-    // 同名去重：只有一行 Same_SSID（两原始项归一为一）
-    const dup = tree.root.findAll((n: any) => n.props?.testID === 'pair2-wifi-Same_SSID');
-    expect(dup.length).toBe(1);
+    // 同名去重：Same_SSID 文本只出现一次（两原始项归一为一）
+    const dupCount = textsOf(tree).filter((s) => s === 'Same_SSID').length;
+    expect(dupCount).toBe(1);
     expect(textsOf(tree).join('')).toContain('强'); // -40/-45 → 强
     expect(find(tree, 'pair2-wifi-lock-Home_2.4G')).toBeTruthy(); // 锁标
     expect(find(tree, 'pair2-wifi-lock-Office_5G')).toBeUndefined(); // 开放网络无锁
@@ -136,6 +140,9 @@ describe('IP-6 手机侧扫描适配链（IT-6）', () => {
     expect(find(tree, 'pair2-ssid-panel')).toBeUndefined(); // 面板收起
     await act(async () => {
       find(tree, 'pair2-ssid-row').props.onPress(); // 重新展开
+      await Promise.resolve();
+    });
+    await act(async () => {
       find(tree, 'pair2-add-other').props.onPress(); // 「添加其它网络」
       await Promise.resolve();
     });
@@ -173,7 +180,8 @@ describe('IP-6 手机侧扫描适配链（IT-6）', () => {
     expect(textsOf(tree)).toContain('Wi-Fi 扫描失败，请重试或手动输入');
     await submitManual(tree, 'Manual_C', 'pwd123456');
 
-    // d) 空结果（扫描成功但无可见网络）
+    // d) 空结果（扫描成功但无可见网络）——先清 mode 注入让 source 生效
+    setWifiScanModeForTest(null);
     setWifiScanSourceForTest(async () => []);
     tree = await screenOf(<Pair2Screen />);
     expect(textsOf(tree)).toContain('没有发现可用的 Wi-Fi，请手动输入');
@@ -198,7 +206,10 @@ describe('IP-6 手机侧扫描适配链（IT-6）', () => {
 
     // 手填 5G 关键词（启发式）阻断；纯 2.4G 名称不误杀
     await act(async () => {
-      find(tree, 'pair2-ssid-row').props.onPress();
+      find(tree, 'pair2-ssid-row').props.onPress(); // 重新展开
+      await Promise.resolve();
+    });
+    await act(async () => {
       find(tree, 'pair2-add-other').props.onPress();
       await Promise.resolve();
     });
@@ -218,6 +229,9 @@ describe('IP-6 手机侧扫描适配链（IT-6）', () => {
 async function submitManual(tree: any, ssid: string, password: string): Promise<void> {
   await act(async () => {
     find(tree, 'pair2-ssid-row').props.onPress();
+    await Promise.resolve();
+  });
+  await act(async () => {
     find(tree, 'pair2-add-other').props.onPress();
     await Promise.resolve();
   });
