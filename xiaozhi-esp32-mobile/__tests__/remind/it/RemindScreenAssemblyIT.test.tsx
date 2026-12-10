@@ -205,10 +205,15 @@ describe('IP-1 RemindScreenAssemblyIT', () => {
       pressableByTestID(root.root, 'remind-editor-time-input').props.onPress();
     });
     // 编辑页内做一次未提交修改再取消（取消返回后无残留；第 5 轮 T1-2 滚轮 tap）
+    // 第 8 轮滚轮手势改造：项不再持有 onPress（点击判定收归滚轮自身），改走读屏点选入口
     await act(async () => {
       root.root
-        .findAll((n: any) => n.props?.testID === 'remind-editor-time-hour-23' && typeof n.props?.onPress === 'function')[0]
-        .props.onPress();
+        .findAll(
+          (n: any) =>
+            n.props?.testID === 'remind-editor-time-hour-23' &&
+            typeof n.props?.onAccessibilityTap === 'function',
+        )[0]
+        .props.onAccessibilityTap();
     });
     await act(async () => {
       pressableByTestID(root.root, 'remind-editor-cancel').props.onPress();

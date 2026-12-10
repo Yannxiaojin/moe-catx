@@ -139,8 +139,8 @@ describe('20261102_moecat-remind EditorScreen (T23 / UI-CHA-02; round-5 T1-2 whe
     expect(pressableByTestID(tree.root, 'remind-editor-save').props.disabled).toBe(false);
     // wheel taps drive the form: 07:15
     await act(async () => {
-      pressableByTestID(tree.root, 'remind-editor-time-hour-7').props.onPress();
-      pressableByTestID(tree.root, 'remind-editor-time-minute-15').props.onPress();
+      nodeByTestID(tree.root, 'remind-editor-time-hour-7').props.onAccessibilityTap();
+      nodeByTestID(tree.root, 'remind-editor-time-minute-15').props.onAccessibilityTap();
     });
     respond = () => ({ ok: true, code: 'OK', message: '', data: { alarm: { id: 9, hour: 7, minute: 15, repeat: 0, sound: 'meow', label: null, enabled: true } } });
     await act(async () => {
@@ -163,7 +163,7 @@ describe('20261102_moecat-remind EditorScreen (T23 / UI-CHA-02; round-5 T1-2 whe
     expect(pressableByTestID(tree.root, 'remind-editor-delete')).toBeTruthy(); // edit mode shows delete
     // edit -> new value posts (wheel tap 9, minute keeps 30)
     await act(async () => {
-      pressableByTestID(tree.root, 'remind-editor-time-hour-9').props.onPress();
+      nodeByTestID(tree.root, 'remind-editor-time-hour-9').props.onAccessibilityTap();
     });
     respond = () => ({ ok: true, data: { alarm: { ...ALARM, hour: 9 } } });
     await act(async () => {
@@ -218,9 +218,9 @@ describe('20261102_moecat-remind EditorScreen (T23 / UI-CHA-02; round-5 T1-2 whe
     // start >= end rejected (wheel taps: start 20:00, end 08:00)
     await act(async () => {
       inputByTestID(tree.root, 'remind-editor-interval').props.onChangeText('30');
-      pressableByTestID(tree.root, 'remind-editor-start-hour-20').props.onPress();
-      pressableByTestID(tree.root, 'remind-editor-end-hour-8').props.onPress();
-      pressableByTestID(tree.root, 'remind-editor-end-minute-0').props.onPress();
+      nodeByTestID(tree.root, 'remind-editor-start-hour-20').props.onAccessibilityTap();
+      nodeByTestID(tree.root, 'remind-editor-end-hour-8').props.onAccessibilityTap();
+      nodeByTestID(tree.root, 'remind-editor-end-minute-0').props.onAccessibilityTap();
     });
     expect(nodeByTestID(tree.root, 'remind-editor-invalid')).toBeTruthy();
     await act(async () => {
@@ -229,8 +229,8 @@ describe('20261102_moecat-remind EditorScreen (T23 / UI-CHA-02; round-5 T1-2 whe
     expect(captured).toHaveLength(0);
     // valid restore -> save posts reminder/save (start back to 08:00, end back to 20:00)
     await act(async () => {
-      pressableByTestID(tree.root, 'remind-editor-start-hour-8').props.onPress();
-      pressableByTestID(tree.root, 'remind-editor-end-hour-20').props.onPress();
+      nodeByTestID(tree.root, 'remind-editor-start-hour-8').props.onAccessibilityTap();
+      nodeByTestID(tree.root, 'remind-editor-end-hour-20').props.onAccessibilityTap();
       inputByTestID(tree.root, 'remind-editor-title-input').props.onChangeText('拉伸提醒');
       inputByTestID(tree.root, 'remind-editor-content').props.onChangeText('站起来拉伸一下');
     });
@@ -282,7 +282,7 @@ describe('20261102_moecat-remind EditorScreen (T23 / UI-CHA-02; round-5 T1-2 whe
     const tree = await renderEditorWithParams({ kind: 'alarm', id: 1 });
     openTimeField(tree, 'remind-editor-time');
     await act(async () => {
-      pressableByTestID(tree.root, 'remind-editor-time-hour-23').props.onPress(); // uncommitted edit
+      nodeByTestID(tree.root, 'remind-editor-time-hour-23').props.onAccessibilityTap(); // uncommitted edit
     });
     await act(async () => {
       pressableByTestID(tree.root, 'remind-editor-cancel').props.onPress();
