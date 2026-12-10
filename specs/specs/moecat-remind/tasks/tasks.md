@@ -5,13 +5,13 @@
 本需求目标：滚轮在手势接触瞬间独占该次手势（拖动滚轮时外层页面不再随之滚动，AC-48）+ 点按命中项直接选中、点按与拖动互斥（AC-49）
 本需求独立验证：滚轮单测带 AC-48/AC-49 号用例全绿 + remind 域单测全绿 + lint 零 error、tsc 无新增错误
 
-- [ ] T1 滚轮手势独占 + 点按/拖动分流（组件改造）
+- [x] T1 滚轮手势独占 + 点按/拖动分流（组件改造）
   - 输入: design.md §3.6 手势归属机制；输出: `TimeWheelPicker.tsx` 视口挂 RN 标准 `onStartShouldSetResponderCapture`（恒真）抢下手势、滚轮项由 `Pressable` 改为不参与响应器竞争的 `View`（保留 testID/选中态/读屏 `onAccessibilityTap`）、项触摸开始记录命中序号、释放时按位移阈值分流（点按选中命中项 / 拖动吸附最近项）、新增纯函数 `resolveWheelRelease`；不变量: 取值契约不变（`HH:MM`、0–23 / 0–59、列间互不影响）、文案与色值仍零字面量、对外请求零变化；验收点: ↔ AC-48 / AC-49；文件范围: 允许 `xiaozhi-esp32-mobile/src/moecat/remind/wheel/TimeWheelPicker.tsx`，禁止其它源文件；验证命令: `npx jest __tests__/remind/wheel`
   - 依赖: 无
-- [ ] T2 单测同步（滚轮单测 + 编辑页单测 + 集成测试调用点）
+- [x] T2 单测同步（滚轮单测 + 编辑页单测 + 集成测试调用点）
   - 输入: T1 的新交互面（项无 `onPress`、新增 `resolveWheelRelease`、捕获接管 prop）；输出: 滚轮单测补 AC-48（捕获接管 + 拖动仅回填本列）与 AC-49（点按命中直接选中 / 未命中保持原值 / 纯函数分流与越界夹取）用例、`EditorScreen.test.tsx` 与 `RemindScreenAssemblyIT.test.tsx` 的滚轮调用点改走 `onAccessibilityTap`；不变量: 既有 AC-10/AC-24/AC-28 断言口径不变、断言仍指向回填值与选中态；验收点: ↔ AC-48 / AC-49（并守护 AC-10 / AC-24 / AC-28）；文件范围: 允许 `xiaozhi-esp32-mobile/__tests__/remind/wheel/TimeWheelPicker.test.tsx`、`__tests__/remind/EditorScreen.test.tsx`、`__tests__/remind/it/RemindScreenAssemblyIT.test.tsx`；验证命令: `npx jest __tests__/remind --runInBand`
   - 依赖: T1
-- [ ] T3 全量回归 + 证据回填
+- [x] T3 全量回归 + 证据回填
   - 输入: T1~T2 完成；输出: remind 域单测全绿、`eslint` 零 error、`tsc` 无新增错误、`integration-test.md` 集成点矩阵缺口维持 0、证据快照入 `review/`；不变量: 无新增集成点（本需求为纯组件内行为，跨单元链路零变化）；验收点: ↔ AC-48 / AC-49 交付闸门；文件范围: 允许 `specs/specs/moecat-remind/review/`、`specs/specs/moecat-remind/tasks/tasks.md`、`loop-state.json`；验证命令: `npx jest __tests__/remind --runInBand`
   - 依赖: T2
 
