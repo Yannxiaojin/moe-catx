@@ -35,6 +35,18 @@ export const PAIR_TEXT_KEYS = [
   'pair.wifi.subtitle', // 副文案：联网后才能和你聊天…
   'pair.wifi.badge_24g', // SSID 行 2.4GHz 徽章
   'pair.wifi.band_hint_full', // 完整双频合一告警文案
+  // 〔20261209_wifi-scan-list〕手机侧 Wi-Fi 自动扫描新增键
+  'pair.wifi.scanning', // 扫描中提示
+  'pair.wifi.scan_empty', // 扫描无结果空态
+  'pair.wifi.scan_unavailable', // 能力不可用（Web/iOS）降级提示
+  'pair.wifi.scan_permission', // 权限拒绝降级提示
+  'pair.wifi.scan_failed', // 扫描失败降级提示
+  'pair.wifi.custom_hint', // 「添加其它网络」展开后的手填提示
+  'pair.wifi.rescan', // 重新扫描按钮
+  'pair.wifi.add_other', // 列表末尾「添加其它网络」链接（CHK-5）
+  'pair.wifi.band_5g_unsupported', // 选中 5GHz 时的不支持提示（CHK-4）
+  'pair.wifi.signal_strong', // 列表信号「强」（CHK-1）
+  'pair.wifi.signal_weak', // 列表信号「弱」（CHK-1）
   // Pair3 连接中
   'pair.connect.title',
   'pair.connect.stage1',

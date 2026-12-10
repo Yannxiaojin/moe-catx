@@ -49,6 +49,28 @@ export interface WifiCredential {
   password: string;
 }
 
+/** 〔20261209_wifi-scan-list / DM-CHA-04〕手机侧扫描项（data-model §2.5；全量含 5G，UI 层负责选中后提示阻断） */
+export interface WifiScanItem {
+  /** 扫描到的网络名称（非空；UI 列表展示与点选填入的值） */
+  ssid: string;
+  /** 频段：'5g' 项全量呈现、选中后提示不支持并阻断提交（AC-27），'unknown' 按启发式（U-1） */
+  band: '2.4g' | '5g' | 'unknown';
+  /** 信号强度（dBm）；UI 映射「强/弱」渲染（CHK-1），取不到显示「—」 */
+  rssi: number | null;
+  /** 是否加密；渲染加密锁标（CHK-1），不参与凭据下发语义 */
+  secure: boolean | null;
+}
+
+/** 〔20261209_wifi-scan-list / DM-CHA-04〕手机侧扫描结果包（data-model §2.6；内存态、不落盘不上传） */
+export interface WifiScanResult {
+  /** 全量扫描候选（含 5GHz 项，按 SSID 去重取最强）；空数组＝无可见网络或能力不可用 */
+  items: WifiScanItem[];
+  /** 手机侧扫描能力是否可用；false 时 UI 走降级提示（AC-26） */
+  available: boolean;
+  /** 不可用原因：能力缺失 / 权限拒绝 / 扫描失败；available=true 时为 null */
+  reason: 'unavailable' | 'permissionDenied' | 'failed' | null;
+}
+
 /** 标准 BluFi 阶段事件（data-model §2.4） */
 export type ProvisionStageEventKind =
   | 'bleConnected'

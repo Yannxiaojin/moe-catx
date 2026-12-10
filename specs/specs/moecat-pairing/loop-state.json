@@ -1,0 +1,72 @@
+{
+  "feature": "moecat-pairing",
+  "currentStep": "IMPLEMENT",
+  "specState": {
+    "specPath": "specs/specs/moecat-pairing/specify/spec.md",
+    "frCount": 3,
+    "scCount": 3,
+    "loopRound": 7,
+    "designReady": true
+  },
+  "planState": {
+    "architecture": "手机侧 Wi-Fi 原生扫描适配层（wifi/scanner.ts + .web.ts 降级），归一为 WifiScanResult；扫描全量呈现（含 5GHz）并按 SSID 去重，点选即锁定，改值只能经列表末尾「添加其它网络」手填；5GHz 项可见可点选但选中提示不支持并阻断提交；BluFi 协议链路/会话/固件/服务端零改动",
+    "keyContracts": [
+      "api.scanWifi(): Promise<WifiScanResult>（进屏一次、全量含 5GHz、SSID 去重、available=false 降级）",
+      "WifiScanItem{ssid,band,rssi,secure} / WifiScanResult{items,available,reason}",
+      "AC-24 信号强/弱 + 加密锁标；AC-25 点选锁定 + pair.wifi.add_other 手填；AC-27 选 5GHz 提示阻断（不隐藏）",
+      "IP-6 / IT-6 PairWifiScanIT（装配链档，桩扫描源）"
+    ]
+  },
+  "pendingSteps": [
+    {
+      "step": "SPEC 步骤7a 呈报 CHK/DEC 待裁定清单",
+      "status": "completed",
+      "dependsOn": [],
+      "outputs": ["specify/checklist.md 本需求分节 CHK-1~5 / DEC-1~3 已呈报并获裁定"]
+    },
+    {
+      "step": "SPEC 步骤7b 回流裁定结论并删除确认项",
+      "status": "completed",
+      "dependsOn": ["SPEC 步骤7a 呈报 CHK/DEC 待裁定清单"],
+      "outputs": ["spec/design/data-model/ui/integration-test 五份就地回写（F/D/DM/UI/TC-CHA-07/05/05/06/06）", "changes 记录追加", "checklist.md 已删除"]
+    },
+    {
+      "step": "SPEC 步骤7c 二次确认后冻结契约、置 IMPLEMENT",
+      "status": "pending",
+      "dependsOn": ["SPEC 步骤7b 回流裁定结论并删除确认项"],
+      "outputs": ["frozenBatch", "currentStep=IMPLEMENT", "changes.md 设计冻结"]
+    }
+  ],
+  "lastVerify": {
+    "round": 7,
+    "result": "SPEC 7a/7b 已完成：CHK-1/4/5 裁定（信号+锁标、5GHz 全量呈现+选中提示阻断、点选锁定+「添加其它网络」手填）与 DEC-1~3 按推荐已回流五份文档；checklist 已删；待 7c 用户二次确认后冻结契约，currentStep 保持 SPEC",
+    "note": "需求 20261209_wifi-scan-list 第 2 轮回流；worktree /home/leiyf/esp/xiaozhi-esp32-moecat-pairing"
+  },
+  "pendingChangeIds": [
+    "F-CHA-06",
+    "F-CHA-07",
+    "D-CHA-04",
+    "D-CHA-05",
+    "DM-CHA-04",
+    "DM-CHA-05",
+    "UI-CHA-05",
+    "UI-CHA-06",
+    "TC-CHA-05",
+    "TC-CHA-06"
+  ],
+  "openBatch": {
+    "batchId": "20261209_wifi-scan-list-b1",
+    "lifecycle": "frozen",
+    "members": ["F-CHA-06", "F-CHA-07", "D-CHA-04", "D-CHA-05", "DM-CHA-04", "DM-CHA-05", "UI-CHA-05", "UI-CHA-06", "TC-CHA-05", "TC-CHA-06"],
+    "frozenAt": "2026-12-10",
+    "deliveredAt": null
+  },
+  "frozenBatch": null,
+  "codeLocation": {
+    "state": "worktree",
+    "worktreePath": "/home/leiyf/esp/xiaozhi-esp32-moecat-pairing",
+    "branch": "xiaozhi-esp32-moecat-pairing",
+    "mergedAt": null
+  },
+  "changeSeq": 6
+}

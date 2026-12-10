@@ -6,6 +6,7 @@
 
 ## SPEC 增量日志
 
+- `20261209_wifi-scan-list/D-CHA-04`｜状态 `pending-impl-sync`｜batchId `20261209_wifi-scan-list-b1`｜方向：需求→设计（用户截图纠偏：Pair2 手机侧 Wi-Fi 自动扫描列表）｜变更项：新增结论 8（扫描数据源＝手机原生扫描，非设备侧 BluFi；进屏自动扫、点选+手填并存；Web/iOS 降级手填）、结论 9（5GHz 频段过滤取扫描源频段 + 启发式兜底）；技术上下文加「Wi-Fi 扫描库/权限」「Android 原生工程」两行；Project Structure 增 `wifi/` 适配层 + 原生配置落点；复杂度表加第三方扫描库选型行｜原因：用户「自动扫描并列出当前手机所有 wifi…支持选择，同时支持自定义输入」，用户拍板真机 Android + 原生库手机扫描、Web/iOS 降级手填；根因 `api.scanWifi()` 仅测试注入无真实扫描｜契约影响：BluFi 帧/握手/阶段事件/成功判据/会话结构/固件/服务端零改动；仅 mobile 侧新增扫描适配层与依赖｜对端同步：`spec.md`（F-CHA-06 / AC-24~AC-27）、`data-model.md`（DM-CHA-04）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-05）、`integration-test.md`（TC-CHA-05）｜关联 AC-24~AC-27。
 - `20261202_ble-provisioning` [需求→设计]｜状态 `pending-impl-sync`｜batchId `20261202_ble-provisioning-b1`｜方向：新需求｜变更项：技术方案总览 / 技术上下文 / Project Structure / 基线门禁 / 复杂度表｜原因：新建组件首轮设计｜对端同步：`spec.md`（F-CHA 初版）、`xiaozhi-esp32-mobile-ui.md`、`integration-test.md`｜关联 AC-1~AC-16。
 
 ## 1. 技术方案总览与设计思想
@@ -35,6 +36,19 @@ Pair3 不因凭据写入成功就跳成功页；只消费标准 BluFi 上报的 
 - 成功判据来源 = 标准 BluFi 的 Wi-Fi 连接状态上报（`ESP_BLUFI_EVENT_REPORT_WIFI_CONNECT_STATE` 成功态）→ 转译为 `ProvStageEvent.stage='wifiOk'`；凭据写入事件只推进阶段 2。
 - Pair4 固件版本与电量取自服务端既有设备推送或扫描广播可选字段，取不到显示「—」占位、不伪造数值。
 
+### 结论 8（2026-12-09）：SSID 候选来源＝手机原生扫描，非设备侧 BluFi 扫描
+- **数据源**：Pair2 进屏即通过手机原生 Wi-Fi 扫描 API 拉取当前可见网络（真机 Android），经 `pairing/wifi/` 适配层归一为 `WifiScanItem[]` 供 UI 渲染；不再从设备侧 BluFi 列表取候选（既有 `api.scanWifi()` 的测试注入来源退役为仅在无原生能力时的回退保留，不作为生产数据源）。理由：用户要「当前手机所有 wifi」的手机系统式体验；设备侧 BluFi 扫描的是设备周边网络、且当前实现无真实扫描请求。
+- **选型**：第三方库 `react-native-wifi-reborn`（DEC-4，候选对比见 `checklist.md`），Android 需位置/附近设备权限，Web/iOS 无对应能力。理由：维护活跃、RN 跨平台 API 统一、真机 Android 可拿到 SSID + 频段/信号。
+- **降级**：Web / iOS / 权限拒绝 / 扫描失败时，适配层返回空列表 + 显式不可用标识，Pair2 就地呈现提示，「添加其它网络」手填入口与提交链路保持可用（AC-26）。理由：不让扫描失败阻断配网主流程（F-2 只管设备/BLE/Wi-Fi 连接失败，不吞并扫描失败）。
+- **并发/幂等**：进屏触发一次扫描；重复进屏或手动刷新由适配层防重（同一次在途扫描复用 promise）；点选后 SSID 锁定不可直接改，如需更换必须经列表末尾「添加其它网络」入口手填（AC-25 / CHK-5）。理由：点选即锁定避免手填与点选值互相覆盖的歧义，「添加其它网络」是唯一改值通路。
+- **列表呈现口径**：扫描结果全量呈现（含 5GHz 项），每项 SSID + 信号强度（`rssi`→强/弱）+ 加密锁标（`secure`）；按 SSID 去重取最强（CHK-1/CHK-3）。理由：用户要「手机连 Wi-Fi 那效果」的完整列表视觉，5G 项可见但选中后提示不支持（CHK-4）。
+- **零改动面**：BluFi 帧/握手/阶段事件/成功判据、配网会话结构、固件、服务端、DDL/vp-config 全部零改动；仅 SSID 取值来源变化。
+
+### 结论 9（2026-12-10 修订，CHK-4）：5GHz 全量呈现 + 点选提示阻断
+- 扫描结果**不做 5GHz 过滤**，全量进入 UI 列表（含 `band='5g'` 项）；选中 5GHz 项时在 SSID 区提示「不支持 5GHz，仅支持 2.4GHz」并禁用下一步（AC-27）。理由：用户裁定「扫描全量输入，但用户如果选择 5G 的，提示不支持 5G」——保留 5G 项可见可点选，用提示代替隐藏。
+- 无频段信息项与手填 SSID 沿用 AC-18 启发式（含 5G 关键词阻断提交，U-1）；两种拦截（频段字段 / 名称启发式）在提交判据（`valid`）处并存。理由：避免把无频段信息的纯 2.4G 名称误杀。
+- 适配层只负责归一（`band` 字段透传）与去重，不再做频段过滤；UI 层按 `band` 渲染 5G 选中态提示。理由：让「可见但不可提交」的交互由 UI 直控，与用户裁定一致。
+
 ## 2. 技术上下文
 
 | 项 | 取值 |
@@ -43,7 +57,9 @@ Pair3 不因凭据写入成功就跳成功页；只消费标准 BluFi 上报的 
 | 固件复用 | `xiaozhi-esp32-embedded2/components/board_moe/moe_bluetooth.{h,cc}`（Espressif BluFi + NimBLE，广播名 `Xiaozhi-Blufi`）；本期零改动 |
 | 配网协议 | 标准 Espressif BluFi（二进制帧）；ffdhe3072 + SHA-256 + AES-CTR 安全握手（板级已实现） |
 | BLE 库 | `react-native-ble-plx` + JS 侧标准 BluFi 帧/握手实现（DEC-1 定稿） |
-| Web 端 | 不可用提示 + 引导手机端；不实现 Web Bluetooth（DEC-2 定稿） |
+| Wi-Fi 扫描库 | `react-native-wifi-reborn`（DEC-4 候选对比；真机 Android 手机侧扫描；Web/iOS 降级手填） |
+| Android 原生工程 | 当前检出未生成 `android/`；扫描权限声明与依赖链接随实现期生成原生工程落地（U-4 条件项） |
+| Web 端 | BLE 不可用提示 + 引导手机端（DEC-2）；Wi-Fi 扫描能力门关闭、降级手填（AC-26） |
 | 存储 | 无新增表/字段/字典/菜单（见 `data-model.md`）；配网会话仅内存态 |
 | 测试 | Jest（`__tests__/`），单测从 AC 派生、集成点见 `integration-test.md` |
 | 基线 | `mobile/AGENTS.md`：主题令牌零字面量、文案键单源、状态中心单一真源、页面对通信零感知（本需求仅配网通道例外） |
@@ -59,7 +75,10 @@ xiaozhi-esp32-mobile/
 │   │   ├── blufi.ts                       #   标准 BluFi 帧编解码 + 安全握手（DEC-1 定落点）
 │   │   ├── scanner.ts                     #   广播名过滤 + 扫描会话
 │   │   └── session.ts                     #   配网会话生命周期（建立/持有/断开）
-│   ├── api.ts                             #   配网模块对外签名（scan/connect/configure/cancel/status）
+│   ├── api.ts                             #   配网模块对外签名（scan/connect/configure/cancel/status + scanWifi 归一）
+│   ├── wifi/
+│   │   ├── scanner.ts                     #   (新增) 手机侧 Wi-Fi 扫描适配层：三方库调用 + 权限门 + 频段透传 + SSID 去重 + 幂等
+│   │   └── scanner.web.ts                 #   (新增) Web 能力门降级实现（返回空 + unavailable，手填仍可用）
 │   ├── i18n-entries.ts                    #   文案键登记处（pair.*）
 │   ├── Pair1Screen.tsx                    #   UI-C1 搜索设备
 │   ├── Pair2Screen.tsx                    #   UI-C2 连接 Wi-Fi
@@ -67,8 +86,12 @@ xiaozhi-esp32-mobile/
 │   └── Pair4Screen.tsx                    #   UI-C4 配网完成
 ├── src/moecat/nav/registry.ts             # 修改：四屏 component 接线 + owner 改判
 ├── src/moecat/i18n/schema.ts              # 修改：并入 PAIR_TEXT_KEYS
-├── src/moecat/i18n/locales/{zh,en}.ts     # 修改：pair.* 译文
-└── __tests__/it/PairProvisionIT.test.tsx  # 新增：集成测试（IP-1~IP-4）
+├── src/moecat/i18n/locales/{zh,en}.ts     # 修改：pair.* 译文（含新增扫描提示键）
+├── package.json                           # 修改：新增 react-native-wifi-reborn 依赖
+├── android/                               # 生成：原生工程（含 Wi-Fi 扫描权限声明，U-4 条件项）
+└── __tests__/it/
+    ├── PairProvisionIT.test.tsx           # 既有：集成测试（IP-1~IP-4）
+    └── PairWifiScanIT.test.tsx            # (新增) 扫描适配链集成测试（IP-6）
 ```
 
 > 目录结构遵循 `mobile/AGENTS.md` 的 `src/moecat/<域>/` 同构惯例（与 `auth`/`device`/`sleep` 等域一致），不自造新层级。
@@ -85,10 +108,14 @@ xiaozhi-esp32-mobile/
 |---|---|---|
 | 标准 BluFi 帧编解码 | 涉及加密握手，属基础设施 | 复用 Espressif 标准协议，不自研加密；JS 侧按公开协议实现帧编解码（DEC-1 定选型） |
 | BLE 库 | 基础设施 | ≥2 候选对比见 DEC-1，交用户拍板 |
-| Web 端 | 平台能力边界 | DEC-2 定覆盖策略 |
+| Wi-Fi 扫描库 | 基础设施 | 第三方优先（I-8.2），≥2 候选对比见 DEC-4，用户已拍板「原生库手机扫描」；不自研原生模块 |
+| Web/iOS 扫描能力 | 平台能力边界 | DEC-5 定降级策略（手填 + 明确提示），不引入 Web Bluetooth / iOS 受限模拟 |
+| Android 原生工程 | 环境依赖 | 当前未生成，U-4 条件项；实现期生成并配权限，不可达时真机 IT 标 SKIPPED(env) |
 
 ## 变更记录
 
+- `20261209_wifi-scan-list/D-CHA-05`｜状态 `pending-impl-sync`｜batchId `20261209_wifi-scan-list-b1`｜方向：用户裁定回流（CHK-1/4/5）｜变更项：结论 8 降级/幂等/列表口径改写（添加其它网络手填、点选锁定、信号+锁标、SSID 去重）、结论 9 从「5GHz 过滤」改为「全量呈现 + 点选 5G 提示阻断」、目录树 scanner 职责改频段透传+去重｜对端同步：`spec.md`（F-CHA-07 / AC-18/AC-24~AC-27）、`data-model.md`（DM-CHA-05）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-06）、`integration-test.md`（TC-CHA-06）｜关联 AC-18/AC-24~AC-27。
+- `20261209_wifi-scan-list/D-CHA-04`｜状态 `pending-impl-sync`｜batchId `20261209_wifi-scan-list-b1`｜方向：需求→设计｜变更项：新增结论 8（手机原生扫描数据源 / 第三方选型 / 降级 / 幂等 / 零改动面）、结论 9（5GHz 频段过滤 + 启发式兜底），技术上下文、目录树、复杂度表同步｜对端同步：`spec.md`（F-CHA-06 / AC-24~AC-27）、`data-model.md`（DM-CHA-04）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-05）、`integration-test.md`（TC-CHA-05）｜关联 AC-24~AC-27。
 - `20261202_ble-provisioning` 新建本份（方案之纲 5 条结论 + 技术上下文 + Project Structure + 基线门禁 + 复杂度表）。
 - `20261202_ble-provisioning/D-CHA-02`｜状态 `pending-impl-sync`｜batchId `20261202_ble-provisioning-b1`｜方向：用户裁定回流（DEC-1/2/3 + CHK-1/3/4/5）｜变更项：结论 5 改写为定稿（BLE 库选 A、Web 选 A、四屏自绘选 A）、新增结论 6（友好名 vs 广播名映射）、结论 7（成功事件来源 + 占位口径）、技术上下文两行由 NEEDS CLARIFICATION 改定稿值｜原因：用户「记住网络不要了，其它按推荐」｜对端同步：`spec.md`（F-CHA-02）、`data-model.md`（DM-CHA-02）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-02）、`integration-test.md`（TC-CHA-02）｜关联 AC-1/AC-2/AC-5/AC-6/AC-7。
 
