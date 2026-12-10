@@ -5,33 +5,41 @@
     "spec": "specs/specs/moecat-remind/specify/spec.md",
     "frCount": 7,
     "scCount": 3,
-    "loopRound": 7,
+    "loopRound": 8,
     "designReady": true
   },
   "planState": {
-    "summary": "第 7 轮（20261130_remind-voice-loop）：三类到点提示词改角色设定风格（闹钟/番茄钟/自定义提醒）+ 闹钟在线语音叫床设备端真循环（15s 间隔重发、上限 5 分钟、唤醒词/触摸停止）；离线路径与响铃口径不变；仅 embedded2 固件与 IT-9 断言适配"
+    "summary": "第 8 轮（20261210_wheel_gesture）：移动端滚轮时间控件手势归属——滚轮在捕获阶段独占手势（拖动时页面不再随之滚动，AC-48）+ 点按命中项直接选中、点按与拖动分流（AC-49）；契约不变，仅 xiaozhi-esp32-mobile 改动"
   },
   "pendingSteps": [
-    { "step": "③ IMPLEMENT 阶段 B（T1~T5 编码+测试）", "status": "in_progress", "dependsOn": [], "outputs": ["alarm_loop.h", "三应用文案", "alarm_app 循环", "IT-9 断言⑨⑩"] },
-    { "step": "阶段 C 完工检查与交付归档", "status": "pending", "dependsOn": ["阶段 B"], "outputs": ["AC 对账", "证据快照 review/", "合并主干"] }
+    { "step": "③ IMPLEMENT 阶段 B（本轮：滚轮手势独占 + 点按判定 + 单测同步）", "status": "in_progress", "dependsOn": [], "outputs": ["wheel/TimeWheelPicker.tsx", "TimeWheelPicker.test.tsx", "EditorScreen.test.tsx"] },
+    { "step": "③ IMPLEMENT 阶段 B（第 7 轮固件批次续做，其 worktree 已丢失需重建）", "status": "pending", "dependsOn": [], "outputs": ["alarm_loop.h", "IT-9 断言⑨⑩"] },
+    { "step": "阶段 C 完工检查与交付归档（本轮）", "status": "pending", "dependsOn": ["阶段 B"], "outputs": ["AC 对账", "证据快照 review/", "合并主干"] }
   ],
   "lastVerify": {
-    "round": "第 7 轮启动",
-    "result": "SPEC 回流完成（F-CHA-08/D-CHA-07/TC-CHA-06 + 台账）",
-    "note": "用户拍板：循环间隔 15s、上限 5 分钟（≈20 次重发）、唤醒词/触摸停止、离线口径不变、三类提示词一并改角色设定风格"
+    "round": "第 8 轮",
+    "result": "SPEC 回流完成（F-CHA-09 / D-CHA-08 / UI-CHA-04 + 台账）",
+    "note": "用户 2026-12-10 拍板方案 A：滚轮独占手势 + 点击判定收归滚轮自身；第 7 轮（20261130_remind-voice-loop）worktree 与分支已不存在，其改动需另行重建续做"
   },
-  "pendingChangeIds": ["F-CHA-08", "D-CHA-07", "TC-CHA-06"],
+  "pendingChangeIds": [
+    "F-CHA-08",
+    "D-CHA-07",
+    "TC-CHA-06",
+    "F-CHA-09",
+    "D-CHA-08",
+    "UI-CHA-04"
+  ],
   "openBatch": null,
   "frozenBatch": {
-    "batchId": "20261130_remind-voice-loop",
+    "batchId": "20261210_wheel_gesture",
     "lifecycle": "frozen",
-    "members": ["F-CHA-08", "D-CHA-07", "TC-CHA-06"],
-    "frozenAt": "2026-11-30"
+    "members": ["F-CHA-09", "D-CHA-08", "UI-CHA-04"],
+    "frozenAt": "2026-12-10"
   },
   "codeLocation": {
     "state": "worktree",
-    "worktreePath": "/home/leiyf/esp/xiaozhi-esp32-moecat-remind",
-    "branch": "xiaozhi-esp32-moecat-remind",
+    "worktreePath": "/home/leiyf/esp/xiaozhi-esp32/.worktrees/moecat-remind-wheel",
+    "branch": "xiaozhi-esp32-moecat-remind-wheel-gesture",
     "mergedAt": null
   }
 }

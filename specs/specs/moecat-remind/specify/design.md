@@ -123,6 +123,20 @@ xiaozhi-esp32-embedded2/                    # 子工程 ID: xiaozhi-esp32-embedd
 - **单次闹钟（repeat=0）**：首叫成功即记 `fired_once_`（本会话不再排程），循环仅覆盖本次 episode、不跨重启。
 - **验收映射**：IT-9 新增断言⑨（15s 节奏重发 / 5 分钟上限）与⑩（唤醒词 / 触摸停止循环）；单测按 AC-47 带号派生（判停纯函数 + 节奏参数常量）。
 
+### 3.6 移动端滚轮时间控件手势归属机制（AC-48 / AC-49 · 第 8 轮）
+
+> 范围仅 `xiaozhi-esp32-mobile`（`src/moecat/remind/wheel/TimeWheelPicker.tsx` 与 `EditorScreen.tsx`）；服务端与固件零改动。闹钟时刻（F-2）与自定义提醒起止时间（F-4）共用同一组件，故一处修复覆盖两处时间控件。
+
+- **问题根因（实现偏离，非设计取舍）**：原实现只用 `onMoveShouldSetPanResponder` 判手势，而 RN 的响应器协商顺序为「捕获阶段（根→叶）先于冒泡阶段（叶→根）」——祖先 `ScrollView`（`EditorScreen.tsx` 编辑页的 `keyboardShouldPersistTaps="handled"`，其 `onStartShouldSetResponder` 在该配置下返回 true）在手势起始阶段即成为响应者，滚轮列的 `PanResponder` 永远拿不到手势，于是拖动滚轮实际滚动的是页面；反向地，滚轮内的可点击项在起始阶段又会争抢响应者，使点按与拖动互相冲突。
+
+- **手势归属（AC-48）**：滚轮视口在**捕获阶段**即声明接管（`onStartShouldSetPanResponderCapture` 恒真）——手势接触瞬间滚轮成为唯一响应者，祖先滚动容器不再参与该次手势，拖动滚轮时页面内容位移恒为 0；滚轮列的拖动与释放逻辑沿用既有实现（拖动按位移换算偏移、释放时吸附到最近项并回填该列值，列间互不影响）。
+
+- **点按与拖动分流（AC-49）**：滚轮项改为**不参与响应器竞争**的呈现节点（保留 `testID`、选中态、无障碍角色与读屏点选 `onAccessibilityTap`），点击判定收归滚轮自身：每一项在触摸开始时记录自身序号，滚轮释放时按整段手势位移与阈值判定——位移不超过阈值视为点按，直接选中命中项并回填其值、不发生吸附滚动；超过阈值视为拖动，按位移吸附到最近项。一次手势只产生一种结果；点按未命中任何项时保持原值。
+
+- **契约与风险**：时间取值契约不变（`HH:MM` 固定宽、小时 0–23 / 分钟 0–59、列间互不影响、保存校验口径不变），对外请求与响应体零变化；风险点是「点按判定」从控件自身事件改为滚轮内部判定，故单测 seam 由「项的点击回调」改为「模拟手势（触摸开始 → 拖动 → 释放）」，断言口径（回填值、页面不滚动）不变。三端同构：手势归属逻辑写在组件内、不依赖平台 API；Web 端 `react-native-web` 的滚动由浏览器原生处理，若实测仍随页面滚动，按同一机制追加「滚轮交互期间禁用外层滚动」兜底（不改契约）。
+
+- **验收映射**：单测按 AC-48 / AC-49 带号派生（滚轮组件手势模拟：拖动 → 断言页面滚动容器不参与且该列回填新值；点按 → 断言命中项直接被选中）；集成测试不新增集成点（纯组件内行为，无跨单元链路变化），`integration-test.md` 集成点矩阵缺口维持 0。
+
 > 三处子工程 ID（设计份文件前缀 / 本树 / 工程目录）一致。`moecat/index.ts` 不改：按既有先例，屏文件首行 `import './index'` 触发本域幂等装配，避免 `nav/registry ↔ 域桶 ↔ nav` 循环未初始化绑定。
 
 ## 4. 基线符合性门禁
@@ -155,3 +169,4 @@ xiaozhi-esp32-embedded2/                    # 子工程 ID: xiaozhi-esp32-embedd
 - `20261102_moecat-remind` [设计 第 4 轮修订 · 用户拍板扩范围] `D-CHA-04`：`batchId=20261112_moecat_remind_editor_page_01`；方向 用户→设计份；CHK-18~24 全按推荐裁定，固件子工程从「零改动」改为「F-7 设备端闹钟执行」：新增 §3.1 固件设计（四 MCP 工具 user_only 注册 / littlefs 本地副本 + NVS 元数据 / 墙钟校正 + repeat 本地推算 + `RtcDevice` 排程 / `kAlarmRinging` 响铃·触摸关闭·贪睡一次 / 离线响铃 / 服务端 sync 全量下发 + 失败日志带结果字段）；对端 `spec.md` F-7 + AC-35~40、`data-model.md` DM-7、`server-api.md` C-8、`integration-test.md` IP-9/IT-9、`quickstart.md` 施工顺序同步。状态 `pending-impl-sync`。
 - `20261102_moecat-remind` [设计 第 6 轮需求增量 · 用户裁定] `D-CHA-06`：`batchId=20261114_remind-voice_fix`；方向 用户→设计份；DEC-13 播报形态升级回流：离线统一嘀嘀嘀（kToneBeep，含闹钟）、在线触发小智带感情播报（设备端语气模板 + content/label 拼接经既有会话管线上行，成功即以语音为提醒）、番茄钟阶段结束新增在线语音提醒（AC-45 扩展）；新增 §3.4；闹钟到点分发任务化（在线判定移出 esp_timer 回调，沿 ReminderApp 先例）。对端 `spec.md` F-CHA-07 + AC-27/37/42/45、`integration-test.md` TC-CHA-05（第 6 轮变更记录，避让第 4 轮既有 TC-CHA-04）。状态 `done`（2026-11-14 第 6 轮交付）。
 - `20261102_moecat-remind` [设计 第 5 轮范围升级 · 用户裁定] `D-CHA-05`：`batchId=20261113_moecat_remind_b3_device_exec`；方向 用户→设计份；DEC-12a~d 裁定回流：自定义提醒设备端播报＝在线经小智服务/大模型返回提示（既有 TTS 管线）、离线本地铃声+表情+屏显文字（≤10 条，DEC-12b）；番茄钟 `config` 经 MCP 下发、`start`/`stop` 仅由服务端经下发链触发（DEC-12c）；番茄钟独立全屏 app 状态屏显倒计时/阶段/轮次（DEC-12d）；新增 §3.2 自定义提醒设备执行（`self.reminder.*` 四工具 + `/reminder/reminders.json` 副本 + 间隔/时段/重复日本地推算触发）与 §3.3 番茄钟设备执行（`self.pomodoro.*` 三工具 + `/pomodoro/config.json` + 阶段状态机 + `evt:pomodoro` 上行帧）；移动端时间输入回归滚轮数字选择器（DEC-10）；服务端番茄钟下行 + 自定义提醒下行解除静默降级兜底（AC-40 口径收口）。对端 `spec.md` F-CHA-06 + AC-41~AC-46、`data-model.md` DM-CHA-04（DM-7.1/DM-7.2）、`server-api.md` API-CHA-05（C-9/C-10）、`integration-test.md` TC-CHA-03（IP-10/IP-11）。状态 `pending-impl-sync`（2026-11-14 重冻结）。
+- `20261102_moecat-remind` [设计 第 8 轮缺陷修复 · 用户裁定] `D-CHA-08`：`batchId=20261210_wheel_gesture`；方向 用户→设计份；新增 §3.6 移动端滚轮时间控件手势归属机制：①根因（RN 响应器协商「捕获先于冒泡」，祖先 `ScrollView` 在 `keyboardShouldPersistTaps="handled"` 下于起始阶段即抢响应者，滚轮永远拿不到手势）；②滚轮视口在捕获阶段接管手势（AC-48：拖动时页面位移恒为 0）；③滚轮项改为不参与响应器竞争的呈现节点、点按判定收归滚轮自身并按阈值与拖动分流（AC-49）；④契约不变（`HH:MM`、0–23 / 0–59、列间互不影响、请求零变化），单测 seam 由「项点击回调」改为「模拟手势」；⑤三端同构，Web 端如仍随页面滚动则追加「滚轮交互期间禁用外层滚动」兜底。对端需求份 `spec.md` F-CHA-09 + AC-48/AC-49、`xiaozhi-esp32-mobile-ui.md` UI-CHA-04。范围仅 `xiaozhi-esp32-mobile`。状态 `pending-impl-sync`。
