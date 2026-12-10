@@ -19,6 +19,12 @@
   },
   "pendingSteps": [
     {
+      "step": "BLOCKED（交付收口步骤 3 合并）：git merge --no-ff 被主工作区在途未提交改动阻挡——package.json / pnpm-lock.yaml / src/moecat/i18n/locales/zh.ts / en.ts 属另一条在途需求未提交增量，与本需求改动重叠；已按例外处置：代码闭环已完成（分支 6 提交）、worktree 保留未清理、codeLocation 暂不置 merged。所需人工决策：用户先自行提交或暂存（stash）主工作区这 4 个在途文件后，重跑 `cd /home/leiyf/esp/xiaozhi-esp32 && git merge --no-ff xiaozhi-esp32-moecat-pairing`，随后按 C-收口序列继续（worktree remove → loop-state merged → changes.md 已交付 → 清 tasks 分节）。已试修复轮次：1（实测 merge 被拒，未用 --force、未动主工作区改动）",
+      "status": "blocked",
+      "dependsOn": [],
+      "outputs": ["主工作区在途改动收尾后完成合并与归档"]
+    },
+    {
       "step": "SPEC 步骤7a 呈报 CHK/DEC 待裁定清单",
       "status": "completed",
       "dependsOn": [],
