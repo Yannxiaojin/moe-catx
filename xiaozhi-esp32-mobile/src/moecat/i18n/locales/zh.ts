@@ -529,6 +529,10 @@ const zhTexts: Record<MoeCatTextKey, string> = {
   'pair.wifi.band_5g_unsupported': '不支持 5GHz，仅支持 2.4GHz',
   'pair.wifi.signal_strong': '强',
   'pair.wifi.signal_weak': '弱',
+  // 〔20261211_ble-native-link〕真机 BLE 通路新增键
+  'pair.ble.disabled_hint': '蓝牙未开启，请先开启手机蓝牙后重新搜索',
+  'pair.ble.open_setting': '去开启',
+  'pair.wifi.location_off': '没有发现附近的 Wi-Fi：请检查定位服务是否开启（扫描 Wi-Fi 需要定位权限）',
   'pair.connect.title': '正在连接',
   'pair.connect.stage1': '蓝牙已连接',
   'pair.connect.stage2': '发送网络信息',

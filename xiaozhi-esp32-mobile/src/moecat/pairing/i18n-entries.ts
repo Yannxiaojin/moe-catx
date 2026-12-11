@@ -47,6 +47,10 @@ export const PAIR_TEXT_KEYS = [
   'pair.wifi.band_5g_unsupported', // 选中 5GHz 时的不支持提示（CHK-4）
   'pair.wifi.signal_strong', // 列表信号「强」（CHK-1）
   'pair.wifi.signal_weak', // 列表信号「弱」（CHK-1）
+  // 〔20261211_ble-native-link〕真机 BLE 通路新增键（DM-CHA-01）
+  'pair.ble.disabled_hint', // Pair1 蓝牙未开启引导提示（AC-36）
+  'pair.ble.open_setting', // 「去开启」按钮（Linking.openSettings，AC-36）
+  'pair.wifi.location_off', // Pair2 位置服务关闭引导（AC-35/CHK-3）
   // Pair3 连接中
   'pair.connect.title',
   'pair.connect.stage1',
