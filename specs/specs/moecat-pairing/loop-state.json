@@ -16,7 +16,7 @@
       "AC-24 信号强/弱 + 加密锁标；AC-25 点选锁定 + pair.wifi.add_other 手填；AC-27 选 5GHz 提示阻断（不隐藏）",
       "IP-6 / IT-6 PairWifiScanIT（装配链档，桩扫描源）"
     ],
-    "pendingNote": "SPEC 需求份+设计份已落盘；CHK-1~4/DEC-1~4 待人工裁定（步骤7a）"
+    "pendingNote": "SPEC 出口 7b 完成：CHK-1~4/DEC-1~4 全按推荐裁定并回流（checklist 删空移除）；待 7c 二次确认进 IMPLEMENT"
   },
   "pendingSteps": [
     {

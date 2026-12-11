@@ -118,7 +118,7 @@
 
 ## 变更记录
 
-- `20261211_ble-native-link/TC-CHA-01`｜状态 `open`｜batchId `20261211_ble-native-link-b1`｜方向：新需求（B 完整闭环）｜变更项：矩阵新增 IP-7（真机端到端真实链路档，原「本期不做」升级条件触发）与 IP-8（帧编解码/握手向量档）；本期不做表真机握手行转执行；IT-7 手工档 + IT-8 向量档定义｜对端同步：`spec.md`（F-CHA-01 / AC-28~AC-36）、`design.md`（D-CHA-01）｜关联 AC-28~AC-36。
+- `20261211_ble-native-link/TC-CHA-01`｜状态 `pending-impl-sync`｜batchId `20261211_ble-native-link-b1`｜方向：新需求（B 完整闭环）｜变更项：矩阵新增 IP-7（真机端到端真实链路档，原「本期不做」升级条件触发）与 IP-8（帧编解码/握手向量档）；本期不做表真机握手行转执行；IT-7 手工档 + IT-8 向量档定义｜对端同步：`spec.md`（F-CHA-01 / AC-28~AC-36）、`design.md`（D-CHA-01）｜关联 AC-28~AC-36。
 
 - `20261209_wifi-scan-list/TC-CHA-06`｜状态 `pending-impl-sync`｜batchId `20261209_wifi-scan-list-b1`｜方向：用户裁定回流（CHK-1/4/5）｜变更项：IP-6/IT-6 断言①改为 2.4G+5G 混合样本均渲染 + rssi/secure 渲染强/弱与锁标 + 同名去重；断言②改为点选锁定 + 「添加其它网络」手填；断言③手填入口改名；断言④改为点选 5G 项提示并阻断（原「5G 过滤不渲染」作废）｜对端同步：`spec.md`（F-CHA-07）、`design.md`（D-CHA-05）、`data-model.md`（DM-CHA-05）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-06）｜关联 AC-24/AC-25/AC-27。
 - `20261209_wifi-scan-list/TC-CHA-05`｜状态 `pending-impl-sync`｜batchId `20261209_wifi-scan-list-b1`｜方向：需求→测试（AC-24~AC-27 手机侧扫描）｜变更项：新增 IP-6 + IT-6（`PairWifiScanIT`）——进屏自动扫描一次 / 2.4G 过滤与 5G 阻断 / 点选与手填同源提交 / 四类降级提示与手填不阻断；矩阵 5→6 集成点、缺口仍 0；「本期不做」补真机 Android 扫描实跑升级条件｜对端同步：`spec.md`（F-CHA-06 / AC-24~AC-27）、`design.md`（D-CHA-04）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-05）｜关联 AC-24~AC-27。

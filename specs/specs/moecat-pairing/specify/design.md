@@ -150,7 +150,7 @@ xiaozhi-esp32-mobile/
 
 ## 变更记录
 
-- `20261211_ble-native-link/D-CHA-01`｜状态 `open`｜batchId `20261211_ble-native-link-b1`｜方向：新需求（B 完整闭环）｜变更项：新增 §6（固件契约事实核实 / 四层接线 / 权限降级矩阵 / 改动文件清单）；U-1/U-2 收敛关闭（esp_blufi 标准 + ffdhe3072 BigInt 可承载）；CRC8 笔误纠 CRC16-CCITT(init 0x55AA)；CHK-4 推荐修正为 `Linking.openSettings`（零原生）｜对端同步：`spec.md`（F-CHA-01 / F-4 / AC-28~36）、`data-model.md`（DM-CHA-01）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-01）、`integration-test.md`（TC-CHA-01）｜关联 AC-28~AC-36。
+- `20261211_ble-native-link/D-CHA-01`｜状态 `pending-impl-sync`｜batchId `20261211_ble-native-link-b1`｜方向：新需求（B 完整闭环）｜变更项：新增 §6（固件契约事实核实 / 四层接线 / 权限降级矩阵 / 改动文件清单）；U-1/U-2 收敛关闭（esp_blufi 标准 + ffdhe3072 BigInt 可承载）；CRC8 笔误纠 CRC16-CCITT(init 0x55AA)；CHK-4 推荐修正为 `Linking.openSettings`（零原生）｜对端同步：`spec.md`（F-CHA-01 / F-4 / AC-28~36）、`data-model.md`（DM-CHA-01）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-01）、`integration-test.md`（TC-CHA-01）｜关联 AC-28~AC-36。
 - `20261209_wifi-scan-list/D-CHA-05`｜状态 `pending-impl-sync`｜batchId `20261209_wifi-scan-list-b1`｜方向：用户裁定回流（CHK-1/4/5）｜变更项：结论 8 降级/幂等/列表口径改写（添加其它网络手填、点选锁定、信号+锁标、SSID 去重）、结论 9 从「5GHz 过滤」改为「全量呈现 + 点选 5G 提示阻断」、目录树 scanner 职责改频段透传+去重｜对端同步：`spec.md`（F-CHA-07 / AC-18/AC-24~AC-27）、`data-model.md`（DM-CHA-05）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-06）、`integration-test.md`（TC-CHA-06）｜关联 AC-18/AC-24~AC-27。
 - `20261209_wifi-scan-list/D-CHA-04`｜状态 `pending-impl-sync`｜batchId `20261209_wifi-scan-list-b1`｜方向：需求→设计｜变更项：新增结论 8（手机原生扫描数据源 / 第三方选型 / 降级 / 幂等 / 零改动面）、结论 9（5GHz 频段过滤 + 启发式兜底），技术上下文、目录树、复杂度表同步｜对端同步：`spec.md`（F-CHA-06 / AC-24~AC-27）、`data-model.md`（DM-CHA-04）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-05）、`integration-test.md`（TC-CHA-05）｜关联 AC-24~AC-27。
 - `20261202_ble-provisioning` 新建本份（方案之纲 5 条结论 + 技术上下文 + Project Structure + 基线门禁 + 复杂度表）。

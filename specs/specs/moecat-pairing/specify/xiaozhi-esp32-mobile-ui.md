@@ -264,4 +264,4 @@ __tests__/it/PairProvisionIT.test.tsx # (新增) 集成测试
 
 `pair.ble.disabled_hint`（蓝牙未开启提示）、`pair.ble.open_setting`（去开启）、`pair.wifi.location_off`（位置服务引导）——明细见 `data-model.md` DM-CHA-01。
 
-**变更记录（UI-CHA-01）**：`20261211_ble-native-link/UI-CHA-01`｜状态 `open`｜batchId `20261211_ble-native-link-b1`｜方向：新需求｜变更项：新增 §7（Pair1 蓝牙未开引导块 / Pair2 位置服务引导 / 3 文案键）；四屏既有功能卡与布局零改动｜对端同步：`spec.md`（F-CHA-01 / AC-36 / AC-35）、`design.md`（D-CHA-01 §6.3）、`data-model.md`（DM-CHA-01）、`integration-test.md`（TC-CHA-01 / IT-7 断言⑤）｜关联 AC-35/AC-36。
+**变更记录（UI-CHA-01）**：`20261211_ble-native-link/UI-CHA-01`｜状态 `pending-impl-sync`｜batchId `20261211_ble-native-link-b1`｜方向：新需求｜变更项：新增 §7（Pair1 蓝牙未开引导块 / Pair2 位置服务引导 / 3 文案键）；四屏既有功能卡与布局零改动｜对端同步：`spec.md`（F-CHA-01 / AC-36 / AC-35）、`design.md`（D-CHA-01 §6.3）、`data-model.md`（DM-CHA-01）、`integration-test.md`（TC-CHA-01 / IT-7 断言⑤）｜关联 AC-35/AC-36。
