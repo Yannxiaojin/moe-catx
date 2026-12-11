@@ -67,6 +67,10 @@ export const themeValues: MoeCatTokenSchema = {
     submitShadow: 'rgba(170,100,255,0.45)',
     submitIdleBg: 'rgba(60,46,120,0.7)',
     hint: '#FF8A8A',
+    /** 设置面板遮罩（半透明压暗底层） */
+    settingsScrim: 'rgba(10,7,32,0.72)',
+    /** 设置面板前景色（面板底色上的主文字） */
+    settingsSheetFg: '#FFFFFF',
     divider: 'rgba(170,120,255,0.25)',
     otherText: '#A99BD9',
     thirdBg: 'rgba(36,24,84,0.85)',

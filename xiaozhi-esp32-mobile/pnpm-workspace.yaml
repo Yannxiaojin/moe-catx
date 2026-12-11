@@ -1,0 +1,2 @@
+# pnpm workspace 配置：让 hoisted 布局生效，兼容 React Native 原生构建对顶层 node_modules 的依赖
+nodeLinker: hoisted

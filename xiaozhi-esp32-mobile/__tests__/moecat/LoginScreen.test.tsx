@@ -222,7 +222,8 @@ describe('AC-3 验证码倒计时', () => {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 200)); // 合并窗口 + 受理失败应答
     });
-    expect(textOf(root.toJSON()).join()).toContain('登录失败，请稍后重试'); // server 失败文案
+    expect(textOf(root.toJSON()).join()).toContain('服务器内部异常'); // SERVER_ERROR 细分文案
+    expect(textOf(root.toJSON()).join()).toContain('SERVER_ERROR'); // 附错误详情（原始错误码）
     expect(textOf(root.toJSON()).join()).not.toContain('后重发');
   });
 });

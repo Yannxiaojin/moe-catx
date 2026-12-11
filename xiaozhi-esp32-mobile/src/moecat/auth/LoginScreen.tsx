@@ -8,13 +8,28 @@
  * 2026-11-07 用户裁定：发送验证码真调服务端预留接口（成功才起倒计时）。
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  Animated,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { tokens } from '../theme/tokens';
 import { useText } from '../i18n/index';
 import type { MoeCatTextKey } from '../i18n/schema';
 import { sendCode, signIn } from './index';
 import { authErrorTextKey } from './types';
+import type { AuthResult } from './types';
+import { store } from '../store/store';
+import type { ServerConfigState } from '../comm/serverConfig';
+import { parseProxyPort } from '../comm/serverConfig';
 
 const COUNTDOWN_SECONDS = 60;
 
@@ -89,11 +104,23 @@ function ThirdPartyButton({
 
 export function LoginScreen(): React.ReactElement {
   const t = useText();
+  // 服务端地址与代理：初值取 server 分区；Web 端恒 /api 不展示设置入口。
+  const [serverConfig, setServerConfig] = useState<ServerConfigState>(() => {
+    try {
+      return store.read<ServerConfigState>('server');
+    } catch {
+      return { baseUrl: '', proxyHost: '', proxyPort: 0 };
+    }
+  });
+  const showSettingsEntry = Platform.OS !== 'web';
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [countdown, setCountdown] = useState(0);
   const [errorKey, setErrorKey] = useState<MoeCatTextKey | null>(null);
+  /** 错误详情（服务端错误码 / 通道层失败原因原文），与 errorKey 配套展示 */
+  const [errorDetail, setErrorDetail] = useState('');
   const [thirdHint, setThirdHint] = useState(false);
   const [protocolViewer, setProtocolViewer] = useState<ProtocolDoc | null>(null);
   const submittingRef = useRef(false);
@@ -109,7 +136,16 @@ export function LoginScreen(): React.ReactElement {
     [],
   );
 
-  const clearError = (): void => setErrorKey(null);
+  const clearError = (): void => {
+    setErrorKey(null);
+    setErrorDetail('');
+  };
+
+  /** 失败结果 → 错误文案键 + 详情（细分错误原因，不再统一提示） */
+  const showFailure = (result: Extract<AuthResult, { ok: false }>): void => {
+    setErrorKey(authErrorTextKey(result.reason));
+    setErrorDetail(result.detail ?? '');
+  };
 
   const onSendCode = (): void => {
     if (countdown > 0 || sendingRef.current) return; // 倒计时内/请求中重复点：不重置不重发（AC-3）
@@ -117,7 +153,7 @@ export function LoginScreen(): React.ReactElement {
     sendCode(phone) // 服务端预留接口（2026-11-07 用户裁定：真调后端）
       .then((result) => {
         if (!result.ok) {
-          setErrorKey(authErrorTextKey(result.reason));
+          showFailure(result);
           return;
         }
         setCountdown(COUNTDOWN_SECONDS); // 受理成功才启动倒计时
@@ -154,7 +190,7 @@ export function LoginScreen(): React.ReactElement {
     signIn({ phone, code, agreed })
       .then((result) => {
         if (!result.ok) {
-          setErrorKey(authErrorTextKey(result.reason));
+          showFailure(result);
           if (result.reason === 'agreed') {
             runShake(); // 命中 agreed 未勾选：额外抖动勾选框（纠偏②）
           }
@@ -172,7 +208,7 @@ export function LoginScreen(): React.ReactElement {
   const ready = isPhoneReady(phone) && /^\d{6}$/.test(code) && agreed;
 
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       {/* 背景：顶部中心径向渐变（原型 radial-gradient(90% 40% at 50% 0%)，viewBox 390×844 slice 铺满） */}
       <Svg style={styles.fill} pointerEvents="none" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice">
         <Defs>
@@ -191,13 +227,20 @@ export function LoginScreen(): React.ReactElement {
         <Rect x={0} y={0} width={390} height={844} fill="url(#loginBgGrad)" />
       </Svg>
 
-      <View style={styles.topBlock}>
-        <LoginLogo />
-        <Text style={styles.title}>{t('auth.title')}</Text>
-        <Text style={styles.subtitle}>{t('auth.subtitle')}</Text>
-      </View>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.topBlock}>
+          <LoginLogo />
+          <Text style={styles.title}>{t('auth.title')}</Text>
+          <Text style={styles.subtitle}>{t('auth.subtitle')}</Text>
+        </View>
 
-      <View style={styles.formBlock}>
+        <View style={styles.formBlock}>
         <View style={styles.fieldGroup}>
           <Text style={styles.fieldLabel}>{t('auth.field.phone')}</Text>
           <View style={styles.fieldBox}>
@@ -298,6 +341,8 @@ export function LoginScreen(): React.ReactElement {
           </Pressable>
         </View>
         <Text style={styles.hint}>{errorKey ? t(errorKey) : ''}</Text>
+        {/* 错误详情：服务端错误码 / 通道层失败原因原文（细分错误原因的可查证据） */}
+        <Text style={styles.errorDetail}>{errorDetail}</Text>
       </View>
 
       <View style={styles.bottomBlock}>
@@ -305,6 +350,16 @@ export function LoginScreen(): React.ReactElement {
           <View style={styles.dividerLine} />
           <Text style={styles.otherText}>{t('auth.other')}</Text>
           <View style={styles.dividerLine} />
+          {/* 设置入口：与其它登录方式同排（服务器地址与代理配置在此设置） */}
+          {showSettingsEntry ? (
+            <Pressable
+              style={styles.settingsEntry}
+              onPress={() => setSettingsOpen(true)}
+              accessibilityLabel={t('auth.settings.entry')}
+            >
+              <Text style={styles.settingsEntryText}>{t('auth.settings.entry')}</Text>
+            </Pressable>
+          ) : null}
         </View>
         <View style={styles.thirdRow}>
           <ThirdPartyButton label={t('auth.thirdparty.wechat')} icon={<WechatIcon />} onTap={() => setThirdHint(true)} />
@@ -318,6 +373,93 @@ export function LoginScreen(): React.ReactElement {
         </View>
         <Text style={styles.thirdHint}>{thirdHint ? t('auth.thirdparty.unavailable') : ''}</Text>
       </View>
+      </ScrollView>
+
+      {/* 设置面板（服务器地址 + 网络代理）——与「其它登录方式」同排的设置入口打开 */}
+      <Modal
+        visible={settingsOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setSettingsOpen(false)}
+      >
+        <View style={styles.settingsBackdrop}>
+          <Pressable style={styles.settingsBackdropTap} onPress={() => setSettingsOpen(false)} />
+          <View style={styles.settingsSheet}>
+            <View style={styles.settingsHeader}>
+              <Text style={styles.settingsTitle}>{t('auth.settings.title')}</Text>
+              <Pressable
+                style={styles.settingsClose}
+                onPress={() => setSettingsOpen(false)}
+                accessibilityLabel={t('auth.settings.close')}
+              >
+                <Text style={styles.settingsCloseText}>{'✕'}</Text>
+              </Pressable>
+            </View>
+            <ScrollView style={styles.settingsBody} keyboardShouldPersistTaps="handled">
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>{t('auth.field.server')}</Text>
+                <View style={styles.fieldBox}>
+                  <TextInput
+                    style={[styles.input, styles.inputServer]}
+                    placeholder={t('auth.server.placeholder')}
+                    placeholderTextColor={login.inputPlaceholder}
+                    keyboardType="url"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    value={serverConfig.baseUrl}
+                    onChangeText={(v) => setServerConfig((prev) => ({ ...prev, baseUrl: v }))}
+                  />
+                </View>
+                <Text style={styles.serverHint}>{t('auth.server.hint')}</Text>
+              </View>
+
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>{t('auth.field.proxy')}</Text>
+                <View style={styles.fieldBox}>
+                  <TextInput
+                    style={[styles.input, styles.inputServer]}
+                    placeholder={t('auth.proxy.host.placeholder')}
+                    placeholderTextColor={login.inputPlaceholder}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    value={serverConfig.proxyHost}
+                    onChangeText={(v) => setServerConfig((prev) => ({ ...prev, proxyHost: v }))}
+                  />
+                  <View style={styles.dialDivider} />
+                  <TextInput
+                    style={[styles.input, styles.inputServer, styles.proxyPortInput]}
+                    placeholder={t('auth.proxy.port.placeholder')}
+                    placeholderTextColor={login.inputPlaceholder}
+                    keyboardType="number-pad"
+                    maxLength={5}
+                    value={serverConfig.proxyPort > 0 ? String(serverConfig.proxyPort) : ''}
+                    onChangeText={(v) =>
+                      setServerConfig((prev) => ({ ...prev, proxyPort: parseProxyPort(v) }))
+                    }
+                  />
+                </View>
+                <Text style={styles.serverHint}>{t('auth.proxy.hint')}</Text>
+              </View>
+
+              <Pressable
+                style={styles.settingsSave}
+                onPress={() => {
+                  // 写 server 分区 → 写穿持久化 + 覆盖口更新 + 通道重装 + 代理下发原生
+                  store.write('server', {
+                    baseUrl: serverConfig.baseUrl,
+                    proxyHost: serverConfig.proxyHost,
+                    proxyPort: serverConfig.proxyPort,
+                  });
+                  setSettingsOpen(false);
+                }}
+                accessibilityLabel={t('auth.settings.save')}
+              >
+                <Text style={styles.settingsSaveText}>{t('auth.settings.save')}</Text>
+              </Pressable>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
 
       {/* 协议正文查看器（2026-11-06 纠偏①：协议名可点击；登录屏在导航容器外，就近 Modal 承载；
           正文占位待 moecat-protocol 法务文本内置后替换） */}
@@ -345,7 +487,7 @@ export function LoginScreen(): React.ReactElement {
           </ScrollView>
         </View>
       </Modal>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -353,7 +495,10 @@ export function LoginScreen(): React.ReactElement {
 const isPhoneReady = (phone: string): boolean => /^1\d{10}$/.test(phone.replace(/[\s-]/g, ''));
 
 const styles = StyleSheet.create({
-  container: { flex: 1, paddingHorizontal: 24, paddingTop: 96, paddingBottom: 44 },
+  container: { flex: 1 },
+  // 表单滚动容器：键盘弹起时可滚动到焦点输入框；contentContainer flexGrow 保持原先底部推靠布局
+  scroll: { flex: 1 },
+  scrollContent: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 96, paddingBottom: 44 },
   // 绝对定位铺满（显式对象，配 pointerEvents=none：SVG 不参与布局与命中）
   fill: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   // 顶部：Logo + 标题 + 副标题（gap 12，居中）
@@ -395,6 +540,43 @@ const styles = StyleSheet.create({
   dialCode: { fontFamily: tokens.fontDisplay, fontSize: 15, fontWeight: '600', color: tokens.login.dialCode },
   dialDivider: { width: 1, height: 18, backgroundColor: tokens.login.dialDivider },
   input: { flex: 1, fontSize: 16, color: tokens.login.title, paddingVertical: 0 },
+  inputServer: { fontSize: 14 },
+  serverHint: { fontSize: 11, lineHeight: 15, color: tokens.login.inputPlaceholder, paddingLeft: 4 },
+  errorDetail: {
+    fontSize: 11,
+    lineHeight: 15,
+    color: tokens.login.inputPlaceholder,
+    paddingLeft: 4,
+    marginTop: 2,
+  },
+  settingsEntry: { paddingHorizontal: 8, paddingVertical: 2 },
+  settingsEntryText: { fontSize: 12, color: tokens.login.inputPlaceholder },
+  settingsBackdrop: { flex: 1, backgroundColor: tokens.login.settingsScrim, justifyContent: 'flex-end' },
+  settingsBackdropTap: { flex: 1 },
+  settingsSheet: {
+    backgroundColor: tokens.login.bgInner,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    paddingBottom: 32,
+    maxHeight: '80%',
+  },
+  settingsHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  settingsTitle: { fontSize: 17, color: tokens.login.settingsSheetFg },
+  settingsClose: { paddingHorizontal: 6, paddingVertical: 2 },
+  settingsCloseText: { fontSize: 15, color: tokens.login.inputPlaceholder },
+  settingsBody: { marginTop: 16 },
+  proxyPortInput: { maxWidth: 80, textAlign: 'right' },
+  settingsSave: {
+    marginTop: 28,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: tokens.login.submitGradient[1],
+  },
+  settingsSaveText: { fontSize: 15, color: tokens.login.settingsSheetFg },
   inputPhone: { letterSpacing: 1 },
   inputCode: { letterSpacing: 2 },
   // 发送按钮双态（原型 38 高 / 19 圆角 / 13px 600）

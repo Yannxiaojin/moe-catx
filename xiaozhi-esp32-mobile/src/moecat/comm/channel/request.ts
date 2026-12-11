@@ -9,6 +9,18 @@ import { getAuthToken } from '../authToken';
 
 const DEFAULT_TIMEOUT_MS = 5000;
 
+/** 失败码（通道层细分，供上层分类提示；AC-41 统一响应体的 code 字段取值） */
+export const FAIL_CODE = {
+  /** 请求超时（超出 timeoutMs） */
+  TIMEOUT: 'TIMEOUT',
+  /** 网络不可达：地址错误 / 无线网断开 / 明文被系统拦截 / 代理不可用 */
+  NETWORK_ERROR: 'NETWORK_ERROR',
+  /** 响应体不是 JSON 或不是统一响应体结构 */
+  INVALID_RESPONSE: 'INVALID_RESPONSE',
+  /** 服务端返回的业务失败 */
+  SERVER_ERROR: 'SERVER_ERROR',
+} as const;
+
 function buildUrl(baseUrl: string, spec: HttpSpec): string {
   const base = baseUrl.replace(/\/+$/, '');
   const path = spec.path.startsWith('/') ? spec.path : `/${spec.path}`;
@@ -74,14 +86,28 @@ export function createRequestChannel(options: ChannelOptions): RequestChannel {
         try {
           parsed = await response.json();
         } catch {
-          // 非 JSON 响应体 → 失败态（解析失败归一，AC-41）
-          return { ok: false, code: 'SERVER_ERROR', message: `响应体解析失败（HTTP ${response.status}）` };
+          // 非 JSON 响应体 → 失败态（解析失败归一，AC-41）：多为地址填错或服务端非本应用
+          return {
+            ok: false,
+            code: FAIL_CODE.INVALID_RESPONSE,
+            message: `响应体解析失败（HTTP ${response.status}），请确认服务器地址是否正确`,
+          };
         }
         return normalizeResponse(parsed);
       } catch (error) {
-        // 超时 / 网络失败 → 失败态响应体，不重试（§3.2 / §4.2）
-        const message = error instanceof Error && error.name === 'AbortError' ? `请求超时（${timeoutMs}ms）` : '网络请求失败';
-        return { ok: false, code: 'SERVER_ERROR', message };
+        // 失败细分：超时 / 网络不可达（地址不可达、明文被系统拦截、代理不可用均落此类）
+        if (error instanceof Error && error.name === 'AbortError') {
+          return {
+            ok: false,
+            code: FAIL_CODE.TIMEOUT,
+            message: `请求超时（${timeoutMs}ms），服务器 ${baseUrl} 未在规定时间内响应`,
+          };
+        }
+        return {
+          ok: false,
+          code: FAIL_CODE.NETWORK_ERROR,
+          message: `无法连接服务器 ${baseUrl}，请检查地址与网络`,
+        };
       } finally {
         clearTimeout(timer);
       }

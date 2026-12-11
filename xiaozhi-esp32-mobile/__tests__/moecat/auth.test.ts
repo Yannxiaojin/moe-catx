@@ -79,7 +79,8 @@ describe('AC-4/AC-5 服务端鉴权', () => {
     registerSimResponder(() => ({ ok: false, code: 'UNAUTHORIZED', message: '登录失败' }));
     const before = JSON.stringify(store.read('session'));
     const result = await signIn({ phone: '13800138000', code: '123456', agreed: true });
-    expect(result).toEqual({ ok: false, reason: 'server' });
+    // 细分原因：UNAUTHORIZED → unauthorized（不是笼统的 server），并附原始错误码详情
+    expect(result).toEqual({ ok: false, reason: 'unauthorized', detail: 'UNAUTHORIZED：登录失败' });
     expect(JSON.stringify(store.read('session'))).toBe(before); // 不写任何会话字段
     expect(store.read<any>('session').token).toBeNull();
   });
@@ -88,7 +89,8 @@ describe('AC-4/AC-5 服务端鉴权', () => {
     registerSimResponder(() => ({ ok: true, data: { registered: true } }));
     const before = JSON.stringify(store.read('session'));
     const result = await signIn({ phone: '13800138000', code: '123456', agreed: true });
-    expect(result).toEqual({ ok: false, reason: 'server' });
+    // 细分原因：成功响应但未签发 token → invalid_token（与服务端失败区分）
+    expect(result).toEqual({ ok: false, reason: 'invalid_token', detail: '服务端未返回 token' });
     expect(JSON.stringify(store.read('session'))).toBe(before);
   });
 

@@ -11,6 +11,7 @@ import { registerLaunchGuard } from '../launch/guards';
 import { comm } from '../comm/comm';
 import { useStore } from '../store/MoeCatStoreProvider';
 import type { MoeCatSession, AuthResult } from './types';
+import { authReasonFromCode } from './types';
 import { LoginScreen } from './LoginScreen';
 
 /** 会话分区初始值（形状 = moecat-app data-model §9.1） */
@@ -72,11 +73,17 @@ export async function sendCode(phone: string): Promise<AuthResult> {
       body: { phone: normalized },
     });
     if (!res.ok) {
-      return { ok: false, reason: 'server' };
+      // 服务端/通道失败码 → 细分原因 + 透出原始详情（错误码与描述均展示，便于定位）
+      return {
+        ok: false,
+        reason: authReasonFromCode(res.code, res.message),
+        detail: [res.code, res.message].filter(Boolean).join('：'),
+      };
     }
     return { ok: true };
-  } catch {
-    return { ok: false, reason: 'network' };
+  } catch (error) {
+    // 统一请求封装理论上永不 reject；兜底归为网络不可达
+    return { ok: false, reason: 'unreachable', detail: error instanceof Error ? error.message : undefined };
   }
 }
 
@@ -102,7 +109,12 @@ export async function signIn(input: { phone: string; code: string; agreed: boole
     const token = res.data?.token;
     if (!res.ok || typeof token !== 'string' || token.length === 0) {
       // 凭证非法 / 账号禁用 / 服务端异常 / 超时网络（失败态响应体）→ 不写会话、就地提示（AC-4）
-      return { ok: false, reason: 'server' };
+      // 细分：服务端业务失败按 code 归类；成功响应但未签发 token 归 invalid_token。
+      return {
+        ok: false,
+        reason: res.ok ? 'invalid_token' : authReasonFromCode(res.code, res.message),
+        detail: res.ok ? '服务端未返回 token' : [res.code, res.message].filter(Boolean).join('：'),
+      };
     }
     // 写会话恰好一次（唯一写入口；页面/守卫/第三方入口只读——AC-6/INV-1）
     store.write('session', {
@@ -113,9 +125,9 @@ export async function signIn(input: { phone: string; code: string; agreed: boole
       registered: res.data?.registered === true,
     });
     return { ok: true };
-  } catch {
+  } catch (error) {
     // 防御分支：统一请求封装永不 reject（失败以失败态响应体表达）——此处兜底归网络类
-    return { ok: false, reason: 'network' };
+    return { ok: false, reason: 'unreachable', detail: error instanceof Error ? error.message : undefined };
   }
 }
 

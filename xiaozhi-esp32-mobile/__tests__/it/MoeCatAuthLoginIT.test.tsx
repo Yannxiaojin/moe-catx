@@ -107,7 +107,8 @@ describe('AUTH-1 MoeCatAuthLoginIT', () => {
     const root = await mountApp();
     const sessionBefore = JSON.stringify(store.read('session'));
     await loginViaUi(root, '13800138000', '123456');
-    expect(hostTexts(root).join()).toContain('登录失败，请稍后重试'); // 就地提示
+    expect(hostTexts(root).join()).toContain('验证码不正确或账号不存在'); // 就地提示（UNAUTHORIZED 细分）
+    expect(hostTexts(root).join()).toContain('UNAUTHORIZED'); // 附原始错误码，便于定位
     expect(JSON.stringify(store.read('session'))).toBe(sessionBefore); // 不写 token
   });
 

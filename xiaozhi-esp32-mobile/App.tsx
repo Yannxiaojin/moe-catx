@@ -9,21 +9,84 @@
  *   Provider 挂载保留该通道不覆盖。
  * - 状态栏前景浅色，背景取自主题唯一取值表（AC-11；不写色值字面量——经 tokens.bg 键）。
  */
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { MoeCatApp, themeValues, createChannel, installChannel, store } from './src/moecat/index';
+import { MoeCatApp, themeValues, createChannel, installChannel, store, registerSlice } from './src/moecat/index';
 import type { ChannelOptions } from './src/moecat/comm/types';
-import { getServerBaseUrl } from './src/moecat/comm/serverConfig';
+import {
+  applyServerBaseUrl,
+  getInitialServerUrl,
+  getServerBaseUrl,
+  PROXY_STORAGE_KEY,
+  SERVER_URL_STORAGE_KEY,
+} from './src/moecat/comm/serverConfig';
+import type { ServerConfigState } from './src/moecat/comm/serverConfig';
+import { applyProxy } from './src/moecat/comm/proxy';
 import { getAuthToken } from './src/moecat/comm/authToken';
 import { assembleSessionPersistence } from './src/moecat/auth/index';
 import { assembleTimezonePersistence } from './src/moecat/me/timezone';
 // 装配登记：moecat-auth 在模块装配期注册 session 分区与登录守卫（20261103_moecat-auth）
 import './src/moecat/auth';
 
+// 服务端地址与代理配置分区（设置面板写入 → 写穿 AsyncStorage → 订阅重装通道 / 应用代理）。
+try {
+  registerSlice<ServerConfigState>({
+    id: 'server',
+    initial: { baseUrl: getInitialServerUrl(), proxyHost: '', proxyPort: 0 },
+    owner: 'runtime-server-config',
+  });
+} catch {
+  // 已注册——容忍（热重载/测试先行）
+}
+
+/**
+ * 服务端配置持久化装配：写穿 + 水合（原生端；Web 端不改覆盖口）。
+ * 代理配置同步到原生（动态 ProxySelector，改动即时生效）。
+ */
+function assembleServerPersistence(): void {
+  let first = true;
+  store.subscribe('server', () => {
+    const { baseUrl, proxyHost, proxyPort } = store.read<ServerConfigState>('server');
+    applyServerBaseUrl(baseUrl);
+    // 代理变更即时下发原生（原生用动态 ProxySelector，无需重启 App 即生效）
+    void applyProxy(proxyHost, proxyPort > 0 ? proxyPort : null);
+    if (first) {
+      first = false;
+      return;
+    }
+    void AsyncStorage.setItem(SERVER_URL_STORAGE_KEY, baseUrl);
+    void AsyncStorage.setItem(PROXY_STORAGE_KEY, JSON.stringify({ host: proxyHost, port: proxyPort }));
+  });
+  void (async () => {
+    try {
+      const raw = await AsyncStorage.getItem(SERVER_URL_STORAGE_KEY);
+      if (raw && raw.length > 0) {
+        store.write('server', { baseUrl: raw });
+      }
+    } catch {
+      // 存档损坏/不可用 → 保持缺省地址
+    }
+    try {
+      const rawProxy = await AsyncStorage.getItem(PROXY_STORAGE_KEY);
+      if (rawProxy && rawProxy.length > 0) {
+        const parsed = JSON.parse(rawProxy) as { host?: unknown; port?: unknown };
+        const host = typeof parsed.host === 'string' ? parsed.host : '';
+        const port = typeof parsed.port === 'number' ? parsed.port : 0;
+        store.write('server', { proxyHost: host, proxyPort: port });
+      }
+    } catch {
+      // 代理存档损坏 → 保持不使用代理
+    }
+  })();
+}
+
 // 会话本地持久化装配（2026-11-07 用户裁定：token 落本地、重启恢复登录态）——写穿 + 水合。
 assembleSessionPersistence();
 // 时区设置本地持久化装配（20261114_device-timezone：timezone 分区 persist 'async' 适配器）。
 assembleTimezonePersistence();
+// 服务端地址持久化装配（登录页输入框可改真机后端地址）。
+assembleServerPersistence();
 
 /**
  * 由 HTTP 基址推导 app WS 地址（server-api.md §3 的 /xiaozhi/app/ws）。
@@ -71,6 +134,18 @@ store.subscribe('session', () => {
     return;
   }
   installedAuthToken = token;
+  installNetChannel();
+});
+
+// 服务端地址变化后重装通道：createRequestChannel 装配期闭包捕获 baseUrl，
+// 且下行 WS 地址也由基址推导——地址变更必须重建通道才生效。
+let installedBaseUrl = getServerBaseUrl();
+store.subscribe('server', () => {
+  const { baseUrl } = store.read<ServerConfigState>('server');
+  if (baseUrl === installedBaseUrl) {
+    return;
+  }
+  installedBaseUrl = baseUrl;
   installNetChannel();
 });
 
