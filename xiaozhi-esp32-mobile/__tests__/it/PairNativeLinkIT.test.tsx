@@ -56,8 +56,9 @@ const V1_CRC_INPUT_HEX = '000101'; // CRC 覆盖 SEQ+LEN+DATA
 const V1_CRC_OUT = 0x1073;
 
 // 向量②：固件→手机分片样本（TYPE=0x3D=DATA|WIFI_REP<<2，FC=0x16=E2P|CHECK|FRAG）
-const V2_FRAME_A_HEX = '3d160005060001020384e1'; // 片 1：data = total_len(2B LE)+载荷前 3B
-const V2_FRAME_B_HEX = '3d1601030c2c2d5b1c';     // 片 2：载荷后 3B
+// 每片 data[0..1] 均带 remain_len（2B LE，固件 blufi_prf.c 发送路径逐片附头口径）
+const V2_FRAME_A_HEX = '3d160005060001020384e1'; // 片 1：remain=6 + 载荷前 3B
+const V2_FRAME_B_HEX = '3d16010503000c2c2da6d8'; // 片 2：remain=3 + 载荷后 3B
 const V2_PAYLOAD_HEX = '0102030c2c2d';           // 重组还原目标（6B）
 
 // 向量③：DH（私钥 a/b 固定；peerPub=B=g^b mod P；share = B^a mod P，384B 大端）

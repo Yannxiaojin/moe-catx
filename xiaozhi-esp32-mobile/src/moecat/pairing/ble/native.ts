@@ -9,7 +9,7 @@
  * - 测试钩子（__xxxForTest）仅测试装配注入，生产路径不调用；非 Mock 替身，本层逻辑真实执行。
  */
 import {PermissionsAndroid, Platform} from 'react-native';
-import type {BleManager as BleManagerType, Characteristic, Device, State} from 'react-native-ble-plx';
+import type {BleManager as BleManagerType, Characteristic, Device} from 'react-native-ble-plx';
 
 /** esp_blufi 标准 GATT 契约（D-CHA-01 §6.1） */
 export const BLUFI_SERVICE_UUID = '0000ffa0-0000-1000-8000-00805f9b34fb';
@@ -101,8 +101,9 @@ export async function probeAdapter(): Promise<boolean> {
   const mgr = getManager();
   if (!mgr) return false;
   try {
-    const state: State = await mgr.state();
-    return state.state === 'poweredOn';
+    // State 枚举值形如 'PoweredOn'（ble-plx）；小写归一兼容测试注入形态
+    const state = String(await mgr.state()).toLowerCase();
+    return state === 'poweredon';
   } catch {
     return false;
   }
@@ -173,7 +174,7 @@ export async function connectGatt(deviceId: string): Promise<void> {
     if (!hasBlufi) throw new Error('blufi service not found');
     connectedDeviceId = deviceId;
     // 设备侧断开监听（AC-31 断开归因；重复注册防抖由 Set 保证）
-    mgr.onDeviceDisconnected(() => {
+    mgr.onDeviceDisconnected(deviceId, () => {
       if (connectedDeviceId === deviceId) {
         connectedDeviceId = null;
         for (const fn of disconnectListeners) fn();
@@ -191,7 +192,7 @@ export async function disconnectGatt(): Promise<void> {
   connectedDeviceId = null;
   if (!mgr || !id) return;
   try {
-    const device = await mgr.connectedDevices(BLUFI_SERVICE_UUID);
+    const device = await mgr.connectedDevices([BLUFI_SERVICE_UUID]);
     const target = device.find((d) => d.id === id);
     if (target) await target.cancelConnection();
   } catch {
