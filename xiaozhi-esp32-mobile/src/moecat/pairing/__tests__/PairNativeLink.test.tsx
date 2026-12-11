@@ -45,6 +45,12 @@ jest.mock('react-native/Libraries/PermissionsAndroid/PermissionsAndroid', () => 
       mockPermissionCalls.push(perm);
       return Promise.resolve(mockPermissionsGranted ? 'granted' : 'denied');
     },
+    requestMultiple: (perms: string[]) => {
+      perms.forEach((p) => mockPermissionCalls.push(p));
+      const result: Record<string, string> = {};
+      perms.forEach((p) => (result[p] = mockPermissionsGranted ? 'granted' : 'denied'));
+      return Promise.resolve(result);
+    },
     check: () => Promise.resolve(mockPermissionsGranted),
     RESULTS: {GRANTED: 'granted', DENIED: 'denied'},
     PERMISSIONS: {
