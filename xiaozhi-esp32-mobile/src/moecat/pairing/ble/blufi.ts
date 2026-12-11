@@ -343,14 +343,13 @@ export class BluFiFrameAssembler {
     const seq = bytes[2];
     const len = bytes[3];
     if (4 + len > bytes.length) throw new Error('BluFiFrameAssembler: LEN 与实际长度不符（长度溢出）');
-    // seq 严格递增校验（固件 recv/send seq 口径）
+    // seq 严格递增校验（固件 recv/send seq 口径：匹配即推进、失败帧丢弃不回退）
     if (seq !== this.expectedSeq) {
       this.fragBuf = null;
-      this.expectedSeq = 0;
       throw new Error(`BluFiFrameAssembler: seq 不连续（期望 ${this.expectedSeq} 实际 ${seq}）`);
     }
     this.expectedSeq = (seq + 1) & 0xff;
-    // CRC 校验（FC.CHECK：覆盖 SEQ+LEN+DATA，2B LE；DATA 为明文态）
+    // CRC 校验（FC.CHECK：覆盖 SEQ+LEN+DATA，2B LE；DATA 为明文态；失败帧丢弃、seq 占位不回退）
     let data = bytes.slice(4, 4 + len);
     if (fc & BLUFI_FC_CHECK) {
       if (bytes.length < 4 + len + 2) throw new Error('BluFiFrameAssembler: CRC 字段缺失');
@@ -362,7 +361,6 @@ export class BluFiFrameAssembler {
       const actual = bytes[4 + len] | (bytes[4 + len + 1] << 8);
       if (expect !== actual) {
         this.fragBuf = null;
-        this.expectedSeq = 0;
         throw new Error('BluFiFrameAssembler: CRC 校验失败');
       }
     }

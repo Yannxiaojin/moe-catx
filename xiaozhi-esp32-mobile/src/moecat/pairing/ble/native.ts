@@ -8,7 +8,7 @@
  * - Web 恒 unavailable、不触发任何原生调用（AC-28）；iOS 同构分支返回 unavailable（U-3 本期不验收）。
  * - 测试钩子（__xxxForTest）仅测试装配注入，生产路径不调用；非 Mock 替身，本层逻辑真实执行。
  */
-import {PermissionsAndroid, Platform} from 'react-native';
+import {PermissionsAndroid, Linking, Platform} from 'react-native';
 import type {BleManager as BleManagerType, Characteristic, Device} from 'react-native-ble-plx';
 
 /** esp_blufi 标准 GATT 契约（D-CHA-01 §6.1） */
@@ -58,18 +58,43 @@ export function isBleModuleAvailable(): boolean {
   return platformOs() === 'android';
 }
 
+/**
+ * 权限驱动接口（测试注入；生产不设置、走真实 PermissionsAndroid）。
+ * perms 为本次分支应请求的权限串列表（AC-29 断言 API 分支用）。
+ */
+export interface PermissionDriver {
+  probe(perms: string[]): Promise<NativePermission>;
+  request(perms: string[]): Promise<NativePermission>;
+}
+
+let testPermissionDriver: PermissionDriver | null = null;
+
+/** 测试装配：注入权限驱动（记录请求串 + 固定结论） */
+export function __setPermissionDriverForTest(driver: PermissionDriver | null): void {
+  testPermissionDriver = driver;
+}
+
+/** 按 API 版本分支应请求/探测的权限串（CHK-1：12+ 为 SCAN/CONNECT，<31 为 FINE_LOCATION） */
+export function permissionStringsForPlatform(): string[] {
+  const P = PermissionsAndroid.PERMISSIONS as unknown as Record<string, string>;
+  if (platformVersion() >= 31) return [P.BLUETOOTH_SCAN, P.BLUETOOTH_CONNECT];
+  return [P.ACCESS_FINE_LOCATION];
+}
+
 /** 权限探测（不弹窗）：仅读既有授予态（AC-28 能力门三与之一） */
 export async function probePermission(): Promise<NativePermission> {
   if (!isBleModuleAvailable()) return 'denied';
+  const perms = permissionStringsForPlatform();
+  if (testPermissionDriver) return testPermissionDriver.probe(perms);
   try {
-    if (platformVersion() >= 31) {
+    if (perms.length === 2) {
       const [scanOk, connOk] = await Promise.all([
-        PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN),
-        PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT),
+        PermissionsAndroid.check(perms[0]),
+        PermissionsAndroid.check(perms[1]),
       ]);
       return scanOk && connOk ? 'granted' : 'denied';
     }
-    const locOk = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION);
+    const locOk = await PermissionsAndroid.check(perms[0]);
     return locOk ? 'granted' : 'denied';
   } catch {
     return 'denied';
@@ -79,21 +104,36 @@ export async function probePermission(): Promise<NativePermission> {
 /** 权限请求（可重复发起，AC-29 不永久静默）：按 API 版本分支请求（CHK-1） */
 export async function requestPermission(): Promise<NativePermission> {
   if (!isBleModuleAvailable()) return 'denied';
+  const perms = permissionStringsForPlatform();
+  if (testPermissionDriver) return testPermissionDriver.request(perms);
   try {
-    if (platformVersion() >= 31) {
-      const granted = await PermissionsAndroid.requestMultiple([
-        PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN,
-        PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT,
-      ]);
-      const scanOk = granted[PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN] === PermissionsAndroid.RESULTS.GRANTED;
-      const connOk = granted[PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT] === PermissionsAndroid.RESULTS.GRANTED;
-      return scanOk && connOk ? 'granted' : 'denied';
+    if (perms.length === 2) {
+      const granted = await PermissionsAndroid.requestMultiple(perms);
+      return perms.every((p) => granted[p] === PermissionsAndroid.RESULTS.GRANTED) ? 'granted' : 'denied';
     }
-    const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION);
+    const result = await PermissionsAndroid.request(perms[0]);
     return result === PermissionsAndroid.RESULTS.GRANTED ? 'granted' : 'denied';
   } catch {
     return 'denied';
   }
+}
+
+// —— 系统设置出口（AC-36「去开启」；唯一原生出口，屏层不直接 import Linking） ——
+
+let testSettingsOpener: (() => void) | null = null;
+
+/** 测试装配：注入设置页打开驱动（记录调用） */
+export function __setSettingsOpenerForTest(opener: (() => void) | null): void {
+  testSettingsOpener = opener;
+}
+
+/** 打开系统设置（蓝牙开启引导；零原生改动，Linking.openSettings） */
+export function openBleSettings(): void {
+  if (testSettingsOpener) {
+    testSettingsOpener();
+    return;
+  }
+  void Linking.openSettings();
 }
 
 /** 蓝牙适配器状态（AC-36 引导块判据）：true=已开启 */

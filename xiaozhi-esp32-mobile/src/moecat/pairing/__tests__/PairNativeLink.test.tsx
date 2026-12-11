@@ -11,6 +11,8 @@
 import React from 'react';
 
 // 脉冲动画为无限 loop——测试环境 mock 掉 Animated 驱动（沿用 PairWifiScan.test 约定）
+// PermissionsAndroid/Linking 不做模块 mock（RN preset 映射下 jest.mock 工厂不生效）——
+// 经 native 的驱动注入（__setPermissionDriverForTest/__setSettingsOpenerForTest）装配，同构且可断言请求串
 jest.mock('react-native', () => {
   const rn = jest.requireActual('react-native');
   const stub = () => ({start: jest.fn(), stop: jest.fn()});
@@ -37,57 +39,21 @@ var mockNotifyListeners: Array<(b64: string) => void> = []; // 0xFFA2 monitor �
 var mockWriteCalls: string[] = [];          // 0xFFA1 写入 base64 序列
 var mockDisconnectListeners: Array<() => void> = [];
 
-// PermissionsAndroid stub（结果由 mockPermissionsGranted 驱动；记录请求串）
-jest.mock('react-native/Libraries/PermissionsAndroid/PermissionsAndroid', () => ({
-  __esModule: true,
-  default: {
-    request: (perm: string) => {
-      mockPermissionCalls.push(perm);
-      return Promise.resolve(mockPermissionsGranted ? 'granted' : 'denied');
-    },
-    requestMultiple: (perms: string[]) => {
-      perms.forEach((p) => mockPermissionCalls.push(p));
-      const result: Record<string, string> = {};
-      perms.forEach((p) => (result[p] = mockPermissionsGranted ? 'granted' : 'denied'));
-      return Promise.resolve(result);
-    },
-    check: () => Promise.resolve(mockPermissionsGranted),
-    RESULTS: {GRANTED: 'granted', DENIED: 'denied'},
-    PERMISSIONS: {
-      ANDROID: {
-        BLUETOOTH_SCAN: 'android.permission.BLUETOOTH_SCAN',
-        BLUETOOTH_CONNECT: 'android.permission.BLUETOOTH_CONNECT',
-        ACCESS_FINE_LOCATION: 'android.permission.ACCESS_FINE_LOCATION',
-      },
-    },
-  },
-}));
-
-// Linking stub（AC-36「去开启」断言 openSettings 被调）
-jest.mock('react-native/Libraries/Linking/Linking', () => ({
-  __esModule: true,
-  default: {
-    openSettings: () => {
-      mockLinkingCalls.push('openSettings');
-      return Promise.resolve();
-    },
-    openURL: (url: string) => {
-      mockLinkingCalls.push(url);
-      return Promise.resolve();
-    },
-  },
-}));
-
 // react-native-ble-plx stub（BleManager 面向 T32 契约；驱动源 = mockAdapterOn/mockScanResults/mockNotifyListeners）
 jest.mock('react-native-ble-plx', () => {
   const manager = {
-    state: () => Promise.resolve({state: mockAdapterOn ? 'poweredOn' : 'poweredOff'}),
-    startDeviceScan: (_uuids: unknown, _opts: unknown, cb: (e: {name?: string | null; id: string; rssi?: number} | null) => void) => {
-      for (const d of mockScanResults) cb({id: d.id, name: d.name, rssi: d.rssi});
+    state: () => Promise.resolve(mockAdapterOn ? 'poweredOn' : 'poweredOff'),
+    startDeviceScan: (_uuids: unknown, _opts: unknown, cb: (error: Error | null, device: {id: string; name: string; rssi: number} | null) => void) => {
+      // ble-plx 扫描回调签名：(error, device)——测试注入恒 error=null
+      for (const d of mockScanResults) cb(null, {id: d.id, name: d.name, rssi: d.rssi});
       setTimeout(() => (manager as any)._stopScan?.(), 0);
     },
     stopDeviceScan: () => {},
-    connectToDevice: async (id: string) => ({id}),
+    connectToDevice: async (id: string) => ({
+      id,
+      services: async () => [{uuid: '0000ffa0-0000-1000-8000-00805f9b34fb'}],
+      discoverAllServicesAndCharacteristics: async () => undefined,
+    }),
     discoverAllServicesAndCharacteristics: async () => undefined,
     deviceForService: undefined,
     characteristicsForService: async () => [
@@ -98,11 +64,12 @@ jest.mock('react-native-ble-plx', () => {
       mockWriteCalls.push(b64);
       return {};
     },
-    monitorCharacteristicForDevice: (_id: string, _sid: string, _cid: string, listener: (e: {value?: string | null}) => void) => {
-      mockNotifyListeners.push((b64: string) => listener({value: b64}));
+    monitorCharacteristicForDevice: (_id: string, _sid: string, _cid: string, listener: (e: {value?: string | null} | null) => void) => {
+      // ble-plx 监听回调签名：(error, characteristic)——测试注入恒 error=null
+      mockNotifyListeners.push((b64: string) => listener(null, {value: b64}));
       return {remove: () => undefined};
     },
-    onDeviceDisconnected: (listener: () => void) => {
+    onDeviceDisconnected: (_id: string, listener: () => void) => {
       mockDisconnectListeners.push(listener);
       return {remove: () => undefined};
     },
@@ -120,7 +87,7 @@ import {
   configure,
   scan,
   status,
-  __resetPairingForTest,
+  resetForTest,
   __getSentFramesForTest,
   receiveStage,
   setBleTransportForTest,
@@ -173,12 +140,30 @@ beforeEach(() => {
   mockNotifyListeners = [];
   mockWriteCalls = [];
   mockDisconnectListeners = [];
-  __resetPairingForTest();
+  resetForTest(); // 完整复位（含 transport 注入态），防用例间装配模式残留
+  // jest RN preset 默认 Platform.OS='ios'——本套用例按 Android 真机口径装配
+  (native as any).__setPlatformForTest?.('android');
+  // 权限驱动注入：记录请求串（AC-29）+ 按 mockPermissionsGranted 给结论
+  (native as any).__setPermissionDriverForTest?.({
+    probe: async (_perms: string[]) => (mockPermissionsGranted ? 'granted' : 'denied'),
+    request: async (perms: string[]) => {
+      mockPermissionCalls.push(...perms);
+      return mockPermissionsGranted ? 'granted' : 'denied';
+    },
+  });
+  // 设置页打开驱动注入：记录 openSettings 调用（AC-36）
+  (native as any).__setSettingsOpenerForTest?.(() => mockLinkingCalls.push('openSettings'));
 });
 
 afterEach(() => {
   scanner.setBleAvailableForTest(false as any);
   setWifiScanModeForTest(null as any);
+  (native as any).__setPlatformForTest?.(null);
+  (native as any).__setPlatformVersionForTest?.(null);
+  (native as any).__setDiagnoseForTest?.(null);
+  (native as any).__setScanHangForTest?.(false);
+  (native as any).__setPermissionDriverForTest?.(null);
+  (native as any).__setSettingsOpenerForTest?.(null);
 });
 
 describe('PairNativeLink（真机 BLE 通路）', () => {
@@ -225,14 +210,18 @@ describe('PairNativeLink（真机 BLE 通路）', () => {
 
     // 拒绝 → scan() 返回空（能力门关闭、permissionDenied 降级）
     mockPermissionsGranted = false;
+    const callsBeforeDenied = mockPermissionCalls.length;
     await expect(scanner.refreshBleCapability()).resolves.toBe(false);
+    expect(mockPermissionCalls.length).toBeGreaterThan(callsBeforeDenied);
     await expect(scan()).resolves.toEqual([]);
 
-    // 再次进入可重新发起请求（不永久静默）：第二次授权 → 能力门开启
+    // 再次进入仍可重新发起请求（不永久静默）：持续拒绝时每次进屏都重试
+    await expect(scanner.refreshBleCapability()).resolves.toBe(false);
+    expect(mockPermissionCalls.length).toBeGreaterThanOrEqual(callsBeforeDenied + 2);
+
+    // 授权后能力门开启
     mockPermissionsGranted = true;
-    const callsBefore = mockPermissionCalls.length;
     await expect(scanner.refreshBleCapability()).resolves.toBe(true);
-    expect(mockPermissionCalls.length).toBeGreaterThan(callsBefore);
   });
 
   it('AC-30 广播名大小写不敏感过滤 + 友好名 + RSSI 降序；扫描超时返回空列表', async () => {
@@ -242,23 +231,39 @@ describe('PairNativeLink（真机 BLE 通路）', () => {
       {id: 'd3', name: 'NotMoe', rssi: -30},
       {id: 'd4', name: 'Xiaozhi-Blufi', rssi: -55},
     ];
-    const devices = await scan();
-    expect(devices).toHaveLength(3);
-    expect(devices.every((d) => d.name === 'Moe-Cat X')).toBe(true);
-    // RSSI 降序：-40 > -55 > -70
-    expect(devices.map((d) => d.rssi)).toEqual([-40, -55, -70]);
-    expect(devices.every((d) => d.bound === false)).toBe(true);
-
-    // 超时（15s）返回空列表：扫描源挂起 + 假时钟推进
+    // 扫描等待窗口（15s）用假时钟推进（真时钟等不起）；advance 分段 flush——
+    // 同 tick 触发扫描源内 timer（15s）与 race 兜底 timer（15.5s）时，race 兜底单跳传播
+    // 会抢先 settle（真时钟 500ms 间隔无此问题），故先只推 15s 并 flush 源结果
     jest.useFakeTimers();
     try {
-      (native as any).__setScanHangForTest?.(true);
-      const pending = scan();
-      const p = expect(pending).resolves.toEqual([]);
       await act(async () => {
-        jest.advanceTimersByTime(16000);
+        await scanner.refreshBleCapability();
       });
-      await p;
+      const pending = scan();
+      await act(async () => {
+        jest.advanceTimersByTime(15000);
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      const devices = await pending;
+      expect(devices).toHaveLength(3);
+      expect(devices.every((d) => d.name === 'Moe-Cat X')).toBe(true);
+      // RSSI 降序：-40 > -55 > -70
+      expect(devices.map((d) => d.rssi)).toEqual([-40, -55, -70]);
+      expect(devices.every((d) => d.bound === false)).toBe(true);
+
+      // 超时（15s）返回空列表：扫描源挂起（内部 timer 15s 仍到点返回空）+ 假时钟推进
+      (native as any).__setScanHangForTest?.(true);
+      const pendingEmpty = scan();
+      const pe = expect(pendingEmpty).resolves.toEqual([]);
+      await act(async () => {
+        jest.advanceTimersByTime(15000);
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      await pe;
     } finally {
       jest.useRealTimers();
       (native as any).__setScanHangForTest?.(false);
