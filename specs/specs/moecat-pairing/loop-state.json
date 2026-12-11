@@ -21,9 +21,9 @@
   },
   "pendingSteps": [],
   "lastVerify": {
-    "round": 10,
-    "result": "实现期暴露 SPEC 事实错误回流（D-CHA-02/DM-CHA-02/TC-CHA-02）：帧格式/CRC/派生/IV 四处契约经固件与 IDF 源码逐段核实纠偏；feedback 候选已登记；T29 已提交",
-    "note": "回流转 T30/T31 测试先红；worktree /home/leiyf/esp/xiaozhi-esp32-ble-native-link"
+    "round": 11,
+    "result": "阶段 B 完成（T29~T37 全交付）：IT-8 向量档 5 it 全绿、PairNativeLink 8 用例全绿（AC-28~36 对账每条 ≥1 带号测试）；IT-7 真机档 SKIPPED(env) 登记（adb 无设备）；全量回归 12 失败套件与 master 基线完全一致、tsc 21 errors 与基线一致——零新增回退",
+    "note": "进入阶段 C 交付闸门；worktree /home/leiyf/esp/xiaozhi-esp32-ble-native-link"
   },
   "pendingChangeIds": [
     "20261211_ble-native-link/F-CHA-01",

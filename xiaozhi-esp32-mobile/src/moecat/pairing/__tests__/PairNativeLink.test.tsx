@@ -64,7 +64,7 @@ jest.mock('react-native-ble-plx', () => {
       mockWriteCalls.push(b64);
       return {};
     },
-    monitorCharacteristicForDevice: (_id: string, _sid: string, _cid: string, listener: (e: {value?: string | null} | null) => void) => {
+    monitorCharacteristicForDevice: (_id: string, _sid: string, _cid: string, listener: (error: unknown, e: {value?: string | null} | null) => void) => {
       // ble-plx 监听回调签名：(error, characteristic)——测试注入恒 error=null
       mockNotifyListeners.push((b64: string) => listener(null, {value: b64}));
       return {remove: () => undefined};
@@ -293,7 +293,9 @@ describe('PairNativeLink（真机 BLE 通路）', () => {
     // 注入会话密钥（握手互通由 IT-8/IT-7 覆盖，本用例只验「下发为密文」形态）
     setSessionKeyBytes(new Uint8Array(32).fill(0xab));
     const writes: Array<{opcode: number; payload: Uint8Array}> = [];
-    setBleTransportForTest({write: async (frame: any) => writes.push(frame)});
+    setBleTransportForTest({write: async (frame) => {
+      writes.push(frame as {opcode: number; payload: Uint8Array});
+    }});
     await configure('MyHome', 'secret123');
 
     const frames = __getSentFramesForTest();

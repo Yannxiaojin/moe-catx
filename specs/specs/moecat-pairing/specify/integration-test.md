@@ -20,8 +20,8 @@
 | IP-4 | Pair4 完成 ↔ 会话关闭 ↔ 设备绑定入口 | 会话释放 + 导航目标 + 设备事实来源 | 无 | IT-4 | 装配链档（真实导航装配） |
 | IP-5 | Pair1 屏组件 ↔ 资源注册表 `pair.device` ↔ i18n `pair.search.hint1/2/3` ↔ 布局顺序 | 渲染树元素序 + 资源 id + 编号卡片数 + 同行布局（AC-23） | 已实现（`20261207_pair1-visual-align`，IT-5 PASS 2026-12-07） | IT-5（`Pair1VisualIT`） | 装配链档（sim，结构机判） |
 | IP-6 | Pair2 进屏 ↔ `wifi/scanner.ts` 手机扫描适配 ↔ `WifiScanResult` ↔ 列表/降级提示 ↔ `api.configure(ssid,pwd)` | 归一结果对象（items/available/reason，全量含 5GHz）+ SSID 显式参数 + 点选锁定/「添加其它网络」手填 | 已实现（`20261209_wifi-scan-list`，IT-6 PASS 2026-12-10，`__tests__/it/PairWifiScanIT.test.tsx`） | IT-6（`PairWifiScanIT`） | 装配链档（桩扫描源 + 桩 BLE 传输）；真机 Android 实跑见「本期不做」 |
-| IP-7 | 真机 App ↔ 固件 BluFi（扫描/连接/握手/下发/notify 端到端） | GATT 0xFFA0/FFA1/FFA2 + esp_blufi 帧协议 + DH 密钥派生（AC-30~AC-34） | 未接（本期 F-4 实现对象） | IT-7 | 真实链路档（真机 + 固件实跑，手工 + logcat 断言） |
-| IP-8 | `blufi.ts` 字节域编解码 ↔ esp_blufi 固件帧格式 | 帧字节序列化/分包重组/CRC16/DH 派生/AES-CTR 向量一致性（AC-31/AC-32 支撑） | 未接（本期新增） | IT-8 | 向量档（固定测试向量机判，向量取自固件实现回放） |
+| IP-7 | 真机 App ↔ 固件 BluFi（扫描/连接/握手/下发/notify 端到端） | GATT 0xFFA0/FFA1/FFA2 + esp_blufi 帧协议 + DH 密钥派生（AC-30~AC-34） | 未接（本期 F-4 实现对象） | IT-7（手工档）→ 落地登记见「测试类落地核对」（SKIPPED(env)） | 真实链路档（真机 + 固件实跑，手工 + logcat 断言） |
+| IP-8 | `blufi.ts` 字节域编解码 ↔ esp_blufi 固件帧格式 | 帧字节序列化/分包重组/CRC16/DH 派生/AES-CTR 向量一致性（AC-31/AC-32 支撑） | 未接（本期新增） | IT-8 → `__tests__/it/PairNativeLinkIT.test.tsx`（5 it 全绿） | 向量档（固定测试向量机判，向量取自固件实现回放） |
 
 > 缺口计数：**0**（八个集成点均有 IT 承接；IP-7/IP-8 由 `20261211_ble-native-link` 新增——原「真机握手实跑」升级条件本期触发转为 IP-7 真实链路档）。凡断言「服务端应返回 X」「设备应回某指令」的外部产出义务 IT 须升真实链路档——IP-7 即本期升档项（真机 + 固件实跑）。
 
@@ -112,6 +112,8 @@
 - **执行状态：SKIPPED(env)**——真机环境不可达：`adb devices` 无设备连接（执行时点：2026-12-11，实现分支 `xiaozhi-esp32-ble-native-link`，工作区 `/home/leiyf/esp/xiaozhi-esp32-ble-native-link`），固件板/局域网 AP 亦未接入本执行环境。
 - **跳过原因与重跑条件**：外部依赖（真机 Android CLT-AL00 + 已烧录 BluFi 配网固件的 Moe 板 + 2.4GHz AP）须同时在线方可实跑；接入后按 IP-7 断言①~⑤手工执行（扫描→连接→握手→加密下发→notify 推进），`adb logcat` + 固件串口日志两侧取证后回填本节（PASS 证据或失败归因）。
 - **不伪造声明**：未执行即不登记 PASS；AC-30~AC-34 的可机判子集已由 IT-8 向量档（AC-31/AC-32 互通性）与 `PairNativeLink` 带号单测（AC-28~31/33/34/35/36 行为）覆盖，真机实跑缺口仅剩「GATT 时序/MTU 分包/notify 时机」三项，须在真机接入后补档。
+- **IT-8 执行证据**：`__tests__/it/PairNativeLinkIT.test.tsx`（T30 先红 → T33 转绿）——`npx jest __tests__/it/PairNativeLinkIT.test.tsx` → **5 passed**（向量① encodeFrame 逐字节 / ② FRAG 逐片 remain 头重组+seq 校验 / ③ ffdhe3072 模幂+双侧一致性 / ④ SHA-256 域分隔派生+AES-256-CTR 连续流 / ⑤ 畸形帧拒绝）；配对域全量 `npx jest src/moecat/pairing __tests__/it/PairNativeLinkIT.test.tsx --silent` → 41 passed。
+- **AC 对账**：AC-28~AC-36 每条 ≥1 带号测试（`PairNativeLink.test.tsx` 8 用例 + `PairNativeLinkIT` 向量档；AC-31 双覆盖）。
 
 ### IP-5 Pair1 视觉结构（AC-23）｜ P2 ｜ `Pair1VisualIT`（`20261207_pair1-visual-align` 新增）
 

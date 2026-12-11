@@ -9,6 +9,7 @@
  * - 测试钩子（__xxxForTest）仅测试装配注入，生产路径不调用；非 Mock 替身，本层逻辑真实执行。
  */
 import {PermissionsAndroid, Linking, Platform} from 'react-native';
+import type {Permission, PermissionStatus} from 'react-native/Libraries/PermissionsAndroid/PermissionsAndroid';
 import type {BleManager as BleManagerType, Characteristic, Device} from 'react-native-ble-plx';
 
 /** esp_blufi 标准 GATT 契约（D-CHA-01 §6.1） */
@@ -76,10 +77,14 @@ export function __setPermissionDriverForTest(driver: PermissionDriver | null): v
 }
 
 /** 按 API 版本分支应请求/探测的权限串（CHK-1：12+ 为 SCAN/CONNECT，<31 为 FINE_LOCATION） */
-export function permissionStringsForPlatform(): string[] {
-  const P = PermissionsAndroid.PERMISSIONS as unknown as Record<string, string>;
-  if (platformVersion() >= 31) return [P.BLUETOOTH_SCAN, P.BLUETOOTH_CONNECT];
-  return [P.ACCESS_FINE_LOCATION];
+export function permissionStringsForPlatform(): Permission[] {
+  if (platformVersion() >= 31) {
+    return [
+      PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN,
+      PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT,
+    ];
+  }
+  return [PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION];
 }
 
 /** 权限探测（不弹窗）：仅读既有授予态（AC-28 能力门三与之一） */

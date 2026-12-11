@@ -17,7 +17,7 @@ import type {ProvisionStageEvent} from '../../src/moecat/pairing/types';
 
 interface SentFrame {
   opcode: number;
-  payload: string;
+  payload: string | Uint8Array; // 20261211 字节域下发帧 payload 为帧字节（api.SentFrame 口径）
 }
 
 function sentFrames(): SentFrame[] {
