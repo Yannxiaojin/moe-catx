@@ -1,18 +1,18 @@
 {
   "feature": "board-moe",
   "component_path": "specs/specs/board-moe",
-  "status": "implemented",
-  "currentStep": "IMPLEMENT_DONE",
+  "status": "implementing",
+  "currentStep": "IMPLEMENT",
   "specState": {
     "specPath": "specify/spec.md",
     "designPath": "specify/design.md",
     "tasksPath": "tasks/tasks.md",
-    "frCount": 9,
-    "designReady": true,
-    "note": "2026-11-24 self-echo-loop 轮：DEC-B1~B4 全按推荐冻结（门槛 0.50 / 恢复窗 2000ms / 板级查询接口 / 热路径日志纪律）、AC-25 修订/AC-26/AC-27 契约冻结、checklists 分节删空移除；随对端 xiaozhi-service 用户授权进 ③ IMPLEMENT ｜ 20261204_provision-mode-switch SPEC 落盘：F/AC + 设计份 + 确认区已就位，待 7a 裁定、7c 二次确认；未冻结契约、未进 IMPLEMENT"
+    "frCount": 10,
+    "designReady": false,
+    "note": "2026-11-24 self-echo-loop 轮：DEC-B1~B4 全按推荐冻结、AC-25 修订/AC-26/AC-27 契约冻结；20261204_provision-mode-switch 已交付合并（4d8bad2c）｜ 20261208_dirty-region-push：7c 二次确认通过（2026-12-08 用户「确认」），契约冻结（spec.md F-4 增量 AC-24 修订 + AC-32~35 / api §11 / IT-9 缺口 0），进 ③ IMPLEMENT 阶段 A 拆任务"
   },
   "planState": {
-    "note": "硬件契约与配置项见 specify/data-model.md；实现契约与偏差记录见 specify/xiaozhi-esp32-embedded2-api.md（§8 校准收紧 / §9 self-echo-loop 增量 / §9.1 热路径日志纪律）；验证命令见 specify/quickstart.md"
+    "note": "硬件契约与配置项见 specify/data-model.md；实现契约与偏差记录见 specify/xiaozhi-esp32-embedded2-api.md（§8 校准收紧 / §9 self-echo-loop 增量 / §9.1 热路径日志纪律 / §11 窗口化局部送显）；验证命令见 specify/quickstart.md"
   },
   "pendingSteps": [
     {
@@ -40,22 +40,25 @@
   "pendingChangeIds": [
     "F-CHA-01",
     "D-CHA-01",
-    "DM-CHA-01",
     "API-CHA-01",
-    "TC-CHA-01"
+    "TC-CHA-01",
+    "F-CHA-02",
+    "D-CHA-02"
   ],
   "openBatch": {
-    "batchId": "20261204_provision-mode-switch-b1",
+    "batchId": "20261208_dirty-region-push-b1",
     "lifecycle": "frozen",
-    "startedAt": "2026-12-04",
+    "startedAt": "2026-12-08",
+    "frozenAt": "2026-12-08",
     "members": [
       "F-CHA-01",
       "D-CHA-01",
-      "DM-CHA-01",
       "API-CHA-01",
-      "TC-CHA-01"
+      "TC-CHA-01",
+      "F-CHA-02",
+      "D-CHA-02"
     ],
-    "note": "7c 显式确认（用户「确认」）契约冻结：设计份唯一真源；进入 IMPLEMENT 阶段 A 拆任务"
+    "note": "7c 显式确认（用户「确认」）契约冻结：F-4 增量 + api §11 + IP-9/IT-9 为唯一真源；进入 IMPLEMENT 阶段 A 拆任务"
   },
   "draftingChange": {
     "changeId": "20261128_speaking-half-duplex-wake",
@@ -64,12 +67,11 @@
     "note": "草稿已落：F-5 变更记录追加 20261128 登记（AC-25/26/27 资产保留但播报期不参与）、checklists.md 衔接分节；DEC-4 裁定后回写。旧需求 20261124_self-echo-loop 的 ④⑤ pendingSteps 与本 codeLocation 保持不变直至其收口。 【2026-11-28 已裁定冻结 CHK-8~11/DEC-4 全取 A】"
   },
   "codeLocation": {
-    "state": "merged",
-    "worktreePath": null,
-    "branch": "xiaozhi-esp32-provision-mode",
-    "mergedAt": "2026-12-04",
-    "mergeCommit": "4d8bad2c",
-    "note": "交付闸门通过后自动合并回 master（4d8bad2c），worktree 已清理"
+    "state": "worktree",
+    "worktreePath": "/home/leiyf/esp/xiaozhi-esp32-board-moe",
+    "branch": "xiaozhi-esp32-board-moe",
+    "baseCommit": "eb0b974e",
+    "note": "20261208_dirty-region-push SPEC 入口新建（用户「确认」批准），基址 master eb0b974e；本需求全部产物仅在该 worktree 内"
   },
   "implementation": {
     "allTasksDone": true,
@@ -82,5 +84,5 @@
     "verification": "host 25 模块绿(clock SKIPPED env)、moe/qemu 构建绿、server abort 定向 9 passed",
     "next": "⑤ 用户验收测试 / 真机运行级条件项待补"
   },
-  "changeSeq": 5
+  "changeSeq": 6
 }

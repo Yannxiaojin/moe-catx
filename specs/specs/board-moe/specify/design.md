@@ -75,3 +75,11 @@ xiaozhi-esp32-event-xiaozhi/
 - **变更记录**：20261204_provision-mode-switch D-CHA-01 新增本节（板级重配通道 + 模式取值），回链 F-10 AC-29~31；对端 spec.md F-10 已落。
 
 - 20261204_provision-mode-switch D-CHA-02 · 状态 `pending-impl-sync` · 7b 回流：本板模式取值定 BLE、重配广播低占空比 + CHK-1 超时配置；CHK-2/DEC-1 已裁定（断网重配仅 BLE 模式、choice 定义落框架）；对端 `spec.md` F-10 AC-29~31 已同步。
+## 20261208_dirty-region-push 局部送显 + 扫描避让（F-4 · AC-24 修订 / AC-32~35）
+
+- **方案**：`FlushFrameRect` 由「不覆写、基类退化整帧」升级为**窗口化局部送显**——每帧一次 TE 时序决策：① 早窗（TE 后立即写，在扫描线到达脏区顶部前写完）；② 晚窗（等扫描线越过脏区底部 + 调度边距后写，在下一次 TE 前写完）；③ 两窗均不安全 → 回退既有整帧 `PushFrame`。脏区内沿用 16 行分块 + SRAM 中转 + 缓存回写，**块间连续写完、不再等 TE**；严禁片级 TE 对齐（20261101 血泪根因）。与「80MHz+30Hz 全屏治本」不冲突、不互斥，本期不动 SPI 速率与面板帧率，零信号完整性风险。
+- **可测性**：窗口判定抽零依赖纯函数（输入=脏区行范围/面板几何/扫描周期/行写时间/保守余量，输出=三择一决策 + 延迟量），host 单测覆盖顶部/中部/底部/超高/整屏/边界（AC-32）；送显形态由静态断言承载（AC-33）；真机横条不增加为保留条件（AC-35，用户侧条件项）。
+- **调用方**：数字人/时钟/睡眠 `FlushFrameRect` 调用语义零改动（DEC-3）；经核查「moe 退化整帧」旧假定仅存于 digital-human 历史 tasks/review 留档（不改写），各调用方设计份正文无需注记。
+- **本期不做**：全屏动画无撕裂承诺（CHK-1）；SPI 提速/面板降帧率（另立需求）；真机目视（CHK-2，用户侧）。
+- **变更记录**：20261208_dirty-region-push D-CHA-01 状态 `pending-impl-sync` · 方向 需求→设计 · 变更项：新增 embedded2-api §11「窗口化局部送显契约」（窗口判定纯函数 + FlushFrameRect 覆写语义 + 回退与降级）· 原因：整帧 52ms 追不上 60Hz 扫描，局部动画经真局部 + 扫描避让消除可消除的撕裂 · 关联 AC-24（修订）、AC-32~35 · batchId `20261208_dirty-region-push-b1` · 对端需求份回写：`spec.md` F-4（AC-24 修订 + AC-32~35）；机制细节真源：`xiaozhi-esp32-embedded2-api.md` §11。
+- **变更记录**：20261208_dirty-region-push D-CHA-02 · 状态 `pending-impl-sync` · 方向 需求↔设计回流（7b）· CHK-1/CHK-2 + DEC-1~3 全按推荐裁定（2026-12-08）：参数定值（60Hz 标称 / 144µs×1.25 / ≥1ms 边距）入 AC-32 与 §11；vTaskDelay 毫秒粒度入 §11 C-覆写语义；调用方零改动、无跨组件正文注记义务（旧假定仅存历史留档）；目标口径与验证分工入 requirement §5 与 AC-35 · 对端需求份 F-CHA-02 已同步 · batchId `20261208_dirty-region-push-b1`。
