@@ -113,9 +113,11 @@ public:
     // 带状位块绘制（EAF / 数字人渲染输出 RGB565 → 帧缓冲同为 RGB565，直拷）+ 整帧送显。
     void BlitStrip(int x1, int y1, int x2, int y2, const uint16_t* rgb565) override;
     void FlushFrame() override;
-    // FlushFrameRect **不覆写**（AC-24 形态纪律，20261108 撤销外部第二轮误引入的子矩形覆写）：
-    // 本板单 GRAM 控制器无双缓冲，局部/分片送显会把 1~2 条撕裂缝放大为满屏密集横条；数字人脏区
-    // 送显经框架基类默认退化整帧 FlushFrame()（一次 TE 对齐 + 连续写完），横条回到「极小且短」。
+    // 窗口化局部送显（20261208_dirty-region-push，AC-24 形态② / AC-33）：覆写框架子矩形入口——
+    // 每帧一次 TE 时序决策（早窗=TE 后立即写 / 晚窗=扫描越过脏区后延迟写 / 无安全窗口回退整帧
+    // PushFrame），脏区内 16 行分块连续写完、块间不等 TE（判据见 moe_display_window.h + api §11）。
+    // 全屏矩形（首帧/清屏帧）恒走整帧；真机横条不增加为保留条件（AC-35）。
+    void FlushFrameRect(int x1, int y1, int x2, int y2) override;
     void* GetFramebuffer() override;
     void Render(int view_id) override;
     void SetBacklight(bool on) override;
@@ -137,9 +139,19 @@ private:
     esp_err_t PushPixels(int x1, int y1, int x2, int y2, const uint16_t* rgb565);
     // 把文本以 (origin_x, origin_y) 为左上原点写进 RGB565 帧缓冲（只写像素、不送显）。
     void BlitText(int origin_x, int origin_y, const char* text, uint32_t color);
-    // 整帧送显（唯一送显形态，AC-24）：帧缓冲（PSRAM）回写 + 内部 SRAM 中转 + 16 行分块；
+    // 整帧送显（AC-24 形态①）：帧缓冲（PSRAM）回写 + 内部 SRAM 中转 + 16 行分块；
     // kBlockRows 限制单笔传输字节数，避免驱动为超大传输分配内部 SRAM 私有 TX 缓冲失败（同 1.75C 板纪律）。
     void PushFrame();
+    // 等待 TE 帧起始边沿（AC-20 + 20261108 自适应降级）：排空陈旧信号 → 带超时等待 →
+    // 连续超时判 TE 缺失置 te_missing_（此后跳过等待）并计数。供 PushFrame（整帧）与
+    // FlushFrameRect（窗口决策点）共用；须在持帧锁内调用（计数字段无并发防护）。
+    void WaitTearingEdge();
+    // 把 fb_ 的 [x1,x2)×[y0,y1)（开区间端点）按 kBlockRows 分块推上面板：每块拷贝 + 字节序
+    // 交换 + PushPixels，任一块失败仅告警并停止（AC-23 口径：不重试死循环）。**块间连续、
+    // 不等 TE**（AC-33 形态约束）。须在持帧锁内调用。
+    void PushRectLocked(int x1, int y0, int y1, int x2);
+    // 整帧缓存回写（C2M）：PSRAM fb_ 跨核可见性（BlitStrip 写入 → DMA 读出）。须持帧锁。
+    void MsyncFrame();
     // 帧缓冲访问互斥（20261101，与 1.75C 板同款纪律）：本板 panel_io 走
     // esp_lcd_new_panel_io_spi，其**事务池无锁**（假定「一个 panel_io 一个使用者」）——
     // 时钟渲染任务与数字人渲染任务并发送显时会互相阻塞在 get_trans_result(portMAX_DELAY)
