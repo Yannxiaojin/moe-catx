@@ -4,7 +4,9 @@
   "private": true,
   "packageManager": "pnpm@11.15.0",
   "scripts": {
+    "postinstall": "node scripts/patch-android-nodpi-assets.mjs",
     "android": "react-native run-android",
+    "android:patch-assets": "node scripts/patch-android-nodpi-assets.mjs",
     "ios": "react-native run-ios",
     "web": "vite",
     "web:build": "vite build",

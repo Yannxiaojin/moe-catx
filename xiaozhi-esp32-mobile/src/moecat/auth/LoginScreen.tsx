@@ -109,10 +109,12 @@ export function LoginScreen(): React.ReactElement {
     try {
       return store.read<ServerConfigState>('server');
     } catch {
-      return { baseUrl: '', proxyHost: '', proxyPort: 0 };
+      return { baseUrl: '', proxyHost: '', proxyPort: 0, proxyUsername: '', proxyPassword: '' };
     }
   });
-  const showSettingsEntry = Platform.OS !== 'web';
+  // 设置入口两端都显示（Web 端后端 CORS 全开放，服务器地址可改绝对地址直连）。
+  // 代理配置两端均可编辑/保存（UI 一致）；真正下发原生仅在原生端生效，
+  // Web 端保存后静默降级（applyProxy 不存在原生模块时返回 false，不影响其它功能）。
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
@@ -351,15 +353,13 @@ export function LoginScreen(): React.ReactElement {
           <Text style={styles.otherText}>{t('auth.other')}</Text>
           <View style={styles.dividerLine} />
           {/* 设置入口：与其它登录方式同排（服务器地址与代理配置在此设置） */}
-          {showSettingsEntry ? (
-            <Pressable
-              style={styles.settingsEntry}
-              onPress={() => setSettingsOpen(true)}
-              accessibilityLabel={t('auth.settings.entry')}
-            >
-              <Text style={styles.settingsEntryText}>{t('auth.settings.entry')}</Text>
-            </Pressable>
-          ) : null}
+          <Pressable
+            style={styles.settingsEntry}
+            onPress={() => setSettingsOpen(true)}
+            accessibilityLabel={t('auth.settings.entry')}
+          >
+            <Text style={styles.settingsEntryText}>{t('auth.settings.entry')}</Text>
+          </Pressable>
         </View>
         <View style={styles.thirdRow}>
           <ThirdPartyButton label={t('auth.thirdparty.wechat')} icon={<WechatIcon />} onTap={() => setThirdHint(true)} />
@@ -441,14 +441,44 @@ export function LoginScreen(): React.ReactElement {
                 <Text style={styles.serverHint}>{t('auth.proxy.hint')}</Text>
               </View>
 
+              {/* 代理认证凭据（可选）：带认证的代理在 407 时动态附加 Basic 认证头 */}
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>{t('auth.proxy.credential')}</Text>
+                <View style={styles.fieldBox}>
+                  <TextInput
+                    style={[styles.input, styles.inputServer]}
+                    placeholder={t('auth.proxy.username.placeholder')}
+                    placeholderTextColor={login.inputPlaceholder}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    value={serverConfig.proxyUsername}
+                    onChangeText={(v) => setServerConfig((prev) => ({ ...prev, proxyUsername: v }))}
+                  />
+                </View>
+                <View style={[styles.fieldBox, styles.proxyPasswordBox]}>
+                  <TextInput
+                    style={[styles.input, styles.inputServer]}
+                    placeholder={t('auth.proxy.password.placeholder')}
+                    placeholderTextColor={login.inputPlaceholder}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    secureTextEntry
+                    value={serverConfig.proxyPassword}
+                    onChangeText={(v) => setServerConfig((prev) => ({ ...prev, proxyPassword: v }))}
+                  />
+                </View>
+              </View>
+
               <Pressable
                 style={styles.settingsSave}
                 onPress={() => {
-                  // 写 server 分区 → 写穿持久化 + 覆盖口更新 + 通道重装 + 代理下发原生
+                  // 写 server 分区 → 写穿持久化 + 覆盖口更新 + 通道重装 + 代理/凭据下发原生
                   store.write('server', {
                     baseUrl: serverConfig.baseUrl,
                     proxyHost: serverConfig.proxyHost,
                     proxyPort: serverConfig.proxyPort,
+                    proxyUsername: serverConfig.proxyUsername,
+                    proxyPassword: serverConfig.proxyPassword,
                   });
                   setSettingsOpen(false);
                 }}
@@ -568,6 +598,8 @@ const styles = StyleSheet.create({
   settingsCloseText: { fontSize: 15, color: tokens.login.inputPlaceholder },
   settingsBody: { marginTop: 16 },
   proxyPortInput: { maxWidth: 80, textAlign: 'right' },
+  // 代理密码框与账号框的行间距
+  proxyPasswordBox: { marginTop: 10 },
   settingsSave: {
     marginTop: 28,
     height: 48,

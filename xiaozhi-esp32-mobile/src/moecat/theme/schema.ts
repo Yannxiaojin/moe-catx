@@ -82,6 +82,9 @@ export interface MoeCatTokenSchema {
     submitIdleBg: ColorValue;
     /** 行内提示 */
     hint: ColorValue;
+    /** 设置面板：遮罩与面板前景（登录页设置弹层） */
+    settingsScrim: ColorValue;
+    settingsSheetFg: ColorValue;
     /** 分隔行 */
     divider: ColorValue;
     otherText: ColorValue;

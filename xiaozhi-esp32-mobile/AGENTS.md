@@ -75,6 +75,12 @@ pnpm start
 # 运行 Android（需连接设备/模拟器且配置 ANDROID_HOME）
 pnpm android
 
+# Android 静态图密度修正（幂等注入；原生工程不入仓时随 pnpm install 自动补回）
+pnpm android:patch-assets
+
+# 校验 release APK 内静态图是否带 nodpi 变体（Android 与 Web 裁切一致性的回归防线）
+./scripts/verify-android-nodpi-assets.sh
+
 # 运行 iOS（仅 macOS，首次需先 pod install）
 cd ios && pod install && cd ..
 pnpm ios
@@ -171,6 +177,7 @@ pnpm lint
 ## 注意事项 / 约束
 
 - 不要修改 `android/` 与 `ios/` 原生工程里的生成文件，除非明确需要（改包名、权限等）；原生改动优先通过 RN 配置或文档记录（字体原生注册是 DEC-3 定稿的明确需要，待原生工程生成后执行）。
+- **Android 静态图密度修正（nodpi，硬要求）**：RN 工具链把 JS 静态图固定打在 `drawable-mdpi`（1x），高密度屏匹配不到 `xhdpi+` 变体 → 回退 mdpi；此时 `BitmapDrawable` 固有尺寸被算成极小值，`Image` 的 `resizeMode="cover"` 便按该尺寸裁切 → 图只剩左上角一小块并放大失焦（现象：首页 hero 丢了小泡泡猫，而 Web 端 1px=1px 正常；`resizeMode="contain"` 的图不受影响）。因 `android/` 不入版本控制，修正逻辑（复制一份无密度限定的 nodpi 变体）由 `scripts/patch-android-nodpi-assets.mjs` **幂等注入**到 `android/app/build.gradle`（`postinstall` 自动执行，注入内容以 `scripts/templates/android-nodpi-assets.gradle.txt` 为准）——**重建原生工程后必须确认注入已生效**，并用 `scripts/verify-android-nodpi-assets.sh` 校验 APK 内静态图是否均带 nodpi 变体。
 - `node_modules/`、`Pods/`、`dist/` 等由 `.gitignore` 忽略，不要提交。
 - **新增页面**：在 `src/moecat/nav/registry.ts` 登记 + 页面文件落 `src/moecat/` 对应域（屏内容归各 UI 需求的登记处）；旧入口已物理删除，不存在其它注册点。
 - Web 与原生共用 `App.tsx`，改动根路由逻辑时注意三端行为一致。

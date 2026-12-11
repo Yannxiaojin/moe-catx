@@ -33,7 +33,7 @@ import './src/moecat/auth';
 try {
   registerSlice<ServerConfigState>({
     id: 'server',
-    initial: { baseUrl: getInitialServerUrl(), proxyHost: '', proxyPort: 0 },
+    initial: { baseUrl: getInitialServerUrl(), proxyHost: '', proxyPort: 0, proxyUsername: '', proxyPassword: '' },
     owner: 'runtime-server-config',
   });
 } catch {
@@ -41,22 +41,25 @@ try {
 }
 
 /**
- * 服务端配置持久化装配：写穿 + 水合（原生端；Web 端不改覆盖口）。
- * 代理配置同步到原生（动态 ProxySelector，改动即时生效）。
+ * 服务端配置持久化装配：写穿 + 水合（两端共用；Web 端 AsyncStorage 落 localStorage）。
+ * 代理配置同步到原生（动态 ProxySelector + proxyAuthenticator，改动即时生效；Web 端 applyProxy 降级为 no-op）。
  */
 function assembleServerPersistence(): void {
   let first = true;
   store.subscribe('server', () => {
-    const { baseUrl, proxyHost, proxyPort } = store.read<ServerConfigState>('server');
+    const { baseUrl, proxyHost, proxyPort, proxyUsername, proxyPassword } = store.read<ServerConfigState>('server');
     applyServerBaseUrl(baseUrl);
-    // 代理变更即时下发原生（原生用动态 ProxySelector，无需重启 App 即生效）
-    void applyProxy(proxyHost, proxyPort > 0 ? proxyPort : null);
+    // 代理变更即时下发原生（凭据随代理一并下发；原生 407 时动态附加 Basic 认证）
+    void applyProxy(proxyHost, proxyPort > 0 ? proxyPort : null, proxyUsername, proxyPassword);
     if (first) {
       first = false;
       return;
     }
     void AsyncStorage.setItem(SERVER_URL_STORAGE_KEY, baseUrl);
-    void AsyncStorage.setItem(PROXY_STORAGE_KEY, JSON.stringify({ host: proxyHost, port: proxyPort }));
+    void AsyncStorage.setItem(
+      PROXY_STORAGE_KEY,
+      JSON.stringify({ host: proxyHost, port: proxyPort, username: proxyUsername, password: proxyPassword }),
+    );
   });
   void (async () => {
     try {
@@ -70,10 +73,12 @@ function assembleServerPersistence(): void {
     try {
       const rawProxy = await AsyncStorage.getItem(PROXY_STORAGE_KEY);
       if (rawProxy && rawProxy.length > 0) {
-        const parsed = JSON.parse(rawProxy) as { host?: unknown; port?: unknown };
+        const parsed = JSON.parse(rawProxy) as { host?: unknown; port?: unknown; username?: unknown; password?: unknown };
         const host = typeof parsed.host === 'string' ? parsed.host : '';
         const port = typeof parsed.port === 'number' ? parsed.port : 0;
-        store.write('server', { proxyHost: host, proxyPort: port });
+        const username = typeof parsed.username === 'string' ? parsed.username : '';
+        const password = typeof parsed.password === 'string' ? parsed.password : '';
+        store.write('server', { proxyHost: host, proxyPort: port, proxyUsername: username, proxyPassword: password });
       }
     } catch {
       // 代理存档损坏 → 保持不使用代理

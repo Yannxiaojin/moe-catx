@@ -10,10 +10,15 @@
 import { NativeModules, Platform } from 'react-native';
 
 interface ProxyNativeModule {
-  /** 设置代理（host/port 为空串或 null 时表示清除代理） */
-  setProxy(host: string | null, port: number | null): Promise<boolean>;
+  /** 设置代理（host/port 为空串或 null 时表示清除代理；账号密码为 Basic 认证凭据，可空） */
+  setProxy(
+    host: string | null,
+    port: number | null,
+    username: string | null,
+    password: string | null,
+  ): Promise<boolean>;
   /** 读取当前代理配置 */
-  getProxy(): Promise<{ host: string | null; port: number | null }>;
+  getProxy(): Promise<{ host: string | null; port: number | null; username: string | null; password: string | null }>;
 }
 
 const nativeProxy: ProxyNativeModule | undefined = NativeModules.ProxyModule as ProxyNativeModule | undefined;
@@ -24,20 +29,25 @@ export function isProxySupported(): boolean {
 }
 
 /**
- * 应用代理配置：host 为空或 port 非法时视为「不使用代理」。
+ * 应用代理配置：host 为空或 port 非法时视为「不使用代理」；账号/密码为 Basic 认证凭据（可空）。
  * 返回是否真正生效（不可用时返回 false，调用方可据此提示）。
  */
-export async function applyProxy(host: string, port: number | null): Promise<boolean> {
+export async function applyProxy(
+  host: string,
+  port: number | null,
+  username: string = '',
+  password: string = '',
+): Promise<boolean> {
   if (!isProxySupported()) {
     return false;
   }
   const trimmed = host.trim();
   if (trimmed.length === 0 || port === null || port <= 0 || port > 65535) {
-    await nativeProxy?.setProxy(null, null);
+    await nativeProxy?.setProxy(null, null, null, null);
     return true;
   }
   try {
-    await nativeProxy?.setProxy(trimmed, port);
+    await nativeProxy?.setProxy(trimmed, port, username.trim().length > 0 ? username.trim() : null, password.length > 0 ? password : null);
     return true;
   } catch {
     return false;
@@ -45,13 +55,18 @@ export async function applyProxy(host: string, port: number | null): Promise<boo
 }
 
 /** 读取当前代理配置（不可用时返回空） */
-export async function readProxy(): Promise<{ host: string | null; port: number | null }> {
+export async function readProxy(): Promise<{
+  host: string | null;
+  port: number | null;
+  username: string | null;
+  password: string | null;
+}> {
   if (!isProxySupported() || typeof nativeProxy?.getProxy !== 'function') {
-    return { host: null, port: null };
+    return { host: null, port: null, username: null, password: null };
   }
   try {
     return await nativeProxy.getProxy();
   } catch {
-    return { host: null, port: null };
+    return { host: null, port: null, username: null, password: null };
   }
 }

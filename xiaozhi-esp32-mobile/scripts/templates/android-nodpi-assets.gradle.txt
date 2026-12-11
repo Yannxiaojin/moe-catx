@@ -1,0 +1,51 @@
+/**
+ * Android 端 RN 静态图密度修正（drawable-nodpi）——注入用代码块模板。
+ *
+ * 注入位置：android/app/build.gradle 中 dependencies { 之前。
+ * 由 scripts/patch-android-nodpi-assets.mjs 幂等注入（检测到标记即跳过）。
+ *
+ * 背景：Metro 产出的 JS 静态图固定落在 drawable-mdpi（1x），高密度屏匹配不到
+ *      xhdpi+ 变体 → 回退 mdpi；BitmapDrawable 的固有尺寸按
+ *      (bitmapWidth + targetDensity) / density 计算，849px 的 1x 图在 3x 屏上只算约
+ *      2dp 宽，Image 的 resizeMode="cover" 便按该极小尺寸裁切 → 图只剩左上角一小块
+ *      并放大失焦（现象：首页 hero 的小泡泡猫被裁出画面，Web 端 1px=1px 则正常）。
+ *      复制一份无密度限定（nodpi）变体后，系统不再按密度缩放，
+ *      cover 裁切语义与 Web 端完全一致。
+ */
+abstract class CopyReactAssetsToNodpi extends DefaultTask {
+    /** 源目录：Metro 产出的静态图（drawable-mdpi，1x 原始像素） */
+    @InputFiles
+    abstract ConfigurableFileCollection getSourceAssets()
+
+    /** 目标 res 源目录（其内为无密度限定的图片文件，aapt2 按扩展名识别为 drawable、密度为 nodpi） */
+    @OutputDirectory
+    abstract DirectoryProperty getDestinationDir()
+
+    @TaskAction
+    void copyAssets() {
+        def target = destinationDir.get().asFile
+        target.mkdirs()
+        sourceAssets.files.findAll { it.isFile() }.each { file ->
+            new File(target, file.name).bytes = file.bytes
+        }
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        // debug 变体静态图由 Metro dev server 下发、不落 drawable，无本问题
+        if (variant.name.toLowerCase().contains("debug")) {
+            return
+        }
+        def variantName = variant.name
+        def reactResRoot = layout.buildDirectory.dir("generated/res/react/${variantName}").get().asFile
+        def copyTask = tasks.register("copyReactAssetsToNodpi${variantName.capitalize()}", CopyReactAssetsToNodpi) {
+            sourceAssets.from(new File(reactResRoot, "drawable-mdpi"))
+            destinationDir.set(layout.buildDirectory.dir("generated/res-nodpi/${variantName}"))
+            // 静态图由 bundle 任务产出 → 复制任务须在其之后（用 matching 兼容任务的延迟注册）
+            dependsOn(tasks.matching { it.name == "createBundle${variantName.capitalize()}JsAndAssets" })
+        }
+        // 注册为 res 源目录：merge/package 资源时自动纳入并建立任务依赖
+        variant.sources.res?.addGeneratedSourceDirectory(copyTask, CopyReactAssetsToNodpi::getDestinationDir)
+    }
+}
