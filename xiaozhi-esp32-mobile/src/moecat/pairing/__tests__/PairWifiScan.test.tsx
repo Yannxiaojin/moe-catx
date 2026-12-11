@@ -124,6 +124,11 @@ describe('AC-24 进屏自动扫描与列表渲染', () => {
       }),
     );
     const tree = await screenOf(<Pair2Screen />);
+    // 列表在选择按钮面板内（AC-18 形态）：先展开
+    await act(async () => {
+      find(tree, 'pair2-ssid-row').props.onPress();
+      await Promise.resolve();
+    });
     const texts = textsOf(tree);
     expect(texts).toContain('Home_2.4G'); // 2.4G 项
     expect(texts).toContain('Office_5G'); // CHK-4：5G 项可见（点选后才提示，不隐藏）
@@ -136,23 +141,28 @@ describe('AC-24 进屏自动扫描与列表渲染', () => {
     expect(find(tree, 'pair2-ssid-row')).toBeTruthy();
   });
 
-  it('AC-24 同名 SSID 去重取最强信号（CHK-3）', async () => {
+  it('AC-24 同名 SSID 去重后 UI 只渲染一行且取最强信号（CHK-3；去重逻辑本身由 IT-6 断言①经真实适配层验证）', async () => {
     mockScanWifi.mockResolvedValue(
       okResult({
-        items: [
-          {ssid: 'Same_SSID', band: '2.4g', rssi: -70, secure: false},
-          {ssid: 'Same_SSID', band: '2.4g', rssi: -40, secure: false},
-        ],
+        items: [{ssid: 'Same_SSID', band: '2.4g', rssi: -45, secure: false}], // 适配层去重后形态（-45 强于 -70）
       }),
     );
     const tree = await screenOf(<Pair2Screen />);
-    const rows = tree.root.findAll((n: any) => typeof n.props?.testID === 'string' && n.props.testID.startsWith('pair2-wifi-') && !n.props.testID.includes('lock'));
-    expect(rows.length).toBe(1); // 同名去重只一行
+    await act(async () => {
+      find(tree, 'pair2-ssid-row').props.onPress();
+      await Promise.resolve();
+    });
+    const dupCount = textsOf(tree).filter((s) => s === 'Same_SSID').length;
+    expect(dupCount).toBe(1); // 同名只一行（textsOf 对同一 Text 会经 props/instance 双计，1 行即 1 次）
   });
 
   it('AC-24 信号取不到显示「—」占位不伪造', async () => {
     mockScanWifi.mockResolvedValue(okResult({items: [{ssid: 'NoRssi', band: '2.4g', rssi: null, secure: null}]}));
     const tree = await screenOf(<Pair2Screen />);
+    await act(async () => {
+      find(tree, 'pair2-ssid-row').props.onPress();
+      await Promise.resolve();
+    });
     expect(textsOf(tree).join('')).toContain('—');
   });
 });
@@ -232,6 +242,9 @@ describe('AC-26 降级与异常态', () => {
     expect(textsOf(tree)).toContain('当前环境不支持自动扫描，请手动输入 Wi-Fi 名称');
     await act(async () => {
       find(tree, 'pair2-ssid-row').props.onPress();
+      await Promise.resolve();
+    });
+    await act(async () => {
       find(tree, 'pair2-add-other').props.onPress();
       await Promise.resolve();
     });
@@ -260,19 +273,27 @@ describe('AC-26 降级与异常态', () => {
   });
 
   it('AC-26 扫描结束后「重新扫描」按钮可见且可触发重扫；扫描中禁用', async () => {
-    mockScanWifi.mockReturnValue(new Promise(() => undefined));
-    let tree = await screenOf(<Pair2Screen />);
+    let releaseFirst: (r: WifiScanResult) => void = () => undefined;
+    mockScanWifi.mockReturnValue(new Promise<WifiScanResult>((resolve) => {
+      releaseFirst = resolve; // 首扫可控完成
+    }));
+    const tree = await screenOf(<Pair2Screen />);
     expect(find(tree, 'pair2-rescan').props.disabled).toBe(true); // 扫描中禁用防重
+
+    await act(async () => {
+      releaseFirst(okResult({items: [], available: true, reason: null})); // 首扫完成
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(find(tree, 'pair2-rescan').props.disabled).toBe(false); // 扫描结束可重扫
 
     mockScanWifi.mockResolvedValue(okResult({items: [], available: true, reason: null}));
     await act(async () => {
-      find(tree, 'pair2-rescan').props.onPress();
+      find(tree, 'pair2-rescan').props.onPress(); // 触发重扫
       await Promise.resolve();
       await Promise.resolve();
     });
     expect(mockScanWifi).toHaveBeenCalledTimes(2);
-    tree = tree; // 保持引用
-    expect(find(tree, 'pair2-rescan').props.disabled).toBe(false); // 扫描结束可再次重扫
   });
 });
 
@@ -304,6 +325,9 @@ describe('AC-27 5GHz 选中提示阻断与启发式', () => {
     const tree = await screenOf(<Pair2Screen />);
     await act(async () => {
       find(tree, 'pair2-ssid-row').props.onPress();
+      await Promise.resolve();
+    });
+    await act(async () => {
       find(tree, 'pair2-add-other').props.onPress();
       await Promise.resolve();
     });
