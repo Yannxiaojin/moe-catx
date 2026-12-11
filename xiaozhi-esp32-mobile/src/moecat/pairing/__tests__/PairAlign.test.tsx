@@ -122,7 +122,8 @@ beforeEach(() => {
   mockStatus.mockReset();
   mockStatus.mockImplementation(() => () => undefined); // 默认空订阅
   mockScan.mockResolvedValue([DEVICE]);
-  mockScanWifi.mockResolvedValue([]);
+  // 〔20261209_wifi-scan-list〕scanWifi 改 WifiScanResult 归一结果（AC-24/AC-26）
+  mockScanWifi.mockResolvedValue({items: [], available: true, reason: null});
   mockCurrentSsid.mockReturnValue(null);
 });
 
@@ -243,9 +244,13 @@ describe('AC-18 Pair2 对齐原型', () => {
 
   it('AC-18 SSID 含 5G 关键词阻断提交；正常提交 configure 一次并进 Pair3', async () => {
     const tree = await screenOf(<Pair2Screen />);
-    // SSID 输入在展开面板内（选择按钮形态）——先展开再填
+    // SSID 手填框经「添加其它网络」展开（20261209_wifi-scan-list / CHK-5：点选锁定 + 手填唯一入口）
     await act(async () => {
       find(tree, 'pair2-ssid-row').props.onPress();
+      await Promise.resolve();
+    });
+    await act(async () => {
+      find(tree, 'pair2-add-other').props.onPress();
       await Promise.resolve();
     });
     await act(async () => {
@@ -268,8 +273,15 @@ describe('AC-18 Pair2 对齐原型', () => {
     expect(mockNavigateTo).toHaveBeenCalledWith('Pair3');
   });
 
-  it('AC-18 展开 SSID 面板呈现设备扫描列表并可点选回显', async () => {
-    mockScanWifi.mockResolvedValue(['Home_2.4G', 'Office_2.4G']);
+  it('AC-18 展开 SSID 面板呈现手机扫描列表并可点选回显（20261209_wifi-scan-list：结果对象形态）', async () => {
+    mockScanWifi.mockResolvedValue({
+      items: [
+        {ssid: 'Home_2.4G', band: '2.4g', rssi: -40, secure: false},
+        {ssid: 'Office_2.4G', band: '2.4g', rssi: -55, secure: false},
+      ],
+      available: true,
+      reason: null,
+    });
     const tree = await screenOf(<Pair2Screen />);
     await act(async () => {
       find(tree, 'pair2-ssid-row').props.onPress();

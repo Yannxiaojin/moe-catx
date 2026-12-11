@@ -10,7 +10,7 @@
 | 页面ID | 页面 | 类别 / pageName | 动作 | 开发方式 | 入口 | 核心控件 | 回链 |
 |---|---|---|---|---|---|---|---|
 | UI-C1 | Pair1 搜索设备 | sub / `Pair1` | 修改（占位→实装） | 自绘（RN 原型复刻，DEC-3） | 首页添加设备卡 / 离线重新配网 | 脉冲动画 + 设备卡 + 重新搜索 | F-1 / AC-1/2/9 |
-| UI-C2 | Pair2 连接 Wi-Fi | sub / `Pair2` | 修改（占位→实装） | 自绘（DEC-3） | Pair1「连接」 | SSID 按钮 + 密码输入 + 显隐 + 2.4GHz 提示 | F-1 / AC-1/3 |
+| UI-C2 | Pair2 连接 Wi-Fi | sub / `Pair2` | 修改（扫描列表增量） | 自绘（DEC-3） | Pair1「连接」 | SSID 选择区（进屏自动扫描全量列表：SSID + 信号 + 锁标，点选锁定；末尾「添加其它网络」手填入口）+ 密码输入 + 显隐 + 2.4GHz 提示 | F-1 / AC-1/3/AC-18/AC-24~AC-27 |
 | UI-C3 | Pair3 连接中 | sub / `Pair3` | 修改（占位→实装） | 自绘（DEC-3） | Pair2「下一步」 | 进度环 + 四阶段列表 + 取消 | F-1/F-2 / AC-1/5/6/11/12 |
 | UI-C4 | Pair4 配网完成 | sub / `Pair4` | 修改（占位→实装） | 自绘（DEC-3） | Pair3 成功 | 成功图 + 三信息胶囊 + 开始使用 | F-1/F-3 / AC-1/7/14/16 |
 
@@ -22,11 +22,14 @@
 src/moecat/pairing/
 ├── index.ts                  # UI-C1~C4 域出口
 ├── Pair1Screen.tsx           # UI-C1：脉冲 + 设备卡 + 重新搜索（DEC-3 自绘）
-├── Pair2Screen.tsx           # UI-C2：SSID/密码表单 + 2.4GHz 提示
+├── Pair2Screen.tsx           # UI-C2：SSID 扫描列表 + 自定义输入 + 密码 + 2.4GHz 提示（修改）
 ├── Pair3Screen.tsx           # UI-C3：进度环 + 四阶段 + 取消
 ├── Pair4Screen.tsx           # UI-C4：成功胶囊 + 开始使用
-├── types.ts                  # 配网会话/发现项/凭据/阶段事件类型
-├── api.ts                    # 模块签名（scan/connect/configure/cancel/status）
+├── types.ts                  # 配网会话/发现项/凭据/阶段事件/扫描项类型（修改）
+├── wifi/
+│   ├── scanner.ts            # (新增) 手机原生扫描适配：权限门 + 频段透传 + SSID 去重 + 幂等
+│   └── scanner.web.ts        # (新增) Web 能力门降级（返回 unavailable，手填仍可用）
+├── api.ts                    # 模块签名（scan/connect/configure/cancel/status/scanWifi 归一）
 ├── i18n-entries.ts           # 文案键登记处 pair.*
 └── ble/
     ├── blufi.ts              # 标准 BluFi 帧编解码 + 安全握手
@@ -73,23 +76,30 @@ __tests__/it/PairProvisionIT.test.tsx # (新增) 集成测试
 - **页头**：Pair2；类别 sub；入口 = UI-C1「连接」；回链 F-1/AC-1/AC-3；动作 = 修改。
 - **开发方式**：自绘（DEC-3）。
 - **寻址与注册**：注册 key `Pair2`；owner 改判同上。
-- **核心组件**：① `ScreenShell` + 根视图 `bg`；② 表单卡（SSID 选择按钮 + 密码 `TextInput` + 显隐按钮）；③ 提交控制器；④ 无弹窗（可选项内联）。
-- **表单区**：
+- **核心组件**：① `ScreenShell` + 根视图 `bg`；② 表单卡（SSID 选择区 = 进屏自动扫描的 2.4GHz 网络列表 + 自定义 `TextInput`，密码 `TextInput` + 显隐按钮）；③ 提交控制器 + 扫描订阅控制器（进屏触发一次扫描、卸载退订）；④ 无弹窗（候选内联展开）。
+- **表单区**（`20261209_wifi-scan-list` 改写 Wi-Fi 名称来源）：
 
 | 字段 | 字段 key | 控件类型 | 必填 | 校验 | 联动 |
 |---|---|---|---|---|---|
-| Wi-Fi 名称 | `ssid` | 选择按钮（可手填/可选设备扫描列表） | 是 | 非空、仅 2.4GHz | 点按展开可选项 |
+| Wi-Fi 名称 | `ssid` | 扫描候选列表（全量含 5GHz；每行 SSID + 信号强/弱 + 加密锁标；点选后锁定）＋ 列表末尾「添加其它网络」链接 → 展开自定义 `TextInput` | 是 | 非空、仅 2.4GHz（5GHz 项可见可点选，选中提示不支持并阻断；手填启发式并存） | 进屏自动扫描；点选即锁定不可直接改；改值只能经「添加其它网络」手填；扫描不可用降级为该入口手填 |
 | Wi-Fi 密码 | `password` | `TextInput`（secure 切换） | 是 | 非空 | 显隐切换不改写实际值 |
 
+- **扫描候选列表数据源**：`wifi/scanner.ts` 归一后的 `WifiScanResult`（`data-model.md` §2.5/§2.6）——`available=false` 时渲染对应降级提示（能力不可用/权限拒绝/失败）、不渲染空列表；`items` 为全量候选（含 5GHz，按 SSID 去重取最强），每行渲染 SSID + 信号强/弱（`pair.wifi.signal_strong`/`weak`）+ 加密锁标（icon）。扫描中显示 `pair.wifi.scanning`；空结果显示 `pair.wifi.scan_empty`。点选 5GHz 项后显示 `pair.wifi.band_5g_unsupported` 并禁用下一步（AC-27）。列表末尾常驻「添加其它网络」（`pair.wifi.add_other`）链接，点击展开手填 `TextInput`（AC-25 / CHK-5）。
 - **按钮**：
 
 | 按钮 | key | 归属 | 显示/禁用 | 行为 | 目标 | 成功后 | 失败 | 回链 |
 |---|---|---|---|---|---|---|---|---|
 | 显隐密码 | `pair.wifi.eye` | 前端自绘 | 常驻 | 本地切换 | — | 文本在明文/掩码间切换 | — | AC-1 |
-| 下一步 | `pair.wifi.next` | 前端自绘 | 两字段非空才可点 | 调接口 + 跳转 | `api.configure(ssid,pwd)` → `Pair3` | 进 Pair3（不以写入成功判成功） | 就地提示 | AC-3 |
+| 扫描候选行 | 列表项（动态 SSID，非文案键） | 前端自绘 | 扫描有结果时逐项呈现（含 5GHz 项） | 本地填入并锁定 | — | `ssid` = 点选 SSID 且锁定不可直接改；5GHz 项提示不支持并禁用下一步；不触发下发 | — | AC-24/AC-25/AC-27 |
+| 添加其它网络 | `pair.wifi.add_other` | 前端自绘 | 列表末尾常驻（点选锁定后仍可见） | 展开自定义 SSID 输入框 | — | 手填 SSID 作为新取值 | — | AC-25 |
+| 重新扫描 | `pair.wifi.rescan` | 前端自绘 | 扫描结束（含空/失败）可见 | 调扫描适配层重扫 | `wifi/scanner.ts` | 清空旧结果重扫 | 就地提示并保持「添加其它网络」可用 | AC-24/AC-26 |
+| 下一步 | `pair.wifi.next` | 前端自绘 | 两字段非空且非 5GHz 才可点 | 调接口 + 跳转 | `api.configure(ssid,pwd)` → `Pair3` | 进 Pair3（不以写入成功判成功） | 就地提示 | AC-3/AC-25/AC-27 |
 
-- **交互四态**：加载 = 提交期间按钮禁用；空数据 = 表单空；错误 = 校验失败提示；无权限 = 不适用。
-- **变更记录**：`20261202_ble-provisioning` 由占位改为实装（AC-1/AC-3）。
+- **交互四态**：加载 = 扫描中提示 + 提交期间按钮禁用；空数据 = 扫描无结果提示（「添加其它网络」仍可用）；错误 = 扫描失败/权限拒绝降级提示 + 校验失败提示 + 选 5GHz 时 `pair.wifi.band_5g_unsupported` 并禁用下一步；无权限 = 扫描能力门关闭时降级「添加其它网络」手填 + `pair.wifi.scan_unavailable`/`pair.wifi.scan_permission`（AC-26）。
+- **变更记录**：
+- `20261202_ble-provisioning` 由占位改为实装（AC-1/AC-3）。
+- `20261209_wifi-scan-list` Wi-Fi 名称来源改为「手机侧自动扫描列表点选 + 自定义手填并存」，补扫描中/空/降级提示与重新扫描入口（AC-18/AC-24~AC-27）。
+- `20261209_wifi-scan-list`（CHK-1/4/5 回流）列表全量含 5GHz 且每行渲染信号 + 锁标；点选后锁定，改值只能经列表末尾「添加其它网络」手填；选 5GHz 提示不支持并阻断（AC-18/AC-24/AC-25/AC-27）。
 
 ### UI-C3 Pair3 连接中
 
@@ -126,6 +136,8 @@ __tests__/it/PairProvisionIT.test.tsx # (新增) 集成测试
 | 1 | Pair2 表单 → `api.configure()` → 标准 BluFi 下发 | 显式参数（ssid/password） | 凭据不下发 | IP-2 |
 | 2 | BluFi 阶段事件 → `api.status()` → Pair3 进度环 | 订阅回调 | 进度环不动 | IP-3 |
 | 3 | Pair1 `api.connect()` → 配网会话 → Pair2/Pair3 | 会话上下文（内存） | 后续屏拿不到设备 | IP-1 |
+| 4 | Pair2 进屏 → `wifi/scanner.ts` 手机扫描适配 → `WifiScanResult` → Pair2 列表 | 显式调用 + 归一结果对象（内存） | 列表不渲染 / 降级提示不出 | IP-6 |
+| 5 | Pair2 列表点选（锁定）/「添加其它网络」手填 → `ssid` 本地态 → `api.configure(ssid,password)` | 显式参数（ssid/password） | 凭据不下发 / 值来源不一致 | IP-6 |
 
 ## 5. 模块契约附录（mobile 侧）
 
@@ -151,6 +163,7 @@ __tests__/it/PairProvisionIT.test.tsx # (新增) 集成测试
 | `configure` | `(ssid: string, pwd: string) => Promise<void>` | 经标准 BluFi 安全下发凭据 |
 | `cancel` | `() => Promise<void>` | 断开 BLE、结束会话、清理扫描 |
 | `status` | `(listener: (e: ProvStageEvent) => void) => () => void` | 订阅阶段事件，返回退订函数 |
+| `scanWifi`（`20261209_wifi-scan-list` 登记） | `() => Promise<WifiScanResult>` | 手机侧扫描归一结果（列表 + 可用态 + 原因）；进屏调用一次，5GHz 已过滤，能力不可用时返回 `available=false`（AC-24/AC-26）；测试装配经注入钩子提供结果，不作为生产数据源语义 |
 
 ### 5.4 编排与错误语义
 
@@ -174,6 +187,18 @@ __tests__/it/PairProvisionIT.test.tsx # (新增) 集成测试
 - **变更项**：UI-C1 补「逐元素布局」表（设备图 `pair.device` 实拍图 + 双环 + 虚线圈 / 编号渐变卡片 / 布局顺序 / 重搜同行），覆盖 AC-17「设备图 SVG 复刻」措辞；新增 **1 个资源登记项** `pair.device`（复用 `src/assets/images/home/expr-device.jpg`，owner `20261207_pair1-visual-align`）；i18n 零新增键（编号卡片复用 `pair.search.hint1/2/3`、序号 UI 层渲染，搜索标题复用 `pair.search.found_header` 的 `{count}` 插值）。
 - **对端同步**：`spec.md`（F-CHA-05 / AC-23）、`integration-test.md`（TC-CHA-04）、`checklist.md` 本需求分节、`loop-state.json`（新建）。
 
+### 5.8 手机侧扫描回写（20261209_wifi-scan-list，UI-CHA-05）
+
+- **状态** `pending-impl-sync`｜**batchId** `20261209_wifi-scan-list-b1`｜方向：用户截图纠偏→UI（用户「自动扫描并列出当前手机所有 wifi，以列表呈现，支持选择，同时支持自定义输入」）。
+- **变更项**：UI-C2 表单区 Wi-Fi 名称由「选择按钮 + 手填 + 设备扫描列表」改为「进屏自动扫描的手机可见 2.4GHz 网络列表（点选填入）+ 常驻自定义输入框（手填覆盖）」；新增扫描中/空结果/能力不可用/权限拒绝/扫描失败提示与「重新扫描」按钮，`scanWifi` 归一签名入 §5.3；新增 7 个文案键（含重新扫描）。
+- **对端同步**：`spec.md`（F-CHA-06 / AC-24~AC-27）、`design.md`（D-CHA-04）、`data-model.md`（DM-CHA-04）、`integration-test.md`（TC-CHA-05）。
+
+### 5.9 裁定回流（20261209_wifi-scan-list CHK-1/4/5，UI-CHA-06）
+
+- **状态** `pending-impl-sync`｜**batchId** `20261209_wifi-scan-list-b1`｜方向：用户裁定回流。
+- **变更项**：UI-C2 扫描列表全量呈现（含 5GHz）+ 每行信号强/弱 + 加密锁标；点选后 SSID 锁定、改值只能经列表末尾「添加其它网络」链接；选 5GHz 提示 `pair.wifi.band_5g_unsupported` 并禁用下一步；按钮表新增「添加其它网络」行、重扫提示口径更新；对账表新增 4 键（`add_other`/`band_5g_unsupported`/`signal_strong`/`signal_weak`）。
+- **对端同步**：`spec.md`（F-CHA-07）、`design.md`（D-CHA-05）、`data-model.md`（DM-CHA-05）、`integration-test.md`（TC-CHA-06）｜关联 AC-18/AC-24/AC-25/AC-27。
+
 ## 6. 文案/资源键集对账表
 
 > 事实源：原型 Pair1~4 逐屏可见文案。片段类型逐类核对，G1~G3 缺口计数须全为 0。
@@ -192,6 +217,16 @@ __tests__/it/PairProvisionIT.test.tsx # (新增) 集成测试
 | 行标题 | Pair2 | Wi-Fi 名称 / Wi-Fi 密码 | `pair.wifi.ssid` / `pair.wifi.password` | data-model §3 | UI-C2 |
 | 输入占位 | Pair2 | 请输入 Wi-Fi 密码 | `pair.wifi.password` | data-model §3 | UI-C2 |
 | 注记 | Pair2 告警条 | 不支持 5GHz 网络… | `pair.wifi.band_hint` | data-model §3 | UI-C2 |
+| 状态文案 | Pair2 扫描中 | 正在扫描附近的 Wi-Fi… | `pair.wifi.scanning` | data-model §3 | UI-C2 |
+| 空态 | Pair2 扫描无结果 | 没有发现可用的 2.4GHz Wi-Fi | `pair.wifi.scan_empty` | data-model §3 | UI-C2 |
+| 错误/降级 | Pair2 能力不可用（Web/iOS） | 当前环境不支持自动扫描，请手动输入 Wi-Fi 名称 | `pair.wifi.scan_unavailable` | data-model §3 | UI-C2 |
+| 错误/降级 | Pair2 权限拒绝 | 需要开启位置/Wi-Fi 权限才能自动扫描，请手动输入 | `pair.wifi.scan_permission` | data-model §3 | UI-C2 |
+| 错误/降级 | Pair2 扫描失败 | Wi-Fi 扫描失败，请重试或手动输入 | `pair.wifi.scan_failed` | data-model §3 | UI-C2 |
+| 输入提示 | Pair2 自定义输入 | 或手动输入 Wi-Fi 名称 | `pair.wifi.custom_hint` | data-model §3 | UI-C2 |
+| 按钮 | Pair2 | 重新扫描 | `pair.wifi.rescan` | data-model §3 | UI-C2 |
+| 链接 | Pair2 列表末尾 | 添加其它网络 | `pair.wifi.add_other` | data-model §3 | UI-C2 |
+| 提示 | Pair2 选中 5GHz | 不支持 5GHz，仅支持 2.4GHz | `pair.wifi.band_5g_unsupported` | data-model §3 | UI-C2 |
+| 状态 | Pair2 列表信号 | 强 / 弱 | `pair.wifi.signal_strong` / `pair.wifi.signal_weak` | data-model §3 | UI-C2 |
 | 按钮 | Pair2 | 下一步 | `pair.wifi.next` | data-model §3 | UI-C2 |
 | 状态文案 | Pair3 | 40% / 请保持手机靠近小泡泡… | 动态百分比 + `pair.connect.hint` | data-model §3 | UI-C3 |
 | 行标题 | Pair3 四阶段 | 蓝牙已连接 / 发送网络信息 / 设备连接 Wi-Fi / 绑定到你的账号 | `pair.connect.stage1~4` | data-model §3 | UI-C3 |
