@@ -31,7 +31,8 @@ let manager: BleManagerType | null = null;
 function getManager(): BleManagerType | null {
   if (!isBleModuleAvailable()) return null;
   if (!manager) {
-    // 动态 require：库为纯原生模块，静态 import 会让 Web/Jest 装配在解析期崩
+    // 动态 require：库为纯原生模块，静态 import 会让 Web/Jest 装配在解析期崩（设计决策，非疏漏）
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
     const mod = require('react-native-ble-plx') as {BleManager: new () => BleManagerType};
     manager = new mod.BleManager();
   }

@@ -348,7 +348,10 @@ describe('PairNativeLink（真机 BLE 通路）', () => {
     const normalEmpty = '未发现附近设备，请确认设备已通电并靠近';
     expect(text).toContain(locationOff);
     expect(text).not.toContain(normalEmpty);
-    // 「添加其它网络」手填入口仍可用（AC-26 语义不变）
+    // 「添加其它网络」手填入口仍可用（AC-26 语义不变）：点 SSID 行展开面板后可见
+    await act(async () => {
+      findAll(tree, 'pair2-ssid-row')[0].props.onPress?.();
+    });
     expect(findAll(tree, 'pair2-add-other').length).toBeGreaterThan(0);
     expect(findAll(tree, 'pair2-next').length).toBeGreaterThan(0);
   });

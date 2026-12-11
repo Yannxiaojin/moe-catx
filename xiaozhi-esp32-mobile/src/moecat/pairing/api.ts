@@ -30,7 +30,7 @@ import {
   setSessionKeyBytes,
   translateStageEvent,
 } from './ble/blufi';
-import {bleAvailable, nativeScanSource, SCAN_TIMEOUT_MS, scanDevices, type BleScanSource} from './ble/scanner';
+import {bleAvailable, nativeScanSource, scanDevices, type BleScanSource} from './ble/scanner';
 import {beginSession, currentConnectionId, endSession, rotateConnection, session, setSsid, updateStage} from './ble/session';
 import {connectGatt, disconnectGatt, isBleModuleAvailable, onDisconnected, onNotifyBytes, writeFrameBytes} from './ble/native';
 import type {BleDeviceItem, FailureReason, ProvisionStageEvent, Unsubscribe, WifiScanResult} from './types';

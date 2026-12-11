@@ -50,13 +50,15 @@ function signalLabel(rssi: number | null, t: (k: 'pair.wifi.signal_strong' | 'pa
   return rssi >= -60 ? t('pair.wifi.signal_strong') : t('pair.wifi.signal_weak');
 }
 
-/** 降级/异常提示文案键（AC-26：reason → 明确提示，不静默无响应） */
-function degradedKey(reason: NonNullable<WifiScanResult['reason']>): 'pair.wifi.scan_unavailable' | 'pair.wifi.scan_permission' | 'pair.wifi.scan_failed' {
+/** 降级/异常提示文案键（AC-26：reason → 明确提示，不静默无响应；AC-35 位置服务关专文案） */
+function degradedKey(reason: NonNullable<WifiScanResult['reason']>): 'pair.wifi.scan_unavailable' | 'pair.wifi.scan_permission' | 'pair.wifi.scan_failed' | 'pair.wifi.location_off' {
   switch (reason) {
     case 'unavailable':
       return 'pair.wifi.scan_unavailable';
     case 'permissionDenied':
       return 'pair.wifi.scan_permission';
+    case 'locationOff':
+      return 'pair.wifi.location_off'; // AC-35：位置服务关（区别于权限拒绝文案）
     default:
       return 'pair.wifi.scan_failed';
   }
