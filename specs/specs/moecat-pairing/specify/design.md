@@ -116,13 +116,21 @@ xiaozhi-esp32-mobile/
 
 **目标**：把「测试装配才能跑」的配网链路换成真机可跑（F-4 / AC-28~AC-36）。固件与服务端零改动；协议语义（INV-1~5、阶段事件、成功判据）不变，只换驱动源。
 
-### 6.1 固件契约事实（已读 `moe_bluetooth.cc/.h` 核实，U-1/U-2 收敛）
+### 6.1 固件契约事实（〔D-CHA-02〕已对 `moe_bluetooth.cc` + IDF `blufi_prf.c`/`esp_rom_crc.c` **逐段源码核实**，U-1/U-2 收敛）
 
 - 固件为 **IDF 官方 esp_blufi 框架（NimBLE 路径）** + 自定义 security 回调（negotiate/encrypt/decrypt/checksum）。
 - GATT：esp_blufi 标准服务——服务 `0xFFA0`；写特征 `0xFFA1`（手机→设备，write-without-response）；notify 特征 `0xFFA2`（设备→手机）。
-- 帧格式（esp_blufi 标准）：`SOF(0x09) + (VER<<4)|FC + SEQ + LEN(2B LE) + DATA + CRC16(2B LE) + EOF(0x0A)`；FC bit0=encrypted、bit1=checksum；**校验为 CRC16-CCITT（poly 0x1021，init 0x55AA）**——既有 blufi.ts 注释「CRC8」系笔误，本期纠为 CRC16。
-- DH：**ffdhe3072**（自公钥/共享密钥各 384B，PSK 32B，`DH_PARAM_LEN_MAX 1024B`）——JS `BigInt` 可承载（DEC-2 选纯 JS 成立，U-2 关闭）。
-- 协商帧序（固件 `kDhNegotiateDataHandler`）：控制帧 `0x00`（安全模式=1）→ `0x01` 两段式：`[0x00]+len(2B)`（参数长度）→ `[0x01]+P(384B)+G+手机公钥(384B)`；固件算共享密钥 → **派生 AES 密钥（MD5(share_key[:16])→psk→AES-CTR）**。IV 口径以固件 encrypt/decrypt 回调实现为准（实现期精读 psa_cipher 调用段确定，防臆造）。
+- 帧格式（GATT 在线字节，源＝IDF `struct blufi_hdr{type,fc,seq,data_len}` + `esp_blufi_send_encap` 原样 notify/send，**无 SOF、无 VER、无 EOF**）：
+
+  `TYPE(1B) | FC(1B) | SEQ(1B) | LEN(1B ≤255) | DATA(LEN B) | [CRC(2B LE) 仅 FC.CHECK 时]`
+
+  - `TYPE = BLUFI_BUILD_TYPE(type,subtype) = (type&0x03) | (subtype<<2)`（如 SET_SEC_MODE→0x04、DATA_NEG→0x01、STA_SSID→0x09、STA_PASSWD→0x0D）；
+  - `FC`：bit0=ENC、bit1=CHECK、bit2=DIR_E2P（手机→固件为 0）、bit3=REQ_ACK、bit4=FRAG；
+  - **LEN 为单字节**（≤255，超长由 FRAG 分片承接）——既有字符串域 IT 所用「SOF/VER|FC/LEN 2B/EOF」口径系凭文档记忆转写、与实际 GATT 载荷不符，本期纠偏（字符串域保留不动，仅字节域按本契约）。
+- 校验与加密顺序（源＝`blufi_prf.c` 发送/接收路径）：**CRC 先算（对明文 DATA）→ 附加 DATA 尾 → 若加密则仅加密 DATA（LEN 字节），CRC 字段不加密**；接收侧先解密 DATA 再验 CRC。CRC = `esp_crc16_be(0, &seq, len+2)`（源＝`moe_bluetooth.cc::_crc_checksum`）——`esp_crc16_be` 初值 0 等效内部 0xFFFF，即 **CRC-16/CCITT-FALSE（poly 0x1021）**；覆盖范围 = `SEQ(1B)+LEN(1B)+DATA(NB)`（即从 SEQ 起 len+2 字节）；CRC 字段 **2B 小端**。
+- DH：**ffdhe3072**（自公钥/共享密钥各 384B，`DH_PARAM_LEN_MAX 1024B`）——JS `BigInt` 可承载（DEC-2 选纯 JS 成立，U-2 关闭）。
+- 协商帧序（固件 `kDhNegotiateDataHandler`，均为 DATA_NEG 帧 `type=0x01`）：先安全模式控制帧 `TYPE=0x04, DATA=[0x01]`（安全模式=1）→ `[0x00]+参数长度(2B **大端**)` → `[0x01]+P(384B)+G+手机公钥(384B)`；固件 `psa_raw_key_agreement` 算共享密钥 → **AES 密钥 = SHA-256(share_key 全量) 32B（AES-256-CTR）**（源＝`psa_hash_compute(PSA_ALG_SHA_256, share_key, share_len,…)` + `PSK_LEN=32`；原「MD5(share[:16])→psk 16B」系凭记忆转写，纠偏）。
+- IV 口径（源＝`setup_cipher` 域分隔实现，已按约定精读 psa_cipher 段落定稿）：**两条会话级连续 CTR 流**——固件→手机方向 IV = `SHA-256("blufi_enc"‖share_key)[:16]`，手机→固件方向 IV = `SHA-256("blufi_dec"‖share_key)[:16]`；`psa_cipher_update` 跨帧推进 counter（帧头 iv8 形参被固件显式忽略 `(void)iv8`）。JS 侧复刻：手机发送帧用 dec 流（连续推进），手机解密固件帧用 enc 流（连续推进），同方向跨帧不得重置。
 - 广播名 `Xiaozhi-Blufi` 与 JS 过滤口径一致（系统蓝牙 UI 显示小写为转写，过滤做大小写不敏感兜底，AC-30）。
 
 ### 6.2 分层接线（四层，单向依赖）
@@ -150,6 +158,7 @@ xiaozhi-esp32-mobile/
 
 ## 变更记录
 
+- `20261211_ble-native-link/D-CHA-02`｜状态 `pending-impl-sync`｜batchId `20261211_ble-native-link-b1`｜方向：实现期暴露 SPEC 事实错误回流（I-4.4.1）｜变更项：§6.1 三处契约纠偏——① 帧格式改为 GATT 在线实际字节 `TYPE|FC|SEQ|LEN(1B)|DATA|[CRC(2B LE)]`（无 SOF/VER/EOF、LEN 单字节）；② CRC 纠为 `esp_crc16_be(0,·)`（≡ CRC-16/CCITT-FALSE，poly 0x1021，覆盖 SEQ+LEN+DATA，2B LE，先算 CRC 后加密且 CRC 不加密）；③ 密钥派生纠为 SHA-256(share_key 全量)→psk 32B（AES-256），IV 纠为 SHA-256("blufi_enc"/"blufi_dec"‖share_key)[:16] 域分隔双 CTR 连续流｜原因：原口径凭官方文档记忆转写、未经源码逐段核实；已对 `moe_bluetooth.cc` + IDF `blufi_prf.c`/`esp_rom_crc.c`/`blufi_int.h` 核实纠偏｜对端同步：`data-model.md`（DM-CHA-02）、`integration-test.md`（TC-CHA-02）、`tasks.md`（T30/T33）、`loop-state.json`｜关联 AC-31/AC-32。
 - `20261211_ble-native-link/D-CHA-01`｜状态 `pending-impl-sync`｜batchId `20261211_ble-native-link-b1`｜方向：新需求（B 完整闭环）｜变更项：新增 §6（固件契约事实核实 / 四层接线 / 权限降级矩阵 / 改动文件清单）；U-1/U-2 收敛关闭（esp_blufi 标准 + ffdhe3072 BigInt 可承载）；CRC8 笔误纠 CRC16-CCITT(init 0x55AA)；CHK-4 推荐修正为 `Linking.openSettings`（零原生）｜对端同步：`spec.md`（F-CHA-01 / F-4 / AC-28~36）、`data-model.md`（DM-CHA-01）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-01）、`integration-test.md`（TC-CHA-01）｜关联 AC-28~AC-36。
 - `20261209_wifi-scan-list/D-CHA-05`｜状态 `pending-impl-sync`｜batchId `20261209_wifi-scan-list-b1`｜方向：用户裁定回流（CHK-1/4/5）｜变更项：结论 8 降级/幂等/列表口径改写（添加其它网络手填、点选锁定、信号+锁标、SSID 去重）、结论 9 从「5GHz 过滤」改为「全量呈现 + 点选 5G 提示阻断」、目录树 scanner 职责改频段透传+去重｜对端同步：`spec.md`（F-CHA-07 / AC-18/AC-24~AC-27）、`data-model.md`（DM-CHA-05）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-06）、`integration-test.md`（TC-CHA-06）｜关联 AC-18/AC-24~AC-27。
 - `20261209_wifi-scan-list/D-CHA-04`｜状态 `pending-impl-sync`｜batchId `20261209_wifi-scan-list-b1`｜方向：需求→设计｜变更项：新增结论 8（手机原生扫描数据源 / 第三方选型 / 降级 / 幂等 / 零改动面）、结论 9（5GHz 频段过滤 + 启发式兜底），技术上下文、目录树、复杂度表同步｜对端同步：`spec.md`（F-CHA-06 / AC-24~AC-27）、`data-model.md`（DM-CHA-04）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-05）、`integration-test.md`（TC-CHA-05）｜关联 AC-24~AC-27。

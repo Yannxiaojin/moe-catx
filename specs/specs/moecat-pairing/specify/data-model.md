@@ -89,6 +89,13 @@
 | `cancelled` | 用户取消 | AC-12 |
 | `unknown` | 其它（通用提示） | F-2 |
 
+### 2.8 传输域运行时结构（20261211_ble-native-link 新增，D-CHA-02 源码口径）
+
+| 结构 | 字段 | 含义·口径 | 必填 |
+|---|---|---|---|
+| `BluFiByteFrame` | `bytes: Uint8Array` | 帧字节流（GATT 载荷）：`TYPE(1B)\|FC(1B)\|SEQ(1B)\|LEN(1B)\|DATA\|[CRC(2B LE)]`——**无 SOF/VER/EOF**；`encodeFrame` 编码产物、`BluFiFrameAssembler` 重组产物（D-CHA-02） | 是 |
+| `HandshakeContext` | `privateKey: bigint`、`publicKey: Uint8Array(384B)`、`sharedKey: Uint8Array(384B)`、`psk: Uint8Array(32B)` | DH ffdhe3072 派生上下文；`psk = SHA-256(sharedKey 全量)`（AES-256 密钥）；IV 为派生量不落结构：enc=SHA-256("blufi_enc"‖sharedKey)[:16]、dec=SHA-256("blufi_dec"‖sharedKey)[:16]；仅内存态、会话结束即弃，不持久化（D-CHA-02） | 是 |
+
 ## 3. 文案键集登记（pair.*）
 
 > 键名规则沿用 `moecat-app` DEC-12：`<域>.<语义>` 点分小写英文；键集为字面量联合，取值表为唯一文案出处。本组件为 `pair.*` 域登记处，取值写入 `zh.ts`/`en.ts`（实现阶段）。
@@ -113,5 +120,6 @@
 
 - `20261203_pair-align/DM-CHA-03`｜状态 `pending-impl-sync`｜batchId `20261203_pair-align-b1`｜方向：需求→数据（AC-20 会话真实 SSID）｜变更项：§2.1 `ProvisionSession` 新增 `ssid: string | null` 字段（configure 写入、Pair4 展示、不含密码）｜对端同步：`spec.md`（F-CHA-03 / AC-20）、`design.md`（D-CHA-03）、`types.ts` 实现同步。
 - `20261209_wifi-scan-list/DM-CHA-05`｜状态 `pending-impl-sync`｜batchId `20261209_wifi-scan-list-b1`｜方向：用户裁定回流（CHK-1/4/5）｜变更项：`WifiScanItem` band/rssi/secure 口径改为全量呈现 + 信号/锁标必渲染，`WifiScanResult.items` 改全量含 5G 去重，文案键集新增 `add_other`/`band_5g_unsupported`/`signal_strong`/`signal_weak` 4 键｜对端同步：`spec.md`（F-CHA-07）、`design.md`（D-CHA-05）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-06）、`integration-test.md`（TC-CHA-06）｜关联 AC-24/AC-25/AC-27。
+- `20261211_ble-native-link/DM-CHA-02`｜状态 `pending-impl-sync`｜batchId `20261211_ble-native-link-b1`｜方向：实现期暴露 SPEC 事实错误回流（I-4.4.1）｜变更项：§2.8 落齐 DM-CHA-01 应新增而未落正文的传输域结构，并按源码口径修正——`BluFiByteFrame` 帧描述改为 `TYPE|FC|SEQ|LEN(1B)|DATA|[CRC(2B LE)]`（无 SOF/VER/EOF）；`HandshakeContext.psk` 改 `Uint8Array(32B)`（SHA-256(sharedKey 全量)，AES-256），IV 改「派生量不落结构、enc/dec 域分隔双 CTR 流」｜原因：与 D-CHA-02 同源｜对端同步：`design.md`（D-CHA-02）、`integration-test.md`（TC-CHA-02）、`tasks.md`（T30/T33）｜关联 AC-31/AC-32。
 - `20261211_ble-native-link/DM-CHA-01`｜状态 `pending-impl-sync`｜batchId `20261211_ble-native-link-b1`｜方向：新需求（真机 BLE 通路）｜变更项：**零 DDL、零 vp-config**（BLE 配网不落任何表/实体/字典）；§2 新增传输域运行时结构口径——`BluFiByteFrame{bytes: Uint8Array}`（帧字节流，SOF/VER|FC/SEQ/LEN/CRC16/EOF 编解码产物）与 `HandshakeContext{privateKey: bigint, publicKey: Uint8Array(384B), sharedKey: Uint8Array(384B), psk: Uint8Array(16B)}`（DH ffdhe3072 派生上下文，仅内存态、会话结束即弃，不持久化）；文案键集 `pair.*` 新增 3 键（`pair.ble.disabled_hint`/`pair.ble.open_setting`/`pair.wifi.location_off`）｜对端同步：`spec.md`（F-CHA-01 / F-4 / AC-28~36）、`design.md`（D-CHA-01 §6）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-01）、`integration-test.md`（TC-CHA-01）｜关联 AC-28~AC-36。
 - `20261209_wifi-scan-list/DM-CHA-04`｜状态 `pending-impl-sync`｜batchId `20261209_wifi-scan-list-b1`｜方向：需求→数据（手机侧 Wi-Fi 扫描）｜变更项：新增运行时结构 `WifiScanItem`（§2.5）/ `WifiScanResult`（§2.6），无持久化字段/表/字典（仍无 DM-n）；文案键集 `pair.*` 新增扫描中/空/不可用/权限/失败/自定义提示 6 键｜对端同步：`spec.md`（F-CHA-06 / AC-24~AC-27）、`design.md`（D-CHA-04）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-05）｜关联 AC-24/AC-26。

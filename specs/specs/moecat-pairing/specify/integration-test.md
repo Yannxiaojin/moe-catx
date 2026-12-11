@@ -91,10 +91,10 @@
 ### IP-8 帧编解码与握手向量（AC-31/AC-32 支撑）｜ P1 ｜ IT-8（向量档，`PairNativeLinkIT` 内）
 
 - **链路**：`blufi.ts` 字节域 `encodeFrame`/`BluFiFrameAssembler`/CRC16/DH 派生/AES-CTR ↔ 固件帧格式逐字节一致。
-- **真实依赖**：固定向量表（源＝固件 esp_blufi 协议常量与 `moe_bluetooth.cc` 安全回调实现回放；SOF/VER|FC/CRC16(init 0x55AA)/EOF 由协议常量给出，P/G 用 RFC ffdhe3072 标准值）。
-- **断言**：① 同一控制帧的编码字节与向量逐字节一致；② 分包样本重组还原完整帧且 seq 校验生效；③ 同一对 (priv, peer_pub) 的 BigInt 模幂结果与向量一致；④ 同一 (share, iv) 的 AES-CTR 密文与向量一致；⑤ 畸形帧（CRC 错/长度溢出）被拒绝。
+- **真实依赖**：固定向量表（源＝固件实现回放：`moe_bluetooth.cc` security 回调 + IDF `blufi_prf.c`/`esp_rom_crc.c`/`blufi_int.h` 协议常量——帧格式 `TYPE|FC|SEQ|LEN(1B)|DATA|[CRC(2B LE)]`（无 SOF/VER/EOF）、CRC=CCITT-FALSE(poly 0x1021) 覆盖 SEQ+LEN+DATA、psk=SHA-256(share_key) 32B、IV=SHA-256("blufi_enc"/"blufi_dec"‖share_key)[:16] 域分隔双 CTR 流、P/G 取 RFC ffdhe3072 标准值）。
+- **断言**：① 同一控制帧的编码字节与向量逐字节一致；② 分包样本重组还原完整帧且 seq 校验生效；③ 同一对 (priv, peer_pub) 的 BigInt 模幂结果与向量一致；④ 同一 (psk, iv) 的 AES-CTR 密文与向量一致；⑤ 畸形帧（CRC 错/长度溢出）被拒绝。
 - **为什么单元测试抓不到**：单测可断言各函数，但「与固件逐字节互通」这一耦合契约需要以固件回放向量为准的向量档固定，防两侧各自自洽却互不相认。
-- **装配同构声明**：向量直接取自固件实现回放（非 JS 侧自造），同构成立。
+- **装配同构声明**：向量直接取自固件实现回放（对固件源码逐段核实后用独立实现（Python/手工）重放生成，非 JS 侧自造），同构成立。
 
 - **执行**：IT 一律 `*IT` 后缀（Jest `__tests__/it/`），③ IMPLEMENT 阶段 C 交付闸门前实跑一次。
 - **跳过 ≠ 通过**：外部依赖不可达时跳过并登记原因；交付报告写明跳过条数。
@@ -118,6 +118,7 @@
 
 ## 变更记录
 
+- `20261211_ble-native-link/TC-CHA-02`｜状态 `pending-impl-sync`｜batchId `20261211_ble-native-link-b1`｜方向：实现期暴露 SPEC 事实错误回流（I-4.4.1）｜变更项：IP-8 真实依赖与装配同构声明按源码核实纠偏——向量口径改为帧 `TYPE|FC|SEQ|LEN(1B)|DATA|[CRC(2B LE)]`（无 SOF/VER/EOF）、CRC=CCITT-FALSE 覆盖 SEQ+LEN+DATA、psk=SHA-256(share_key) 32B、IV=SHA-256(domain‖share_key)[:16] 域分隔双 CTR 流；断言④ (share,iv) 改 (psk,iv)｜原因：与 D-CHA-02 同源（文档记忆转写未源码核实）｜对端同步：`design.md`（D-CHA-02）、`data-model.md`（DM-CHA-02）、`tasks.md`（T30/T33）｜关联 AC-31/AC-32。
 - `20261211_ble-native-link/TC-CHA-01`｜状态 `pending-impl-sync`｜batchId `20261211_ble-native-link-b1`｜方向：新需求（B 完整闭环）｜变更项：矩阵新增 IP-7（真机端到端真实链路档，原「本期不做」升级条件触发）与 IP-8（帧编解码/握手向量档）；本期不做表真机握手行转执行；IT-7 手工档 + IT-8 向量档定义｜对端同步：`spec.md`（F-CHA-01 / AC-28~AC-36）、`design.md`（D-CHA-01）｜关联 AC-28~AC-36。
 
 - `20261209_wifi-scan-list/TC-CHA-06`｜状态 `pending-impl-sync`｜batchId `20261209_wifi-scan-list-b1`｜方向：用户裁定回流（CHK-1/4/5）｜变更项：IP-6/IT-6 断言①改为 2.4G+5G 混合样本均渲染 + rssi/secure 渲染强/弱与锁标 + 同名去重；断言②改为点选锁定 + 「添加其它网络」手填；断言③手填入口改名；断言④改为点选 5G 项提示并阻断（原「5G 过滤不渲染」作废）｜对端同步：`spec.md`（F-CHA-07）、`design.md`（D-CHA-05）、`data-model.md`（DM-CHA-05）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-06）｜关联 AC-24/AC-25/AC-27。

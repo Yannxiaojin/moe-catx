@@ -9,11 +9,11 @@
     "designReady": true
   },
   "planState": {
-    "architecture": "真机 BLE 通路四层接线：L1 ble/native.ts（唯一原生出口，封装 react-native-ble-plx 权限/适配器/扫描/GATT）→ L2 能力门与权限接真 → L3 blufi.ts 字节域（帧序列化/CRC16-CCITT(0x1021,init 0x55AA)/分包/BigInt ffdhe3072 DH/AES-CTR，双域共存：字符串域保留供既有 IT）→ L4 api.ts 接真（scanWifi 原生 BLE 源）；UI 补蓝牙未开/位置服务引导块（3 文案键）",
+    "architecture": "真机 BLE 通路四层接线：L1 ble/native.ts（唯一原生出口，封装 react-native-ble-plx 权限/适配器/扫描/GATT）→ L2 能力门与权限接真 → L3 blufi.ts 字节域（帧序列化/CRC-CCITT-FALSE(0x1021)/分包/BigInt ffdhe3072 DH/SHA-256 派生/AES-CTR，双域共存：字符串域保留供既有 IT）→ L4 api.ts 接真（scanWifi 原生 BLE 源）；UI 补蓝牙未开/位置服务引导块（3 文案键）",
     "keyContracts": [
-      "固件契约：esp_blufi(NimBLE) 服务 UUID 0xFFA0、写 0xFFA1、notify 0xFFA2；帧 SOF(0x09)+SEQ+LEN(2B LE)+DATA+CRC16+EOF(0x0A)",
-      "协商帧序 0x00 安全模式 → 0x01 两段式（[0x00]+len → [0x01]+P+G+手机公钥）；MD5(share[:16])→psk 16B→AES-CTR",
-      "HandshakeContext{privateKey:bigint, publicKey/shareKey:384B, psk:16B}；BluFiByteFrame{bytes:Uint8Array}",
+      "固件契约〔D-CHA-02 源码口径〕：esp_blufi(NimBLE) 服务 UUID 0xFFA0、写 0xFFA1、notify 0xFFA2；GATT 帧 = TYPE(1B)|FC(1B)|SEQ(1B)|LEN(1B)|DATA|[CRC(2B LE)]（无 SOF/VER/EOF）",
+      "CRC=esp_crc16_be(0,·)（≡CCITT-FALSE poly 0x1021）覆盖 SEQ+LEN+DATA、2B LE、先算 CRC 后加密且 CRC 不加密；协商帧序 TYPE=0x04 安全模式 → DATA_NEG 两段式（[0x00]+len(2B 大端) → [0x01]+P+G+手机公钥）；psk=SHA-256(share_key 全量) 32B AES-256；IV=SHA-256(\"blufi_enc\"/\"blufi_dec\"‖share_key)[:16] 域分隔双 CTR 连续流（跨帧推进、iv8 忽略）",
+      "HandshakeContext{privateKey:bigint, publicKey/shareKey:384B, psk:32B}；BluFiByteFrame{bytes:Uint8Array}",
       "AC-28~AC-36 九条（能力门接真/权限分支/扫描过滤 RSSI 降序/GATT 连接/DH 握手/加密下发/notify 阶段驱动/Wi-Fi 列表接真/未开引导 Linking.openSettings）",
       "IP-7 / IT-7 真机端到端真实链路档；IP-8 / IT-8 帧编解码/握手向量档"
     ],
@@ -21,16 +21,19 @@
   },
   "pendingSteps": [],
   "lastVerify": {
-    "round": 9,
-    "result": "SPEC 出口 7c 确认：CHK-1~4/DEC-1~4 全按推荐裁定并 7b 回流（AC-36 改写补 Linking.openSettings、checklist 删空移除）；批次 20261211_ble-native-link-b1 冻结、currentStep 置 IMPLEMENT",
-    "note": "需求 20261211_ble-native-link 进入实现；worktree /home/leiyf/esp/xiaozhi-esp32-ble-native-link"
+    "round": 10,
+    "result": "实现期暴露 SPEC 事实错误回流（D-CHA-02/DM-CHA-02/TC-CHA-02）：帧格式/CRC/派生/IV 四处契约经固件与 IDF 源码逐段核实纠偏；feedback 候选已登记；T29 已提交",
+    "note": "回流转 T30/T31 测试先红；worktree /home/leiyf/esp/xiaozhi-esp32-ble-native-link"
   },
   "pendingChangeIds": [
     "20261211_ble-native-link/F-CHA-01",
     "20261211_ble-native-link/D-CHA-01",
     "20261211_ble-native-link/DM-CHA-01",
     "20261211_ble-native-link/UI-CHA-01",
-    "20261211_ble-native-link/TC-CHA-01"
+    "20261211_ble-native-link/TC-CHA-01",
+    "20261211_ble-native-link/D-CHA-02",
+    "20261211_ble-native-link/DM-CHA-02",
+    "20261211_ble-native-link/TC-CHA-02"
   ],
   "openBatch": {
     "batchId": "20261211_ble-native-link-b1",
@@ -40,7 +43,10 @@
       "20261211_ble-native-link/D-CHA-01",
       "20261211_ble-native-link/DM-CHA-01",
       "20261211_ble-native-link/UI-CHA-01",
-      "20261211_ble-native-link/TC-CHA-01"
+      "20261211_ble-native-link/TC-CHA-01",
+      "20261211_ble-native-link/D-CHA-02",
+      "20261211_ble-native-link/DM-CHA-02",
+      "20261211_ble-native-link/TC-CHA-02"
     ],
     "frozenAt": "2026-12-11",
     "deliveredAt": null
@@ -52,7 +58,7 @@
     "branch": "xiaozhi-esp32-ble-native-link",
     "mergedAt": null
   },
-  "changeSeq": 6,
+  "changeSeq": 9,
   "batches": [
     {
       "batchId": "20261211_ble-native-link-b1",
@@ -63,8 +69,11 @@
         "20261211_ble-native-link/D-CHA-01",
         "20261211_ble-native-link/DM-CHA-01",
         "20261211_ble-native-link/UI-CHA-01",
-        "20261211_ble-native-link/TC-CHA-01"
-      ]
-    }
-  ]
+        "20261211_ble-native-link/TC-CHA-01",
+        "20261211_ble-native-link/D-CHA-02",
+        "20261211_ble-native-link/DM-CHA-02",
+        "20261211_ble-native-link/TC-CHA-02"
+        ]
+        }
+        ]
 }

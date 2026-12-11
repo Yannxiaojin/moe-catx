@@ -257,7 +257,7 @@
 
 ## 20261211_ble-native-link 真机 BLE 通路接线（在途）
 
-本需求目标：把配网链路驱动源从测试注入换成真机可用——能力门/权限接真、真实 BLE 扫描与 GATT 连接、esp_blufi 帧字节域编解码（CRC16-CCITT poly 0x1021 init 0x55AA）、ffdhe3072 BigInt DH 握手 + AES-CTR 加密下发、notify 阶段事件真实驱动、手机 Wi-Fi 列表接真 + 位置服务引导、蓝牙未开引导块（`Linking.openSettings()`）；固件与服务端零改动。四层接线：L1 `ble/native.ts`（新，唯一原生出口，封装 react-native-ble-plx）→ L2 能力门接真 → L3 blufi.ts 字节域（双域共存：字符串域保留供既有 IT）→ L4 api.ts 接真。
+本需求目标：把配网链路驱动源从测试注入换成真机可用——能力门/权限接真、真实 BLE 扫描与 GATT 连接、esp_blufi 帧字节域编解码（帧 `TYPE|FC|SEQ|LEN(1B)|DATA|[CRC(2B LE)]`，CRC=CCITT-FALSE poly 0x1021）、ffdhe3072 BigInt DH 握手（psk=SHA-256(share)）+ AES-CTR 加密下发、notify 阶段事件真实驱动、手机 Wi-Fi 列表接真 + 位置服务引导、蓝牙未开引导块（`Linking.openSettings()`）；固件与服务端零改动。四层接线：L1 `ble/native.ts`（新，唯一原生出口，封装 react-native-ble-plx）→ L2 能力门接真 → L3 blufi.ts 字节域（双域共存：字符串域保留供既有 IT）→ L4 api.ts 接真。
 本需求独立验证：`cd xiaozhi-esp32-mobile && node_modules/.bin/jest src/moecat/pairing __tests__/it/PairNativeLinkIT.test.tsx --silent` 全绿 + `node_modules/.bin/tsc --noEmit` 零新增错误 + `pnpm lint` 通过；IT-7 真机端到端实跑为手工档（外部依赖不可达时 SKIPPED(env) 登记，不伪造 PASS）。
 
 ### 地基
@@ -274,7 +274,7 @@
 ### 测试任务（前置，先跑失败）
 
 - [ ] T30 [P] 测试先红：IT-8 帧编解码/握手向量档（AC-31/AC-32 支撑）
-  - 输入：integration-test.md IP-8 断言①~⑤；design §6.1 固件契约事实（帧格式/CRC16-CCITT(0x1021, init 0x55AA)/ffdhe3072 P、G 标准值/MD5(share[:16])→psk→AES-CTR）；data-model `BluFiByteFrame`/`HandshakeContext`。
+  - 输入：integration-test.md IP-8 断言①~⑤；design §6.1 固件契约事实〔D-CHA-02 源码口径：帧 `TYPE|FC|SEQ|LEN(1B)|DATA|[CRC(2B LE)]` 无 SOF/VER/EOF、CRC=CCITT-FALSE(poly 0x1021) 覆盖 SEQ+LEN+DATA 2B LE、psk=SHA-256(share_key) 32B、IV=SHA-256("blufi_enc"/"blufi_dec"‖share_key)[:16] 域分隔双 CTR 流、ffdhe3072 P、G 标准值〕；data-model `BluFiByteFrame`/`HandshakeContext`。
   - 输出：`__tests__/it/PairNativeLinkIT.test.tsx`（IT-8 向量档 5 个 it）：`向量① encodeFrame 逐字节一致`、`向量② 分包样本重组还原完整帧且 seq 校验生效`、`向量③ (priv,peer_pub) BigInt 模幂与固件回放一致`、`向量④ (share,iv) AES-CTR 密文与向量一致`、`向量⑤ 畸形帧（CRC 错/长度溢出）被拒绝`；同时登记 IT-7 手工档执行说明（见 T36）。
   - 不变量：向量取自固件实现回放（esp_blufi 协议常量 + `moe_bluetooth.cc` 口径），非 JS 侧自造；断言到字节层（逐字节比较），不用浅断言；无端口、不连真机。
   - 验收点：↔ IP-8/IT-8（AC-31/AC-32 支撑）；先跑失败（实现前）→ 实现后转通过。
@@ -301,9 +301,9 @@
   - 验证命令：`cd xiaozhi-esp32-mobile && node_modules/.bin/jest src/moecat/pairing/__tests__/PairNativeLink.test.tsx --silent && node_modules/.bin/tsc --noEmit`
   - 依赖：T30, T31（先红）
 - [ ] T33 实现 L3 blufi.ts 字节域扩展（核心）
-  - 输入：design §6.2 第 3 条、§6.1 帧契约；data-model `BluFiByteFrame`/`HandshakeContext`；IP-8 向量表；CryptoJS 既有依赖（MD5/AES）。
-  - 输出：`blufi.ts` 扩展——`crc16(data): number`（CRC16-CCITT poly 0x1021 init 0x55AA）并纠正既有「CRC8」注释笔误；`encodeFrame(...): BluFiByteFrame`（SOF+VER|FC+SEQ+LEN(2B LE)+DATA+CRC16(2B LE)+EOF）；`BluFiFrameAssembler`（分包重组 + seq 校验 + 畸形帧拒绝）；DH 上下文（ffdhe3072 P/G 常量、BigInt 模幂派生 `HandshakeContext{privateKey,publicKey,sharedKey,psk}`）；AES-CTR 字节域加解密（WordArray↔Uint8Array 互转）+ MD5 密钥派生（MD5(share[:16])→psk 16B）。**双域共存**：既有字符串域 `buildFrame`/`setSessionKey` 等导出零改动（既有 IT 契约）。
-  - 不变量：不自研加密（CRC/DH 模幂按协议实现，AES/MD5 用 CryptoJS）；psk/共享密钥仅内存态会话结束即弃、不落日志；密码在握手完成前不以明文出现在任何帧；IV 口径实现期以固件 encrypt/decrypt 回调（psa_cipher 段）为准，不臆造——如固件源与设计口径冲突，停下回流设计（implement 元纪律）。
+  - 输入：design §6.2 第 3 条、§6.1 帧契约〔D-CHA-02 源码口径〕；data-model `BluFiByteFrame`/`HandshakeContext`；IP-8 向量表；CryptoJS 既有依赖（SHA256/AES）。
+  - 输出：`blufi.ts` 扩展——`crc16(data): number`（CRC-16/CCITT-FALSE，poly 0x1021、等效 `esp_crc16_be(0,·)`）并纠正既有「CRC8」注释笔误；`encodeFrame(...): BluFiByteFrame`（`TYPE|FC|SEQ|LEN(1B)|DATA|[CRC(2B LE)]`，无 SOF/VER/EOF；CRC 对明文 DATA 先算、附加 DATA 尾，若加密仅加密 DATA）；`BluFiFrameAssembler`（分包重组 + seq 校验 + 畸形帧拒绝）；DH 上下文（ffdhe3072 P/G 常量、BigInt 模幂派生 `HandshakeContext{privateKey,publicKey,sharedKey,psk}`，psk=SHA-256(sharedKey 全量) 32B）；AES-CTR 字节域加解密（WordArray↔Uint8Array 互转）+ SHA-256 密钥/IV 派生（IV=SHA-256("blufi_enc"/"blufi_dec"‖sharedKey)[:16] 域分隔双 CTR 连续流，同方向跨帧推进不重置）。**双域共存**：既有字符串域 `buildFrame`/`setSessionKey` 等导出零改动（既有 IT 契约）。
+  - 不变量：不自研加密（CRC/DH 模幂按协议实现，AES/SHA256 用 CryptoJS）；psk/共享密钥仅内存态会话结束即弃、不落日志；密码在握手完成前不以明文出现在任何帧。
   - 验收点：↔ AC-31/AC-32；T30 五个向量 it 转绿。
   - 文件范围：允许 `src/moecat/pairing/ble/blufi.ts`；禁止其它文件。
   - 验证命令：`cd xiaozhi-esp32-mobile && node_modules/.bin/jest __tests__/it/PairNativeLinkIT.test.tsx src/moecat/pairing --silent && node_modules/.bin/tsc --noEmit`
