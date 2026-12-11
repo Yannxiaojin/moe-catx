@@ -1,6 +1,6 @@
 {
   "feature": "moecat-pairing",
-  "currentStep": "SPEC",
+  "currentStep": "IMPLEMENT",
   "specState": {
     "specPath": "specs/specs/moecat-pairing/specify/spec.md",
     "frCount": 3,
@@ -9,61 +9,21 @@
     "designReady": true
   },
   "planState": {
-    "architecture": "手机侧 Wi-Fi 原生扫描适配层（wifi/scanner.ts + .web.ts 降级），归一为 WifiScanResult；扫描全量呈现（含 5GHz）并按 SSID 去重，点选即锁定，改值只能经列表末尾「添加其它网络」手填；5GHz 项可见可点选但选中提示不支持并阻断提交；BluFi 协议链路/会话/固件/服务端零改动",
+    "architecture": "真机 BLE 通路四层接线：L1 ble/native.ts（唯一原生出口，封装 react-native-ble-plx 权限/适配器/扫描/GATT）→ L2 能力门与权限接真 → L3 blufi.ts 字节域（帧序列化/CRC16-CCITT(0x1021,init 0x55AA)/分包/BigInt ffdhe3072 DH/AES-CTR，双域共存：字符串域保留供既有 IT）→ L4 api.ts 接真（scanWifi 原生 BLE 源）；UI 补蓝牙未开/位置服务引导块（3 文案键）",
     "keyContracts": [
-      "api.scanWifi(): Promise<WifiScanResult>（进屏一次、全量含 5GHz、SSID 去重、available=false 降级）",
-      "WifiScanItem{ssid,band,rssi,secure} / WifiScanResult{items,available,reason}",
-      "AC-24 信号强/弱 + 加密锁标；AC-25 点选锁定 + pair.wifi.add_other 手填；AC-27 选 5GHz 提示阻断（不隐藏）",
-      "IP-6 / IT-6 PairWifiScanIT（装配链档，桩扫描源）"
+      "固件契约：esp_blufi(NimBLE) 服务 UUID 0xFFA0、写 0xFFA1、notify 0xFFA2；帧 SOF(0x09)+SEQ+LEN(2B LE)+DATA+CRC16+EOF(0x0A)",
+      "协商帧序 0x00 安全模式 → 0x01 两段式（[0x00]+len → [0x01]+P+G+手机公钥）；MD5(share[:16])→psk 16B→AES-CTR",
+      "HandshakeContext{privateKey:bigint, publicKey/shareKey:384B, psk:16B}；BluFiByteFrame{bytes:Uint8Array}",
+      "AC-28~AC-36 九条（能力门接真/权限分支/扫描过滤 RSSI 降序/GATT 连接/DH 握手/加密下发/notify 阶段驱动/Wi-Fi 列表接真/未开引导 Linking.openSettings）",
+      "IP-7 / IT-7 真机端到端真实链路档；IP-8 / IT-8 帧编解码/握手向量档"
     ],
-    "pendingNote": "SPEC 出口 7b 完成：CHK-1~4/DEC-1~4 全按推荐裁定并回流（checklist 删空移除）；待 7c 二次确认进 IMPLEMENT"
+    "pendingNote": "7c 已确认（用户 2026-12-11 显式批准进入实现）；批次 frozen；进入 IMPLEMENT 阶段 A 拆任务"
   },
-  "pendingSteps": [
-    {
-      "step": "BLOCKED（交付收口步骤 3 合并）：git merge --no-ff 被主工作区在途未提交改动阻挡——package.json / pnpm-lock.yaml / src/moecat/i18n/locales/zh.ts / en.ts 属另一条在途需求未提交增量，与本需求改动重叠；已按例外处置：代码闭环已完成（分支 6 提交）、worktree 保留未清理、codeLocation 暂不置 merged。所需人工决策：用户先自行提交或暂存（stash）主工作区这 4 个在途文件后，重跑 `cd /home/leiyf/esp/xiaozhi-esp32 && git merge --no-ff xiaozhi-esp32-moecat-pairing`，随后按 C-收口序列继续（worktree remove → loop-state merged → changes.md 已交付 → 清 tasks 分节）。已试修复轮次：1（实测 merge 被拒，未用 --force、未动主工作区改动）",
-      "status": "blocked",
-      "dependsOn": [],
-      "outputs": [
-        "主工作区在途改动收尾后完成合并与归档"
-      ]
-    },
-    {
-      "step": "SPEC 步骤7a 呈报 CHK/DEC 待裁定清单",
-      "status": "completed",
-      "dependsOn": [],
-      "outputs": [
-        "specify/checklist.md 本需求分节 CHK-1~5 / DEC-1~3 已呈报并获裁定"
-      ]
-    },
-    {
-      "step": "SPEC 步骤7b 回流裁定结论并删除确认项",
-      "status": "completed",
-      "dependsOn": [
-        "SPEC 步骤7a 呈报 CHK/DEC 待裁定清单"
-      ],
-      "outputs": [
-        "spec/design/data-model/ui/integration-test 五份就地回写（F/D/DM/UI/TC-CHA-07/05/05/06/06）",
-        "changes 记录追加",
-        "checklist.md 已删除"
-      ]
-    },
-    {
-      "step": "SPEC 步骤7c 二次确认后冻结契约、置 IMPLEMENT",
-      "status": "pending",
-      "dependsOn": [
-        "SPEC 步骤7b 回流裁定结论并删除确认项"
-      ],
-      "outputs": [
-        "frozenBatch",
-        "currentStep=IMPLEMENT",
-        "changes.md 设计冻结"
-      ]
-    }
-  ],
+  "pendingSteps": [],
   "lastVerify": {
-    "round": 8,
-    "result": "IMPLEMENT 阶段 B 完成：T22~T28 全绿（pairing 单测 + PairAlignIT/PairProvisionIT/PairWifiScanIT 共 38 用例全过、tsc 零新增、eslint 0 error）；IT-6 测试类已回填 integration-test.md；真机 Android 扫描实跑登记「本期不做」SKIPPED(env)",
-    "note": "需求 20261209_wifi-scan-list 编码收尾；worktree /home/leiyf/esp/xiaozhi-esp32-moecat-pairing"
+    "round": 9,
+    "result": "SPEC 出口 7c 确认：CHK-1~4/DEC-1~4 全按推荐裁定并 7b 回流（AC-36 改写补 Linking.openSettings、checklist 删空移除）；批次 20261211_ble-native-link-b1 冻结、currentStep 置 IMPLEMENT",
+    "note": "需求 20261211_ble-native-link 进入实现；worktree /home/leiyf/esp/xiaozhi-esp32-ble-native-link"
   },
   "pendingChangeIds": [
     "20261211_ble-native-link/F-CHA-01",
@@ -73,21 +33,16 @@
     "20261211_ble-native-link/TC-CHA-01"
   ],
   "openBatch": {
-    "batchId": "20261209_wifi-scan-list-b1",
+    "batchId": "20261211_ble-native-link-b1",
     "lifecycle": "frozen",
     "members": [
-      "F-CHA-06",
-      "F-CHA-07",
-      "D-CHA-04",
-      "D-CHA-05",
-      "DM-CHA-04",
-      "DM-CHA-05",
-      "UI-CHA-05",
-      "UI-CHA-06",
-      "TC-CHA-05",
-      "TC-CHA-06"
+      "20261211_ble-native-link/F-CHA-01",
+      "20261211_ble-native-link/D-CHA-01",
+      "20261211_ble-native-link/DM-CHA-01",
+      "20261211_ble-native-link/UI-CHA-01",
+      "20261211_ble-native-link/TC-CHA-01"
     ],
-    "frozenAt": "2026-12-10",
+    "frozenAt": "2026-12-11",
     "deliveredAt": null
   },
   "frozenBatch": null,
@@ -102,7 +57,7 @@
     {
       "batchId": "20261211_ble-native-link-b1",
       "requirement": "20261211_ble-native-link",
-      "state": "open",
+      "state": "frozen",
       "pendingChangeIds": [
         "20261211_ble-native-link/F-CHA-01",
         "20261211_ble-native-link/D-CHA-01",

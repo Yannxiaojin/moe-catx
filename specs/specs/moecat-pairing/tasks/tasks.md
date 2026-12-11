@@ -254,3 +254,109 @@
 提交边界：T22 一个提交；T23/T24（测试先红）各一个提交；T25/T26/T27 各一个提交；T28 一个提交。全部落分支 `xiaozhi-esp32-moecat-pairing`。
 可并行组：{T22, T23, T24}（T23/T24 在 T22 后）；依赖顺序：T22 → {T23, T24} → T25 → T26 → T27 → T28。
 执行说明：T23/T24 与 T25~T27 共享 pairing 模块同一逻辑闭环、验证命令同源（jest 同目录），按串行执行并行收益低于集成成本，退串行（implement 并行纪律第 8 条兜底）。
+
+## 20261211_ble-native-link 真机 BLE 通路接线（在途）
+
+本需求目标：把配网链路驱动源从测试注入换成真机可用——能力门/权限接真、真实 BLE 扫描与 GATT 连接、esp_blufi 帧字节域编解码（CRC16-CCITT poly 0x1021 init 0x55AA）、ffdhe3072 BigInt DH 握手 + AES-CTR 加密下发、notify 阶段事件真实驱动、手机 Wi-Fi 列表接真 + 位置服务引导、蓝牙未开引导块（`Linking.openSettings()`）；固件与服务端零改动。四层接线：L1 `ble/native.ts`（新，唯一原生出口，封装 react-native-ble-plx）→ L2 能力门接真 → L3 blufi.ts 字节域（双域共存：字符串域保留供既有 IT）→ L4 api.ts 接真。
+本需求独立验证：`cd xiaozhi-esp32-mobile && node_modules/.bin/jest src/moecat/pairing __tests__/it/PairNativeLinkIT.test.tsx --silent` 全绿 + `node_modules/.bin/tsc --noEmit` 零新增错误 + `pnpm lint` 通过；IT-7 真机端到端实跑为手工档（外部依赖不可达时 SKIPPED(env) 登记，不伪造 PASS）。
+
+### 地基
+
+- [ ] T29 地基：文案键 3 个 + 译文
+  - 输入：data-model DM-CHA-01（`pair.ble.disabled_hint`/`pair.ble.open_setting`/`pair.wifi.location_off`）；ui.md §7.1/§7.2 引导块口径；既有 `i18n-entries.ts`/`locales/{zh,en}.ts` 结构。
+  - 输出：`src/moecat/pairing/i18n-entries.ts` 追加 3 键；`locales/zh.ts`/`en.ts` 补译文（zh：「蓝牙未开启，请先开启手机蓝牙」/「去开启」/「未获取到附近的 Wi-Fi，请检查定位服务是否开启（扫描 Wi-Fi 需要定位权限）」口径按 ui §7；en 同义）。
+  - 不变量：既有 `pair.*` 键零改动；文案零字面量（屏只经键）；无 DDL/vp-config。
+  - 验收点：↔ AC-35/AC-36 的文案支撑；验证命令见下。
+  - 文件范围：允许 `src/moecat/pairing/i18n-entries.ts`、`src/moecat/i18n/locales/{zh,en}.ts`；禁止其它文件。
+  - 验证命令：`cd xiaozhi-esp32-mobile && node_modules/.bin/tsc --noEmit && node_modules/.bin/jest __tests__/moecat/i18n.test.ts --silent`
+  - 依赖：无
+
+### 测试任务（前置，先跑失败）
+
+- [ ] T30 [P] 测试先红：IT-8 帧编解码/握手向量档（AC-31/AC-32 支撑）
+  - 输入：integration-test.md IP-8 断言①~⑤；design §6.1 固件契约事实（帧格式/CRC16-CCITT(0x1021, init 0x55AA)/ffdhe3072 P、G 标准值/MD5(share[:16])→psk→AES-CTR）；data-model `BluFiByteFrame`/`HandshakeContext`。
+  - 输出：`__tests__/it/PairNativeLinkIT.test.tsx`（IT-8 向量档 5 个 it）：`向量① encodeFrame 逐字节一致`、`向量② 分包样本重组还原完整帧且 seq 校验生效`、`向量③ (priv,peer_pub) BigInt 模幂与固件回放一致`、`向量④ (share,iv) AES-CTR 密文与向量一致`、`向量⑤ 畸形帧（CRC 错/长度溢出）被拒绝`；同时登记 IT-7 手工档执行说明（见 T36）。
+  - 不变量：向量取自固件实现回放（esp_blufi 协议常量 + `moe_bluetooth.cc` 口径），非 JS 侧自造；断言到字节层（逐字节比较），不用浅断言；无端口、不连真机。
+  - 验收点：↔ IP-8/IT-8（AC-31/AC-32 支撑）；先跑失败（实现前）→ 实现后转通过。
+  - 文件范围：允许 `__tests__/it/PairNativeLinkIT.test.tsx`；禁止改源码。
+  - 验证命令：`cd xiaozhi-esp32-mobile && node_modules/.bin/jest __tests__/it/PairNativeLinkIT.test.tsx --silent`（实现前 expected FAIL）
+  - 依赖：无
+- [ ] T31 [P] 测试先红：原生通路单测（AC-28/AC-29/AC-30/AC-31/AC-35/AC-36 可机判子集）
+  - 输入：spec.md 上述 AC 判定句；design §6.2 L1/L2 口径、§6.3 权限降级矩阵；ui.md §7.1/§7.2。
+  - 输出：`src/moecat/pairing/__tests__/PairNativeLink.test.tsx`，测试名带 AC 号：`AC-28` 能力门三与（权限+适配器+模块，任一缺失即 false；Web 恒 false 且不触发原生调用）；`AC-29` API 分支权限请求（Android 12+ SCAN/CONNECT、API<31 FINE_LOCATION）+ 拒绝归 `permissionDenied` + 再进可重试；`AC-30` 广播名大小写不敏感过滤 + RSSI 降序 + 超时空列表 + 友好名 `Moe-Cat X`；`AC-31` 重复连接同一设备只建立一次 + 断开归 `deviceDisconnected`；`AC-33` 下发帧为密文形态（抓 L1 写入断言不含明文 SSID/密码，字节域加密帧）+ 每字段一次语义（AC-6）不变；`AC-34` notify 上报驱动阶段事件（注入设备 notify 字节流 → 重组 → `translateStageEvent`）+ 重复事件幂等 + 仅 `wifiOk` 判成功；`AC-35` Wi-Fi 空结果+位置服务关 → `pair.wifi.location_off` 专文案（与普通空态可区分）；`AC-36` 蓝牙未开引导块渲染（提示 + 「去开启」按钮触发 `Linking.openSettings`）+ 开启后引导块消失且重搜可用。
+  - 不变量：mock `react-native-ble-plx` 与 `react-native`（Linking）模块，不桩掉 `ble/native.ts`/`ble/scanner.ts`/屏组件自身；断言到调用参数/文案键/能力门返回值层；无真实蓝牙/端口。
+  - 验收点：↔ AC-28/AC-29/AC-30/AC-31/AC-35/AC-36；先跑失败 → 实现后转通过。
+  - 文件范围：允许 `src/moecat/pairing/__tests__/PairNativeLink.test.tsx`；禁止改源码。
+  - 验证命令：`cd xiaozhi-esp32-mobile && node_modules/.bin/jest src/moecat/pairing/__tests__/PairNativeLink.test.tsx --silent`（实现前 expected FAIL）
+  - 依赖：T29（文案键）
+
+### 功能实现
+
+- [ ] T32 实现 L1 原生出口 ble/native.ts（核心）
+  - 输入：design §6.2 第 1 条；DEC-1（react-native-ble-plx ^3.5.1 已装）；§6.3 权限矩阵；data-model 运行时结构。
+  - 输出：`src/moecat/pairing/ble/native.ts`——`permissionState()`/`requestPermissions()`（Android 12+ `BLUETOOTH_SCAN`/`BLUETOOTH_CONNECT`，API<31 `ACCESS_FINE_LOCATION`）、`adapterState()`（蓝牙适配器开/关）、`scanAndWatch()`（RSSI 归集、广播名过滤入参化、超时可控）、`connect(deviceId)` + `discoverServices(0xFFA0)`、`writeCharacteristicWithoutResponse(0xFFA1)`、`monitorCharacteristic(0xFFA2)`（base64→`Uint8Array`）；模块级能力探测（动态 require，Web 恒 `unavailable`；iOS 同构分支返回 unavailable 本期不验收 U-3）。
+  - 不变量：唯一原生出口（blufi/api 屏层不得直接 import react-native-ble-plx）；权限请求可重复发起（不永久静默）；Web 不触发任何原生调用。
+  - 验收点：↔ AC-28/AC-29/AC-30/AC-31；T31 相关用例转绿。
+  - 文件范围：允许 `src/moecat/pairing/ble/native.ts`（新增）；禁止其它文件。
+  - 验证命令：`cd xiaozhi-esp32-mobile && node_modules/.bin/jest src/moecat/pairing/__tests__/PairNativeLink.test.tsx --silent && node_modules/.bin/tsc --noEmit`
+  - 依赖：T30, T31（先红）
+- [ ] T33 实现 L3 blufi.ts 字节域扩展（核心）
+  - 输入：design §6.2 第 3 条、§6.1 帧契约；data-model `BluFiByteFrame`/`HandshakeContext`；IP-8 向量表；CryptoJS 既有依赖（MD5/AES）。
+  - 输出：`blufi.ts` 扩展——`crc16(data): number`（CRC16-CCITT poly 0x1021 init 0x55AA）并纠正既有「CRC8」注释笔误；`encodeFrame(...): BluFiByteFrame`（SOF+VER|FC+SEQ+LEN(2B LE)+DATA+CRC16(2B LE)+EOF）；`BluFiFrameAssembler`（分包重组 + seq 校验 + 畸形帧拒绝）；DH 上下文（ffdhe3072 P/G 常量、BigInt 模幂派生 `HandshakeContext{privateKey,publicKey,sharedKey,psk}`）；AES-CTR 字节域加解密（WordArray↔Uint8Array 互转）+ MD5 密钥派生（MD5(share[:16])→psk 16B）。**双域共存**：既有字符串域 `buildFrame`/`setSessionKey` 等导出零改动（既有 IT 契约）。
+  - 不变量：不自研加密（CRC/DH 模幂按协议实现，AES/MD5 用 CryptoJS）；psk/共享密钥仅内存态会话结束即弃、不落日志；密码在握手完成前不以明文出现在任何帧；IV 口径实现期以固件 encrypt/decrypt 回调（psa_cipher 段）为准，不臆造——如固件源与设计口径冲突，停下回流设计（implement 元纪律）。
+  - 验收点：↔ AC-31/AC-32；T30 五个向量 it 转绿。
+  - 文件范围：允许 `src/moecat/pairing/ble/blufi.ts`；禁止其它文件。
+  - 验证命令：`cd xiaozhi-esp32-mobile && node_modules/.bin/jest __tests__/it/PairNativeLinkIT.test.tsx src/moecat/pairing --silent && node_modules/.bin/tsc --noEmit`
+  - 依赖：T30（先红）
+- [ ] T34 实现 L2+L4 接线（scanner 能力门 + api 接真）
+  - 输入：design §6.2 第 2/4/5 条；§6.3 降级矩阵；既有 `ble/scanner.ts`（`bleAvailable`/`setBleAvailableForTest` 钩子）与 `api.ts`（`setBleTransportForTest`/`receiveStage` 结构）。
+  - 输出：`ble/scanner.ts`——`bleAvailable()` 改为 L1 能力三与（权限 + 适配器开启 + 模块可用），`setBleAvailableForTest` 钩子保留（IT 装配档依赖）；`api.ts`——`scan()` 数据源接 L1 真扫描（过滤逻辑/友好名不变）、`connect()` 真连接 + 服务发现（`beginSession` 保持）、`configure()` 的 transport 注入 L1 真实写、notify → `BluFiFrameAssembler` 重组 → `translateStageEvent`（`receiveStage` 幂等保持）；`wifi/scanner.ts`——空结果 + 位置服务关闭时 `reason` 映射位置服务关分支（驱动 AC-35 专文案）。
+  - 不变量：`setBleTransportForTest` 等既有测试钩子全部保留（装配档 IT-1~IT-6 不回退）；重复阶段事件幂等（AC-5）与成功判据 `wifiOk`（AC-6）语义不变；凭据不落本地/日志（INV-3）；既有 AC-1~AC-27 用例全绿。
+  - 验收点：↔ AC-28/AC-30~AC-34/AC-35；T31 相关用例转绿；既有全量回归零新增失败。
+  - 文件范围：允许 `src/moecat/pairing/ble/scanner.ts`、`src/moecat/pairing/api.ts`、`src/moecat/pairing/wifi/scanner.ts`；禁止其它文件。
+  - 验证命令：`cd xiaozhi-esp32-mobile && node_modules/.bin/jest src/moecat/pairing __tests__/it/PairNativeLinkIT.test.tsx --silent && node_modules/.bin/tsc --noEmit`
+  - 依赖：T32, T33
+- [ ] T35 实现 UI 引导块（Pair1 蓝牙未开 + Pair2 位置服务）
+  - 输入：ui.md §7.1/§7.2；T29 文案键；AC-36/AC-35。
+  - 输出：`Pair1Screen.tsx`——进屏能力门检测：权限已授但蓝牙适配器关 → 搜索按钮区上方就地引导块（`pair.ble.disabled_hint` + 「去开启」`pair.ble.open_setting` 按钮 → `Linking.openSettings()`），不发扫描、不静默空列表；适配器开启（返回 App 重查）后引导块移除恢复既有形态。`Pair2Screen.tsx`——扫描降级提示区新增位置服务关分支（`pair.wifi.location_off`）。
+  - 不变量：零色值/零文案字面量；AC-23 视觉结构不受影响（引导块仅新增插入）；既有 AC-17~AC-27 控件零删改；上行只经 api.ts。
+  - 验收点：↔ AC-35/AC-36；T31 相关用例转绿。
+  - 文件范围：允许 `src/moecat/pairing/Pair1Screen.tsx`、`src/moecat/pairing/Pair2Screen.tsx`；禁止其它文件。
+  - 验证命令：`cd xiaozhi-esp32-mobile && node_modules/.bin/jest src/moecat/pairing --silent && node_modules/.bin/tsc --noEmit && pnpm lint`
+  - 依赖：T34
+
+### 真机档与收尾
+
+- [ ] T36 IT-7 真机端到端实跑（手工档，外部依赖）
+  - 输入：integration-test.md IP-7 断言①~⑤；design §6 四层接线交付物。
+  - 输出：打 Android 包（debug/release）经 adb 安装真机（CLT-AL00）+ 固件板（已烧录 BluFi 配网固件）+ 局域网 AP（2.4GHz）实跑——扫描→连接→握手→加密下发→notify 推进至 wifiOk；`adb logcat` + 固件串口日志两侧取证；断言结果登记 `integration-test.md` 测试类落地核对节（PASS 证据或 SKIPPED(env) 原因）。
+  - 不变量：真机实跑即生产同构，无拍平；不伪造 PASS；跳过必须登记原因与条件。
+  - 验收点：↔ IP-7/IT-7（AC-30~AC-35 端到端）。
+  - 文件范围：允许 `specs/specs/moecat-pairing/specify/integration-test.md`（仅登记执行证据）；禁止改源码与 spec 口径。
+  - 验证命令：手工档（adb/logcat/串口取证），无 jest 断言；环境不可达时登记 SKIPPED(env)。
+  - 依赖：T35；外部依赖（真机/固件板/AP）不可达即按 SKIPPED(env) 处置并继续 T37
+- [ ] T37 完工自检与证据回填
+  - 输入：全部实现与测试。
+  - 输出：`pnpm test` 全绿、`tsc --noEmit`、`pnpm lint` 通过；`integration-test.md` IP-7/IP-8「测试类」列回填 `PairNativeLinkIT` 并登记执行证据；AC-28~AC-36 覆盖 grep 对账（每条 AC ≥1 个带号测试或 IT 断言/手工档登记）；loop-state lastVerify 更新。
+  - 不变量：不弱化断言、无跳过/弱化既有用例；无敏感数据入库；既有 AC-1~AC-27 零回退。
+  - 验收点：↔ AC-28~AC-36 + IP-7/IP-8。
+  - 文件范围：允许 `specs/specs/moecat-pairing/specify/integration-test.md`（回填）、`specs/specs/moecat-pairing/loop-state.json`（lastVerify）；验证命令：`cd xiaozhi-esp32-mobile && node_modules/.bin/jest --silent && node_modules/.bin/tsc --noEmit && pnpm lint`
+  - 依赖：T36
+
+可追溯映射（本需求增量）：
+
+| AC | 任务 | 集成点 | 任务 |
+|---|---|---|---|
+| AC-28 | T30(支撑)/T31/T32/T34 | IP-7 | T36（手工档）/T37 |
+| AC-29 | T31/T32 | IP-8 | T30/T33 |
+| AC-30 | T31/T32/T34 | | |
+| AC-31 | T30/T31/T32/T33/T34 | | |
+| AC-32 | T30/T33/T34 | | |
+| AC-33 | T31/T33/T34（T36 端到端） | | |
+| AC-34 | T31/T34（T36 端到端） | | |
+| AC-35 | T31/T34/T35 | | |
+| AC-36 | T31/T35 | | |
+
+提交边界：T29 一个提交；T30/T31（测试先红）各一个提交；T32/T33/T34/T35 各一个提交；T36（登记证据）一个提交；T37（回填自检）一个提交。全部落分支 `xiaozhi-esp32-ble-native-link`（worktree `/home/leiyf/esp/xiaozhi-esp32-ble-native-link`）。
+可并行组：{T29, T30}（文件不重叠）；依赖顺序：T29 → {T30, T31} → T32 → T33 → T34 → T35 → T36 → T37。
+执行说明：T32/T33 文件不重叠可并行，但共享「帧→握手→下发」同一逻辑闭环且验证命令同源（jest 同目录），退串行（implement 并行纪律第 8 条兜底）；T36 依赖真机/固件板/AP 外部环境，不可达时 SKIPPED(env) 登记后继续 T37，不阻塞代码闭环收口。
