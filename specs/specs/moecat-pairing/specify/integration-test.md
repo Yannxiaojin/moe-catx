@@ -20,8 +20,10 @@
 | IP-4 | Pair4 完成 ↔ 会话关闭 ↔ 设备绑定入口 | 会话释放 + 导航目标 + 设备事实来源 | 无 | IT-4 | 装配链档（真实导航装配） |
 | IP-5 | Pair1 屏组件 ↔ 资源注册表 `pair.device` ↔ i18n `pair.search.hint1/2/3` ↔ 布局顺序 | 渲染树元素序 + 资源 id + 编号卡片数 + 同行布局（AC-23） | 已实现（`20261207_pair1-visual-align`，IT-5 PASS 2026-12-07） | IT-5（`Pair1VisualIT`） | 装配链档（sim，结构机判） |
 | IP-6 | Pair2 进屏 ↔ `wifi/scanner.ts` 手机扫描适配 ↔ `WifiScanResult` ↔ 列表/降级提示 ↔ `api.configure(ssid,pwd)` | 归一结果对象（items/available/reason，全量含 5GHz）+ SSID 显式参数 + 点选锁定/「添加其它网络」手填 | 已实现（`20261209_wifi-scan-list`，IT-6 PASS 2026-12-10，`__tests__/it/PairWifiScanIT.test.tsx`） | IT-6（`PairWifiScanIT`） | 装配链档（桩扫描源 + 桩 BLE 传输）；真机 Android 实跑见「本期不做」 |
+| IP-7 | 真机 App ↔ 固件 BluFi（扫描/连接/握手/下发/notify 端到端） | GATT 0xFFA0/FFA1/FFA2 + esp_blufi 帧协议 + DH 密钥派生（AC-30~AC-34） | 未接（本期 F-4 实现对象） | IT-7 | 真实链路档（真机 + 固件实跑，手工 + logcat 断言） |
+| IP-8 | `blufi.ts` 字节域编解码 ↔ esp_blufi 固件帧格式 | 帧字节序列化/分包重组/CRC16/DH 派生/AES-CTR 向量一致性（AC-31/AC-32 支撑） | 未接（本期新增） | IT-8 | 向量档（固定测试向量机判，向量取自固件实现回放） |
 
-> 缺口计数：**0**（六个集成点均有 IT 承接，IP-6 由 `20261209_wifi-scan-list` 新增）。凡断言「服务端应返回 X」「设备应回某指令」的外部产出义务 IT 须升真实链路档——本组件不新增服务端/设备契约（固件 BluFi 与服务端注册链路均既有且不在本期改动），故本期各点为装配链档；真机 BLE ↔ 固件 BluFi 握手实跑按「本期不做」登记（升级条件见文末）。
+> 缺口计数：**0**（八个集成点均有 IT 承接；IP-7/IP-8 由 `20261211_ble-native-link` 新增——原「真机握手实跑」升级条件本期触发转为 IP-7 真实链路档）。凡断言「服务端应返回 X」「设备应回某指令」的外部产出义务 IT 须升真实链路档——IP-7 即本期升档项（真机 + 固件实跑）。
 
 ### IP-1 屏注册接线 ｜ P1 ｜ `PairRegistrationIT`
 
@@ -72,10 +74,27 @@
 
 | 不做的场景 | 原因 | 什么条件下做 |
 |---|---|---|
-| 真机 BLE ↔ 固件 BluFi 握手实跑（真实链路档） | 需真机 + 固件烧录，成本高；板级 BluFi 既有测试已覆盖协议栈本身 | 有真机联调环境时，为 IP-2/IP-3 补真实链路档 IT |
+| ~~真机 BLE ↔ 固件 BluFi 握手实跑（真实链路档）~~ → **本期执行（IP-7/IT-7）**：`20261211_ble-native-link` 触发原升级条件，真机 + 固件实跑端到端配网 | — | — |
 | Web 端 Web Bluetooth 实验实现 | 依赖 DEC-2 裁定；默认策略为提示引导原生端 | DEC-2 选「Web 实现」时补 IP-1 Web 档 |
 | 服务端注册/绑定真实接口联调 | 契约既有且不变（`moecat-device` 已覆盖） | 绑定流程变更时升级 IP-4 |
-| 真机 Android 手机 Wi-Fi 扫描实跑（真实链路档） | 需生成 `android/` 原生工程 + 真机 + 系统权限；当前检出原生工程未生成（U-4） | 原生工程可用且有真机时，为 IP-6 补真实链路档 IT（真扫描 SSID 列表断言），SC-3 转真实验证 |
+| 真机 Android 手机 Wi-Fi 扫描实跑（真实链路档） | 原生工程已生成、依赖已装；并入 IT-7 端到端一并实跑（AC-35） | IT-7 执行时同步覆盖 |
+| iOS 端 BLE 能力实装与验收 | 用户拍板本期 Android 先行（U-3） | iOS 真机验收需求立项时 |
+
+### IP-7 真机 BLE 端到端（AC-30~AC-34）｜ P1 ｜ IT-7（手工档）
+
+- **链路**：真机 App（release 包）↔ Moe 机固件（esp_blufi）——搜索（广播名过滤 + 友好名）→ GATT 连接与服务发现 → 安全模式协商 → DH 参数交换与密钥派生 → 加密凭据下发 → notify 阶段事件推进至 wifiOk/wifiFail。
+- **真实依赖**：真机 Android（CLT-AL00）、固件板（已烧录 BluFi 配网固件）、局域网 AP（2.4GHz）；`adb logcat` + 固件串口日志两侧取证。
+- **断言**：① 设备出现在列表且名显 `Moe-Cat X`（AC-30）；② 连接成功且阶段事件按 `bleConnected→credentialSent→wifiConnecting→wifiOk` 顺序各出现一次（AC-31/AC-34，幂等）；③ 固件日志确认收到正确 SSID/密码且凭据帧为密文（AC-32/AC-33）；④ 断网场景出现 `wifiFail` 归 F-2 提示；⑤ 权限拒绝/蓝牙未开/位置服务关三场景各自命中引导或降级（AC-29/AC-36/AC-35）。
+- **为什么单元测试抓不到**：GATT 时序、MTU 分包、notify 通知时机与密钥派生互通性只有真实双端才能暴露——桩装配用注入帧，无法验证固件与 JS 两侧编解码逐字节一致。
+- **装配同构声明**：真机实跑即生产同构（release 包 + 真实固件），无拍平。
+
+### IP-8 帧编解码与握手向量（AC-31/AC-32 支撑）｜ P1 ｜ IT-8（向量档，`PairNativeLinkIT` 内）
+
+- **链路**：`blufi.ts` 字节域 `encodeFrame`/`BluFiFrameAssembler`/CRC16/DH 派生/AES-CTR ↔ 固件帧格式逐字节一致。
+- **真实依赖**：固定向量表（源＝固件 esp_blufi 协议常量与 `moe_bluetooth.cc` 安全回调实现回放；SOF/VER|FC/CRC16(init 0x55AA)/EOF 由协议常量给出，P/G 用 RFC ffdhe3072 标准值）。
+- **断言**：① 同一控制帧的编码字节与向量逐字节一致；② 分包样本重组还原完整帧且 seq 校验生效；③ 同一对 (priv, peer_pub) 的 BigInt 模幂结果与向量一致；④ 同一 (share, iv) 的 AES-CTR 密文与向量一致；⑤ 畸形帧（CRC 错/长度溢出）被拒绝。
+- **为什么单元测试抓不到**：单测可断言各函数，但「与固件逐字节互通」这一耦合契约需要以固件回放向量为准的向量档固定，防两侧各自自洽却互不相认。
+- **装配同构声明**：向量直接取自固件实现回放（非 JS 侧自造），同构成立。
 
 - **执行**：IT 一律 `*IT` 后缀（Jest `__tests__/it/`），③ IMPLEMENT 阶段 C 交付闸门前实跑一次。
 - **跳过 ≠ 通过**：外部依赖不可达时跳过并登记原因；交付报告写明跳过条数。
@@ -98,6 +117,8 @@
 - 档位：装配链档（sim，结构机判）。
 
 ## 变更记录
+
+- `20261211_ble-native-link/TC-CHA-01`｜状态 `open`｜batchId `20261211_ble-native-link-b1`｜方向：新需求（B 完整闭环）｜变更项：矩阵新增 IP-7（真机端到端真实链路档，原「本期不做」升级条件触发）与 IP-8（帧编解码/握手向量档）；本期不做表真机握手行转执行；IT-7 手工档 + IT-8 向量档定义｜对端同步：`spec.md`（F-CHA-01 / AC-28~AC-36）、`design.md`（D-CHA-01）｜关联 AC-28~AC-36。
 
 - `20261209_wifi-scan-list/TC-CHA-06`｜状态 `pending-impl-sync`｜batchId `20261209_wifi-scan-list-b1`｜方向：用户裁定回流（CHK-1/4/5）｜变更项：IP-6/IT-6 断言①改为 2.4G+5G 混合样本均渲染 + rssi/secure 渲染强/弱与锁标 + 同名去重；断言②改为点选锁定 + 「添加其它网络」手填；断言③手填入口改名；断言④改为点选 5G 项提示并阻断（原「5G 过滤不渲染」作废）｜对端同步：`spec.md`（F-CHA-07）、`design.md`（D-CHA-05）、`data-model.md`（DM-CHA-05）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-06）｜关联 AC-24/AC-25/AC-27。
 - `20261209_wifi-scan-list/TC-CHA-05`｜状态 `pending-impl-sync`｜batchId `20261209_wifi-scan-list-b1`｜方向：需求→测试（AC-24~AC-27 手机侧扫描）｜变更项：新增 IP-6 + IT-6（`PairWifiScanIT`）——进屏自动扫描一次 / 2.4G 过滤与 5G 阻断 / 点选与手填同源提交 / 四类降级提示与手填不阻断；矩阵 5→6 集成点、缺口仍 0；「本期不做」补真机 Android 扫描实跑升级条件｜对端同步：`spec.md`（F-CHA-06 / AC-24~AC-27）、`design.md`（D-CHA-04）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-05）｜关联 AC-24~AC-27。

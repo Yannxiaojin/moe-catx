@@ -240,3 +240,28 @@ __tests__/it/PairProvisionIT.test.tsx # (新增) 集成测试
 | G1 | 片段无键 | 0（设备名/动态百分比为动态值，非文案片段） |
 | G2 | 键未登记 | 0（全部在 data-model §3 登记） |
 | G3 | 追溯表未覆盖 | 0 |
+
+## 7. 20261211_ble-native-link 界面增量（真机通路接真的可见面）
+
+> 本增量只改两处可见交互与 3 个文案键；四屏状态机/布局/既有控件零改动（F-4 的主体在逻辑层，见 design §6）。
+
+### 7.1 Pair1 搜索设备屏：蓝牙未开启引导块（AC-36 / CHK-4）
+
+| 项 | 口径 |
+|---|---|
+| 触发 | 进屏能力门检测：权限已授但蓝牙适配器关闭 → 搜索按钮区上方就地插入引导块（不弹窗、不静默空列表） |
+| 构成 | 提示文案 `pair.ble.disabled_hint` + 「去开启」文字按钮 `pair.ble.open_setting`（`Linking.openSettings()` 跳系统设置，返回 App 后能力门自动重查并恢复搜索入口） |
+| 隐藏态 | 适配器开启后引导块移除，恢复既有搜索形态（AC-23 视觉结构不受影响） |
+
+### 7.2 Pair2 Wi-Fi 配置屏：位置服务引导（AC-35 / CHK-3）
+
+| 项 | 口径 |
+|---|---|
+| 触发 | 扫描空结果且系统位置服务关闭 → 降级提示区优先显示 `pair.wifi.location_off`（区别于权限拒绝文案）；「添加其它网络」手填与「下一步」保持可用（AC-26 语义不变） |
+| 隐藏态 | 位置服务开启后自动恢复既有扫描形态 |
+
+### 7.3 文案键集新增（登记处 + zh/en；对账：G1~G3 维持 0）
+
+`pair.ble.disabled_hint`（蓝牙未开启提示）、`pair.ble.open_setting`（去开启）、`pair.wifi.location_off`（位置服务引导）——明细见 `data-model.md` DM-CHA-01。
+
+**变更记录（UI-CHA-01）**：`20261211_ble-native-link/UI-CHA-01`｜状态 `open`｜batchId `20261211_ble-native-link-b1`｜方向：新需求｜变更项：新增 §7（Pair1 蓝牙未开引导块 / Pair2 位置服务引导 / 3 文案键）；四屏既有功能卡与布局零改动｜对端同步：`spec.md`（F-CHA-01 / AC-36 / AC-35）、`design.md`（D-CHA-01 §6.3）、`data-model.md`（DM-CHA-01）、`integration-test.md`（TC-CHA-01 / IT-7 断言⑤）｜关联 AC-35/AC-36。

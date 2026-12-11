@@ -112,8 +112,45 @@ xiaozhi-esp32-mobile/
 | Web/iOS 扫描能力 | 平台能力边界 | DEC-5 定降级策略（手填 + 明确提示），不引入 Web Bluetooth / iOS 受限模拟 |
 | Android 原生工程 | 环境依赖 | 当前未生成，U-4 条件项；实现期生成并配权限，不可达时真机 IT 标 SKIPPED(env) |
 
+## 6. 真机 BLE 通路接线增量（20261211_ble-native-link）
+
+**目标**：把「测试装配才能跑」的配网链路换成真机可跑（F-4 / AC-28~AC-36）。固件与服务端零改动；协议语义（INV-1~5、阶段事件、成功判据）不变，只换驱动源。
+
+### 6.1 固件契约事实（已读 `moe_bluetooth.cc/.h` 核实，U-1/U-2 收敛）
+
+- 固件为 **IDF 官方 esp_blufi 框架（NimBLE 路径）** + 自定义 security 回调（negotiate/encrypt/decrypt/checksum）。
+- GATT：esp_blufi 标准服务——服务 `0xFFA0`；写特征 `0xFFA1`（手机→设备，write-without-response）；notify 特征 `0xFFA2`（设备→手机）。
+- 帧格式（esp_blufi 标准）：`SOF(0x09) + (VER<<4)|FC + SEQ + LEN(2B LE) + DATA + CRC16(2B LE) + EOF(0x0A)`；FC bit0=encrypted、bit1=checksum；**校验为 CRC16-CCITT（poly 0x1021，init 0x55AA）**——既有 blufi.ts 注释「CRC8」系笔误，本期纠为 CRC16。
+- DH：**ffdhe3072**（自公钥/共享密钥各 384B，PSK 32B，`DH_PARAM_LEN_MAX 1024B`）——JS `BigInt` 可承载（DEC-2 选纯 JS 成立，U-2 关闭）。
+- 协商帧序（固件 `kDhNegotiateDataHandler`）：控制帧 `0x00`（安全模式=1）→ `0x01` 两段式：`[0x00]+len(2B)`（参数长度）→ `[0x01]+P(384B)+G+手机公钥(384B)`；固件算共享密钥 → **派生 AES 密钥（MD5(share_key[:16])→psk→AES-CTR）**。IV 口径以固件 encrypt/decrypt 回调实现为准（实现期精读 psa_cipher 调用段确定，防臆造）。
+- 广播名 `Xiaozhi-Blufi` 与 JS 过滤口径一致（系统蓝牙 UI 显示小写为转写，过滤做大小写不敏感兜底，AC-30）。
+
+### 6.2 分层接线（四层，单向依赖）
+
+1. **L1 `ble/native.ts`（新文件，唯一原生出口）**：封装 `react-native-ble-plx`（DEC-1）——运行时权限分支请求（CHK-1）、适配器 `state()`、`scanAndWatch`（RSSI 归集）、`connect+discoverServices(0xFFA0)`、`writeCharacteristicWithoutResponseForDevice(0xFFA1)`、`monitorCharacteristicForDevice(0xFFA2)`（base64→`Uint8Array`，DEC-4）；Web 恒 `unavailable`；iOS 分支留接口返回 unavailable（U-3）。
+2. **L2 能力门接真**：`scanner.ts` 的 `bleAvailable()` 改为 L1 能力三与（权限 + 适配器 + 模块可用）；`setBleAvailableForTest` 钩子保留（IT 装配档依赖）。
+3. **L3 协议层**：`blufi.ts` 扩展（DEC-3 不拆新文件）——`encodeFrame(): Uint8Array`（帧字节序列化含 CRC16）、`BluFiFrameAssembler`（分包重组 + seq 校验）、DH 上下文（BigInt 模幂）与 MD5 密钥派生、AES-CTR 字节域加解密（CryptoJS WordArray↔Uint8Array 互转）。**双域共存**：既有字符串域 `buildFrame` 保留（装配链档 IT 的既有断言契约），字节域为真机契约——装配档与真机档两条 IT 各自断言（IP-8 向量档防假绿）。
+4. **L4 api.ts 接真**：`scan()` 数据源接 L1 真扫描（`scanDevices` 过滤逻辑不变）；`connect()` 真连接 + 服务发现（`beginSession` 保持）；`configure()` 语义保持，`transport.write` 注入 L1 真实写；notify → 帧重组 → `translateStageEvent`（`receiveStage` 幂等保持）。
+5. **Wi-Fi**：native 分支已接 `react-native-wifi-reborn`（`20261209_wifi-scan-list` 交付）；本期补 CHK-3 位置服务引导（空结果 + 位置服务关 → 专文案）。
+
+### 6.3 权限与降级矩阵
+
+| 场景 | 行为 | AC |
+|---|---|---|
+| Android 12+ 未授权 | 请求 `BLUETOOTH_SCAN/CONNECT` | AC-29 |
+| API<31 未授权 | 请求 `ACCESS_FINE_LOCATION` | AC-29（CHK-1） |
+| 权限拒绝 | `permissionDenied` 归 F-2；再进可重试 | AC-29 |
+| 蓝牙未开 | 引导提示 + `Linking.openSettings()`（零原生改动，修正 CHK-4 推荐为 settings 页跳转） | AC-36 |
+| Wi-Fi 空结果 + 位置服务关 | `pair.wifi.location_off` 引导 | AC-35（CHK-3） |
+| Web | 恒 unavailable（既有） | AC-28 |
+
+### 6.4 改动文件清单（实现期范围）
+
+新增：`src/moecat/pairing/ble/native.ts`。修改：`ble/scanner.ts`、`ble/blufi.ts`、`pairing/api.ts`、`Pair1Screen.tsx`（蓝牙未开引导）、`Pair2Screen.tsx`（位置服务提示）、`pairing/i18n-entries.ts`、`locales/{zh,en}.ts`；测试：`__tests__/` 新增帧向量与握手向量单测 + `__tests__/it/PairNativeLinkIT.test.tsx`。`AndroidManifest.xml` 零改动（合并 manifest 已含全部蓝牙权限）。
+
 ## 变更记录
 
+- `20261211_ble-native-link/D-CHA-01`｜状态 `open`｜batchId `20261211_ble-native-link-b1`｜方向：新需求（B 完整闭环）｜变更项：新增 §6（固件契约事实核实 / 四层接线 / 权限降级矩阵 / 改动文件清单）；U-1/U-2 收敛关闭（esp_blufi 标准 + ffdhe3072 BigInt 可承载）；CRC8 笔误纠 CRC16-CCITT(init 0x55AA)；CHK-4 推荐修正为 `Linking.openSettings`（零原生）｜对端同步：`spec.md`（F-CHA-01 / F-4 / AC-28~36）、`data-model.md`（DM-CHA-01）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-01）、`integration-test.md`（TC-CHA-01）｜关联 AC-28~AC-36。
 - `20261209_wifi-scan-list/D-CHA-05`｜状态 `pending-impl-sync`｜batchId `20261209_wifi-scan-list-b1`｜方向：用户裁定回流（CHK-1/4/5）｜变更项：结论 8 降级/幂等/列表口径改写（添加其它网络手填、点选锁定、信号+锁标、SSID 去重）、结论 9 从「5GHz 过滤」改为「全量呈现 + 点选 5G 提示阻断」、目录树 scanner 职责改频段透传+去重｜对端同步：`spec.md`（F-CHA-07 / AC-18/AC-24~AC-27）、`data-model.md`（DM-CHA-05）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-06）、`integration-test.md`（TC-CHA-06）｜关联 AC-18/AC-24~AC-27。
 - `20261209_wifi-scan-list/D-CHA-04`｜状态 `pending-impl-sync`｜batchId `20261209_wifi-scan-list-b1`｜方向：需求→设计｜变更项：新增结论 8（手机原生扫描数据源 / 第三方选型 / 降级 / 幂等 / 零改动面）、结论 9（5GHz 频段过滤 + 启发式兜底），技术上下文、目录树、复杂度表同步｜对端同步：`spec.md`（F-CHA-06 / AC-24~AC-27）、`data-model.md`（DM-CHA-04）、`xiaozhi-esp32-mobile-ui.md`（UI-CHA-05）、`integration-test.md`（TC-CHA-05）｜关联 AC-24~AC-27。
 - `20261202_ble-provisioning` 新建本份（方案之纲 5 条结论 + 技术上下文 + Project Structure + 基线门禁 + 复杂度表）。
