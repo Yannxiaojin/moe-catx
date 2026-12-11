@@ -107,6 +107,12 @@
 - 执行证据：`pnpm test -- --runTestsByPath __tests__/it/PairProvisionIT.test.tsx` → 7 passed。
 - 〔20261203_pair-align 完工回填〕AC-17~AC-21 单测落 `src/moecat/pairing/__tests__/PairAlign.test.tsx`（14 用例全绿）；AC-22 集成测试落新文件 `__tests__/it/PairAlignIT.test.tsx`（3 个 it 全绿：真装配 it-utils 链 + sim 通道，未扩展 PairProvisionIT——后者装置为 mock 装配，与本轮「入口可达」真链路语义隔离，断言组⑦~⑫落地该文件）。执行证据：`npx jest src/moecat/pairing __tests__/it/PairAlignIT.test.tsx --silent` → 全绿；全量回归 4 失败套件与基线（stash 对比）完全一致，零新增失败。
 
+### IP-7 真机 BLE 端到端（AC-30~AC-34）｜ P1 ｜ IT-7（手工档，`20261211_ble-native-link` 执行登记）
+
+- **执行状态：SKIPPED(env)**——真机环境不可达：`adb devices` 无设备连接（执行时点：2026-12-11，实现分支 `xiaozhi-esp32-ble-native-link`，工作区 `/home/leiyf/esp/xiaozhi-esp32-ble-native-link`），固件板/局域网 AP 亦未接入本执行环境。
+- **跳过原因与重跑条件**：外部依赖（真机 Android CLT-AL00 + 已烧录 BluFi 配网固件的 Moe 板 + 2.4GHz AP）须同时在线方可实跑；接入后按 IP-7 断言①~⑤手工执行（扫描→连接→握手→加密下发→notify 推进），`adb logcat` + 固件串口日志两侧取证后回填本节（PASS 证据或失败归因）。
+- **不伪造声明**：未执行即不登记 PASS；AC-30~AC-34 的可机判子集已由 IT-8 向量档（AC-31/AC-32 互通性）与 `PairNativeLink` 带号单测（AC-28~31/33/34/35/36 行为）覆盖，真机实跑缺口仅剩「GATT 时序/MTU 分包/notify 时机」三项，须在真机接入后补档。
+
 ### IP-5 Pair1 视觉结构（AC-23）｜ P2 ｜ `Pair1VisualIT`（`20261207_pair1-visual-align` 新增）
 
 - 链路：Pair1 屏组件 ↔ 资源注册表 `asset('pair.device')` ↔ i18n `pair.search.hint1/2/3` 与 `pair.search.found_header` ↔ 渲染树布局顺序。
