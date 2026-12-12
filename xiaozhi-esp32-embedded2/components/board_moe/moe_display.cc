@@ -460,7 +460,12 @@ esp_err_t Gc9b72DisplayDevice::PushPixels(int x1, int y1, int x2, int y2, const 
         return err;
     }
     const size_t bytes = static_cast<size_t>(x2 - x1) * static_cast<size_t>(y2 - y1) * sizeof(uint16_t);
-    return esp_lcd_panel_io_tx_color(panel_io_, 0x2C, rgb565, bytes);
+    err = esp_lcd_panel_io_tx_color(panel_io_, 0x2C, rgb565, bytes);
+    if (err != ESP_OK) {
+        return err;
+    }
+    // 无命令、无参数的同步调用只排空 SPI 队列，确保 DMA 读完后才能复用 refresh_block_。
+    return esp_lcd_panel_io_tx_param(panel_io_, -1, nullptr, 0);
 }
 
 void Gc9b72DisplayDevice::TeEdgeHandler(void* arg) {
@@ -556,6 +561,9 @@ void Gc9b72DisplayDevice::PushFrame() {
         if (err != ESP_OK) {
             ESP_LOGW(kTag, "push rows %d..%d failed (err=%d)", y, y + rows - 1, static_cast<int>(err));
             break;
+        }
+        if (flush_count_ == 1 && y + rows == height_) {
+            ESP_LOGI(kTag, "首帧 DMA 传输完成：%d×%d，末块 %d 行", width_, height_, rows);
         }
     }
 }

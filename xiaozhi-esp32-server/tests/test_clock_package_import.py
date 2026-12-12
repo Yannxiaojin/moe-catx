@@ -32,7 +32,7 @@ from sqlalchemy.orm import sessionmaker  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
 from build_clock_theme import build_layout_json, pack_container  # noqa: E402
-from core.user.models import Base, ClockPackage, ClockPackageTheme, ClockTheme  # noqa: E402
+from core.user.models import Base, ClockPackage, ClockPackageTheme, ClockTheme, Device  # noqa: E402
 from core.utils.clock_import import import_from_index, validate_clkp_file  # noqa: E402
 from core.utils.clock_package import resolve_today_theme  # noqa: E402
 
@@ -299,3 +299,27 @@ class TestMigrationApplies(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+def test_cn_upgrade_only_redirects_retired_packages():
+    folder = os.path.join(os.path.dirname(__file__), "..", "data", "clock")
+    with _make_session() as session:
+        old = ["cat-week-7d", "cat-wednesday-only", "cat-classic", "cat-minimal"]
+        choices = old + ["custom", None]
+        for n, selected in enumerate(choices):
+            if selected:
+                session.add(ClockPackage(id=selected, name=selected, default_theme_id="monday"))
+            session.add(Device(user_id=1, device_id=str(n), device_name="speaker",
+                               current_clock_package_id=selected, current_clock_id="monday"))
+        session.commit()
+        for _ in range(2):
+            summary = import_from_index(session, folder)
+            session.commit()
+            assert summary["themes_imported"] == 7 and not summary["themes_skipped"]
+            assert summary["slots_imported"] == 7
+            assert session.query(ClockPackageTheme).count() == 7
+        for device in session.query(Device):
+            selected = choices[int(device.device_id)]
+            assert device.current_clock_package_id == ("cat-week-7d-cn" if selected in old else selected)
+            assert device.current_clock_id == "monday"
+        assert all(not session.get(ClockPackage, key).enabled for key in old)
+        assert session.get(ClockPackage, "custom").enabled

@@ -1,17 +1,19 @@
 # -*- coding: utf-8 -*-
-"""AC-11：睡眠清单只登记两个各有真实 manifest.json 的场景（20261108_sleep-real-e2e）。
+"""AC-11：睡眠清单登记六个各有真实 manifest.json 的场景（20261108_sleep-real-e2e）。
 
 单测只核真实磁盘资源结构与字段取值，不连服务端、不造假数据；
 真实三端链路的断言由 tests/it/test_sleep_real_three_end.py（IT-12）承载。
 """
 import json
 import os
+import zlib
+from pathlib import Path
 
 import pytest
 
 SERVER_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SLEEP_DIR = os.path.join(SERVER_ROOT, "data", "sleep")
-EXPECTED_IDS = ("rain", "fireplace")
+EXPECTED_IDS = ("rain", "ocean", "forest", "fireplace", "purr", "cafe")
 
 
 def _load_index():
@@ -19,13 +21,13 @@ def _load_index():
         return json.load(f)
 
 
-def test_AC_11_index_registers_exactly_two_real_scenes():
-    """清单恰两项，每项字段齐全且类型正确，pack 与真实容器同名。"""
+def test_AC_11_index_registers_exactly_six_real_scenes():
+    """清单恰六项，每项字段齐全且类型正确，pack 与真实容器同名。"""
     index = _load_index()
     assert isinstance(index, dict), "index.json 应为对象"
     assets = index.get("assets")
     assert isinstance(assets, list), "assets 应为数组而非字符串"
-    assert len(assets) == 2, f"清单应只登记 2 个场景，实际 {len(assets)}"
+    assert len(assets) == len(EXPECTED_IDS), f"清单应登记 6 个场景，实际 {len(assets)}"
     assert tuple(sorted(a.get("id") for a in assets)) == tuple(sorted(EXPECTED_IDS))
 
     for entry in assets:
@@ -60,10 +62,16 @@ def test_AC_11_manifest_points_to_real_music_and_bg(scene_id):
         assert os.path.getsize(abs_path) > 0, f"{key} 指向空文件: {abs_path}"
 
 
-def test_AC_11_unregistered_scenes_remain_on_disk():
-    """其余四场景只从清单移除，磁盘真实资源不被删除（避免不可逆删除）。"""
-    index = _load_index()
-    registered = {a["path"] for a in index["assets"]}
-    for scene_id in ("ocean", "forest", "cafe", "purr"):
-        assert scene_id not in registered, f"{scene_id} 不应再登记在清单"
-        assert os.path.isdir(os.path.join(SLEEP_DIR, scene_id)), f"不应删除磁盘目录: {scene_id}"
+@pytest.mark.parametrize("scene_id", EXPECTED_IDS)
+def test_scene_sound_animation_and_app_cover_match(scene_id):
+    folder = Path(SLEEP_DIR) / scene_id
+    manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["music"] == f"{scene_id}.mp3"
+    assert manifest["bg"] == f"sleep_{scene_id}.jpg"
+    cover = (folder / manifest["bg"]).read_bytes()
+    pack = (folder / f"sleep_{scene_id}.sltp").read_bytes()
+    fxz = (folder / f"sleep_{scene_id}.fxz").read_bytes()
+    assert cover in pack and fxz in pack
+    assert zlib.decompress(fxz[8:]) == (folder / f"sleep_{scene_id}.fx").read_bytes()
+    mobile = Path(SERVER_ROOT).parent / "xiaozhi-esp32-mobile/src/assets/images/sleep"
+    assert (mobile / f"scene-{scene_id}.jpg").read_bytes() == cover

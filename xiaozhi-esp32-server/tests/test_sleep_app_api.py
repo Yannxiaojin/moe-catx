@@ -155,7 +155,8 @@ async def test_AC_10_timer_is_server_side_and_fires_stop(handler, monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_AC_10_invalid_minutes_rejected(handler):
-    resp = await handler.handle_app_timer(_request(body={"minutes": 0}))
+@pytest.mark.parametrize("value", [-1, None, False, 0.5, "invalid"])
+async def test_AC_10_invalid_minutes_rejected(handler, value):
+    resp = await handler.handle_app_timer(_request(body={"minutes": value}))
     assert _parse(resp)["code"] == "INVALID_PARAM"
     assert mod._TIMER_TASKS == {}

@@ -20,6 +20,7 @@ from core.user.models import (
     ClockPackage,
     ClockPackageTheme,
     ClockTheme,
+    Device,
 )
 
 CLKP_MAGIC = b"CLKP"
@@ -120,6 +121,7 @@ def import_from_index(session, clock_dir: str, index_path: str = None) -> dict:
 
     session.flush()
 
+    active_ids = {p["id"] for p in index.get("packages") or [] if p.get("id")}
     for pkg in index.get("packages") or []:
         pkg_id = pkg.get("id")
         default_theme_id = pkg.get("default_theme_id") or pkg.get("default")
@@ -168,6 +170,16 @@ def import_from_index(session, clock_dir: str, index_path: str = None) -> dict:
                 )
             )
             summary["slots_imported"] += 1
+
+        # 只处理清单明确替换的内置包。保留设备最近一次实际下发的主题记录。
+        replaced = set(pkg.get("replaces") or []) - active_ids
+        if replaced and not summary["themes_skipped"]:
+            session.query(Device).filter(
+                Device.current_clock_package_id.in_(replaced)
+            ).update({Device.current_clock_package_id: pkg_id}, synchronize_session="fetch")
+            session.query(ClockPackage).filter(
+                ClockPackage.id.in_(replaced)
+            ).update({ClockPackage.enabled: False}, synchronize_session="fetch")
 
     session.flush()
     return summary

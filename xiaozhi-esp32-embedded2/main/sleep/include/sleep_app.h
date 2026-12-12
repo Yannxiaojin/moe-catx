@@ -85,8 +85,7 @@ class SleepApp : public Application {
   void StopBeat();                   // 停节拍并记账剩余时长
   static void BeatCb(void* arg);
   void OnBeat();
-  void UpdateClockText();            // HH:MM（未校时占位 "--:--"），内容变化才重绘
-  static std::string FormatClock();
+  void UpdateClockText();            // 同一次采样的时分、日期与星期，内容变化才更新
   void ShowDial();
   void HideDial();
   void EnsureThemeDownloaded();      // 主题资源缺失 → 触发运行期下载（T-22 / F-1 AC-9）

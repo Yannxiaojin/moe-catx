@@ -128,7 +128,7 @@ export function setSleepTimer(minutes: number): void {
  * 白噪档位选中（F-4/AC-11）：20261202_sleep-ui-merge-scene 主题卡随 UI 合并删除，
  * 白噪音档即场景档（噪音+主题单维度）——noise 与 theme 双字段同步同写（分区形状不变、
  * 兼容设备 sleep 推送帧 theme 字段回填与既有协议）；主题下发由服务端既有链路自动完成
- * （播放中重发起播随调下发主题包、未播放记录绑定起播时随调下发，pack≡scene）。
+ * （点选即起播并下发同名主题包，pack≡scene）。
  */
 export function setSleepNoise(noise: SleepNoiseId): void {
   writeSleep({ noise, theme: noise, playing: true });
@@ -223,12 +223,26 @@ export function startSleepTicker(): () => void {
 
 /** 五类语义请求的路径登记值（依赖缺口①：真实端点由服务端增量定稿后此处同名替换，页面零改动） */
 const SLEEP_API_PATHS = {
+  status: '/xiaozhi/sleep/status',
   timer: '/xiaozhi/app/sleep/timer',
   noise: '/xiaozhi/app/sleep/noise',
   theme: '/xiaozhi/app/sleep/theme',
   play: '/xiaozhi/app/sleep/play',
   stop: '/xiaozhi/app/sleep/stop',
 } as const;
+
+export async function syncSleepStatus(isCurrent: () => boolean): Promise<void> {
+  const response = await comm.request({ method: 'GET', path: SLEEP_API_PATHS.status });
+  if (!response.ok || !isCurrent() || !response.data) {
+    return;
+  }
+  const { state, scene_id: scene } = response.data as Record<string, unknown>;
+  if (state === 'playing' || state === 'paused') {
+    applySleepEvent({ noise: scene, theme: scene, playing: state === 'playing' });
+  } else if (state === 'stopped') {
+    stopSleep();
+  }
+}
 
 /** 设睡眠定时（F-2）：`POST /xiaozhi/app/sleep/timer {minutes}` */
 export function requestSleepTimer(minutes: number): Promise<MoeCatResponse> {

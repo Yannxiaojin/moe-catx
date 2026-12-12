@@ -27,7 +27,7 @@ import core.api.sleep_app_handler as mod
 from core.api.sleep_app_handler import SleepAppHandler
 
 SERVER_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REAL_SCENE_DIR = os.path.join(SERVER_ROOT, "data", "sleep", "rain")
+SCENES = os.path.join(SERVER_ROOT, "data", "sleep")
 BASE_URL = "http://10.0.2.2:18203/xiaozhi/sleep/download"
 KEY = (1, "it-dev-0001")
 
@@ -89,11 +89,7 @@ class TestSleepPlaybackControlsIT:
     async def env(self, monkeypatch):
         h = SleepAppHandler({}, None)
         monkeypatch.setattr(h, "_get_sleep_base_url", lambda: BASE_URL)
-        monkeypatch.setattr(h, "_resolve_scene_dir", lambda sid: (REAL_SCENE_DIR, {"id": sid}))
-        monkeypatch.setattr(h, "_load_index", lambda: {"assets": [
-            {"id": "rain", "pack": "sleep_rain.sltp"},
-            {"id": "fireplace", "pack": "sleep_fireplace.sltp"},
-        ]})
+        h.sleep_dir = SCENES
         # 真实 _stop_local_pump / _pump_guard / 真泵 / 真 send_xiaozhi：不 mock（IP-13 装配同构）
         monkeypatch.setattr(mod, "call_mcp_tool", AsyncMock(return_value={"accepted": True}))
         monkeypatch.setattr(mod, "push_to_user", AsyncMock(return_value=1))
@@ -115,6 +111,35 @@ class TestSleepPlaybackControlsIT:
             task.cancel()
 
     @pytest.mark.asyncio
+    async def test_scene_switch_and_continuous_playback(self, env):
+        """直接使用正式清单和六套音乐，检查重复点击、主题、计时与转码进程。"""
+        h, conn = env.h, env.conn
+        last = None
+        for scene in ("rain", "ocean", "forest", "fireplace", "purr", "cafe"):
+            replies = await asyncio.gather(
+                h.handle_app_noise(_request(body={"noise": scene})),
+                h.handle_app_noise(_request(body={"noise": scene})),
+            )
+            assert all(json.loads(r.text)["data"]["theme"] == scene for r in replies)
+            args = mod.call_mcp_tool.await_args.args
+            assert args[2] == "self.sleep.start"
+            assert args[3]["theme_pack_url"].endswith(f"/{scene}/sleep_{scene}.sltp")
+            pump = await _wait_pump_started(conn)
+            assert pump.music_path.endswith(f"/{scene}/{scene}.mp3")
+            if last is not None:
+                assert last.stopped and last.proc is None
+            else:
+                assert mod._TIMER_MINUTES[KEY] == 60
+                await h.handle_app_timer(_request(body={"minutes": 0}))
+            assert KEY not in mod._TIMER_DEADLINES
+            last = pump
+        assert _mcp_tools() == ["self.sleep.start"] * 6
+        for invalid in ("missing", [], None):
+            result = await h.handle_app_noise(_request(body={"noise": invalid}))
+            assert json.loads(result.text)["code"] == "SCENE_NOT_FOUND"
+            assert conn.sleep_music_pump is last and not last.stopped
+
+    @pytest.mark.asyncio
     async def test_IT_13_1_pause_pauses_real_pump_and_skips_device_stop(self, env):
         """断言①：暂停调用真泵 pause、取消计时、推帧不含 remain、设备未收到 self.sleep.stop。"""
         conn = env.conn
@@ -134,8 +159,8 @@ class TestSleepPlaybackControlsIT:
         assert conn.sleep_state["state"] == "paused"
         payload = _pushes()[-1]
         assert payload["playing"] is False and "remain" not in payload
-        # 设备未收到 self.sleep.stop（暂停 ≠ 停止：MCP 只有一次起播 start）
-        assert _mcp_tools() == ["self.sleep.start"]
+        # 暂停下发 pause，保持音乐泵和原播放位置
+        assert _mcp_tools() == ["self.sleep.start", "self.sleep.pause"]
 
     @pytest.mark.asyncio
     async def test_IT_13_2_resume_same_pump_continuous_stream_and_timer_rebuild(self, env):
@@ -257,7 +282,7 @@ class TestSleepPlaybackControlsIT:
         url, pack = _last_start_urls()
         assert url.endswith("/rain/manifest.json") and pack.endswith("/rain/sleep_rain.sltp")
 
-        # ② 停止 → 非播放态白噪映射 fireplace（真实形状）→ 再起播取最近选择
+        # ② 停止 → 点 fireplace 直接起播（真实形状）→ 再起播取最近选择
         await env.h.handle_app_stop(_request(body={}))
         resp = await env.h.handle_app_noise(_request(body={"noise": "fireplace"}))
         assert json.loads(resp.text)["ok"] is True

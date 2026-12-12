@@ -139,13 +139,13 @@ def test_container_bytes_follow_sltp_layout(scene_id):
 def test_index_declares_pack_and_file_exists():
     """清单每项带 pack 字段，且容器、散件与真实 manifest.json 都在服务端。
 
-    20261108_sleep-real-e2e（用户 CHK-3）：清单只登记 rain / fireplace 两个场景，
+    六个场景都由音箱按需获取，
     逐项校验强度不变（容器 + jpg + fxz），另加真实 manifest.json 存在性断言。
     """
     with open(os.path.join(SLEEP_ROOT, "index.json"), "r", encoding="utf-8") as f:
         index = json.load(f)
     assets = index.get("assets", [])
-    assert sorted(item["id"] for item in assets) == ["fireplace", "rain"]
+    assert sorted(item["id"] for item in assets) == ["cafe", "fireplace", "forest", "ocean", "purr", "rain"]
     for item in assets:
         assert item["pack"] == f"sleep_{item['id']}.sltp"
         assert os.path.isfile(os.path.join(SLEEP_ROOT, item["id"], item["pack"]))

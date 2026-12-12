@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
   cover: {
     width: 44,
     height: 44,
-    borderRadius: tokens.radius.md,
+    borderRadius: tokens.radius.pill,
   },
   infoColumn: {
     flex: 1,

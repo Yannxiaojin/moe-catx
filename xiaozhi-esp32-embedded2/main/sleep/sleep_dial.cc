@@ -8,10 +8,10 @@
 // 休眠（进程生命周期内缓冲常驻 PSRAM，与「资源常驻」基线一致，避免任务自删竞态）。
 
 #include "sleep_dial.h"
+#include "sleep_clock_layer.h"
 
 #include <cstring>
 
-#include "display_font.h"  // SetFontSize / blit_glyph / FontAscent（框架字体引擎）
 #include "dh_stage_layout.h"  // dh_stage_rect（360×360 画布居中到面板的通用布局，与数字人同源）
 #include "esp_heap_caps.h"
 #include "esp_jpeg_dec.h"
@@ -29,12 +29,6 @@ namespace {
 
 constexpr const char* kTag = "SleepDial";
 constexpr size_t kFrameBytes = (size_t)SFX_W * SFX_H * sizeof(uint16_t);
-// 时间文字带（F-1 AC-8：顶部居中留白区，20261202_sleep-dial-top-band 自底部 292~340 上移——
-// PAOPAO SleepOS 场景底图顶部为暗色留白、底部为猫与桌面主体，顶部带白字可读且避开画面主体；
-// 取值见 plan/embedded2-api §2.7）
-constexpr int kClockBandY0 = 10;
-constexpr int kClockBandY1 = 58;
-constexpr int kClockFontPx = 32;
 constexpr size_t kReadChunk = 4096;
 
 // 引擎内置场景描述（T-21 前：新主题 id 无描述时退化为静态底图）。
@@ -65,8 +59,14 @@ bool SleepDial::Init(framework::DisplayDevice* display) {
     // 16 字节对齐：JPEG 解码器输出缓冲要求（参考工程 sleep_dial.cc:74）
     base_ = (uint16_t*)heap_caps_aligned_alloc(16, kFrameBytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     fb_ = (uint16_t*)heap_caps_aligned_alloc(16, kFrameBytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    if (base_ == nullptr || fb_ == nullptr) {
-      ESP_LOGE(kTag, "双缓冲分配失败（PSRAM 不足）");
+    clock_layer_ = static_cast<SleepClockLayer*>(heap_caps_calloc(
+        1, sizeof(SleepClockLayer), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    if (!base_ || !fb_ || !clock_layer_) {
+      ESP_LOGE(kTag, "双缓冲或时钟层分配失败（PSRAM 不足）");
+      heap_caps_free(base_);
+      heap_caps_free(fb_);
+      heap_caps_free(clock_layer_);
+      clock_layer_ = nullptr;
       base_ = fb_ = nullptr;
       return false;
     }
@@ -188,8 +188,10 @@ bool SleepDial::LoadResources(int slot, const std::string& scene) {
   for (int i = 0; i < 4; ++i) {
     raw |= (uint32_t)fxz[4 + i] << (8 * i);
   }
+  if (raw == 0) {
+    return false;
+  }
   heap_caps_free(res_buf_);
-  res_buf_ = nullptr;
   res_buf_ = (uint8_t*)heap_caps_malloc(raw, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
   if (res_buf_ == nullptr) {
     ESP_LOGW(kTag, "%s 资源缓冲分配失败（%u B）", path.c_str(), (unsigned)raw);
@@ -222,7 +224,7 @@ bool SleepDial::LoadResources(int slot, const std::string& scene) {
     size_t in_bytes = in_left;
     size_t out_bytes = out_left;
     status = tinfl_decompress(decomp, in_next, &in_bytes, res_buf_, out_next, &out_bytes,
-                              TINFL_FLAG_PARSE_ZLIB_HEADER);
+                              TINFL_FLAG_PARSE_ZLIB_HEADER | TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF);
     if (status < 0) {
       break;  // 数据/流校验失败
     }
@@ -241,10 +243,10 @@ bool SleepDial::LoadResources(int slot, const std::string& scene) {
     }
   }
   heap_caps_free(decomp);
-  const size_t out = (status == TINFL_STATUS_DONE) ? raw : TINFL_DECOMPRESS_MEM_TO_MEM_FAILED;
+  const size_t out = raw - out_left;
   ESP_LOGI(kTag, "%s 解压 %u -> %u B（%lu ms）", path.c_str(), (unsigned)fxz.size(), (unsigned)out,
            (unsigned long)((esp_timer_get_time() - start) / 1000));
-  if (out != raw) {
+  if (status != TINFL_STATUS_DONE || out != raw) {
     return false;
   }
   return sfx_res_parse(&res_, res_buf_, raw) == 0;
@@ -367,64 +369,8 @@ void SleepDial::SetClockText(const char* text) {
   }
 }
 
-void SleepDial::DrawClockBand(sfx_dirty_t* dirty) {
-  // 文字带先从未触碰底图恢复（擦掉上一分钟的文字），再绘制当前文字
-  for (int y = kClockBandY0; y < kClockBandY1; ++y) {
-    memcpy(fb_ + (size_t)y * SFX_W, base_ + (size_t)y * SFX_W, SFX_W * sizeof(uint16_t));
-  }
-  if (show_clock_) {
-    // RGB565 合成（与板级文字渲染同口径：4bit 覆盖度按 alpha 混入前景色）
-    auto blend = [](uint16_t* p, uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
-      const uint16_t bg = *p;
-      const uint8_t br = (bg >> 11) & 0x1F;
-      const uint8_t bg6 = (bg >> 5) & 0x3F;
-      const uint8_t bb = bg & 0x1F;
-      const uint8_t br8 = (uint8_t)((br << 3) | (br >> 2));
-      const uint8_t bg8 = (uint8_t)((bg6 << 2) | (bg6 >> 4));
-      const uint8_t bb8 = (uint8_t)((bb << 3) | (bb >> 2));
-      const float t = a / 15.0f;
-      const uint8_t nr = (uint8_t)(br8 + (r - br8) * t);
-      const uint8_t ng = (uint8_t)(bg8 + (g - bg8) * t);
-      const uint8_t nb = (uint8_t)(bb8 + (b - bb8) * t);
-      *p = (uint16_t)(((nr >> 3) << 11) | ((ng >> 2) << 5) | (nb >> 3));
-    };
-
-    SetFontSize(kClockFontPx);
-    // 水平居中：先量总宽度，再定落笔起点
-    int width = 0;
-    for (int i = 0; clock_text_[i] != '\0';) {
-      const uint32_t cp = utf8_next(clock_text_.c_str(), &i);
-      if (cp == 0) break;
-      width += font_has_glyph(cp) ? font_adv_px(cp, 1) : 8;
-    }
-    int pen_x = (SFX_W - width) / 2;
-    if (pen_x < 0) pen_x = 0;
-    const int baseline_y = kClockBandY0 + 4 + FontAscent();
-    for (int i = 0; clock_text_[i] != '\0';) {
-      const uint32_t cp = utf8_next(clock_text_.c_str(), &i);
-      if (cp == 0) break;
-      if (font_has_glyph(cp)) {
-        blit_glyph(cp, pen_x, baseline_y, 0xFFFFFFFFu, 1, fb_, SFX_W, SFX_H, blend);
-        pen_x += font_adv_px(cp, 1);
-      } else {
-        pen_x += 8;  // 缺字形占位
-      }
-    }
-  }
-  // 文字带计入脏区（与动画脏区一并送显）
-  if (dirty->count < SFX_MAX_RECTS) {
-    sfx_rect_t& r = dirty->rects[dirty->count++];
-    r.x0 = 0;
-    r.y0 = (int16_t)kClockBandY0;
-    r.x1 = (int16_t)SFX_W;
-    r.y1 = (int16_t)kClockBandY1;
-    dirty->pixels += (uint32_t)(SFX_W * (kClockBandY1 - kClockBandY0));
-  }
-  clock_redraw_ = false;
-}
-
 void SleepDial::PushDirty(const sfx_dirty_t& dirty) {
-  if (display_ == nullptr || dirty.count <= 0) {
+  if (display_ == nullptr || (dirty.count <= 0 && !clock_redraw_)) {
     return;
   }
   // 居中布局：与数字人同源（dh_stage_rect，V20.5 REQ-25.2）—— 睡眠画布固定 360×360，
@@ -440,6 +386,16 @@ void SleepDial::PushDirty(const sfx_dirty_t& dirty) {
   }
   // BlitStrip 源要求紧凑矩形（板级按 cols 逐行读）；fb_ 行跨距为 SFX_W，故按行喂入
   // 行内连续像素（每行即一条紧凑带）。目标坐标经居中偏移映射到面板子矩形。
+  bool refresh_clock = clock_redraw_;
+  if (clock_redraw_ && show_clock_) {
+    if (!clock_layer_->Prepare(clock_text_)) {
+      ESP_LOGW(kTag, "睡眠时钟字形未就绪");
+    } else if (dirty.count == 1 && dirty.pixels == SFX_W * SFX_H) {
+      const size_t split = clock_text_.find('\n');
+      ESP_LOGI(kTag, "睡眠时钟就绪 %.5s %s", clock_text_.c_str(),
+               split == std::string::npos ? "" : clock_text_.c_str() + split + 1);
+    }
+  }
   int ux0 = SFX_W;
   int uy0 = SFX_H;
   int ux1 = 0;
@@ -447,6 +403,7 @@ void SleepDial::PushDirty(const sfx_dirty_t& dirty) {
   for (int i = 0; i < dirty.count; ++i) {
     const sfx_rect_t& r = dirty.rects[i];
     if (r.x1 <= r.x0 || r.y1 <= r.y0) continue;
+    if (show_clock_ && SleepClockLayer::Intersects(r)) refresh_clock = true;
     for (int y = r.y0; y < r.y1; ++y) {
       display_->BlitStrip(off_x + r.x0, off_y + y, off_x + r.x1, off_y + y + 1,
                           fb_ + (size_t)y * SFX_W + r.x0);
@@ -455,6 +412,18 @@ void SleepDial::PushDirty(const sfx_dirty_t& dirty) {
     if (r.y0 < uy0) uy0 = r.y0;
     if (r.x1 > ux1) ux1 = r.x1;
     if (r.y1 > uy1) uy1 = r.y1;
+  }
+  // 最后覆盖时钟区域。无需给 dirty.rects 追加矩形，列表满时仍能换分钟。
+  if (refresh_clock) {
+    using Layer = SleepClockLayer;
+    display_->BlitStrip(off_x + Layer::kLeft, off_y + Layer::kTop,
+                        off_x + Layer::kRight, off_y + Layer::kBottom,
+                        clock_layer_->Composite(fb_, show_clock_));
+    ux0 = std::min(ux0, Layer::kLeft);
+    uy0 = std::min(uy0, Layer::kTop);
+    ux1 = std::max(ux1, Layer::kRight);
+    uy1 = std::max(uy1, Layer::kBottom);
+    clock_redraw_ = false;
   }
   if (ux1 > ux0 && uy1 > uy0) {
     display_->FlushFrameRect(off_x + ux0, off_y + uy0, off_x + ux1, off_y + uy1);
@@ -470,9 +439,7 @@ void SleepDial::RenderFrame(uint32_t t_ms) {
     // 之后写入，否则会被丢弃。
     sfx_render(&fx_, base_, fb_, t_ms, &dirty);
   }
-  if (clock_redraw_) {
-    DrawClockBand(&dirty);
-  }
+  const bool first_frame = full_redraw_;
   if (full_redraw_) {
     // 整屏推送（首帧 / 切换主题 / 纯时钟兜底后恢复主题）：必须排在 sfx_render 之后 ——
     // 该函数在入口重置 dirty（输出参数语义），此前写入的全屏矩形会被丢弃，导致动画未覆盖的
@@ -488,6 +455,9 @@ void SleepDial::RenderFrame(uint32_t t_ms) {
     full_redraw_ = false;
   }
   PushDirty(dirty);
+  if (first_frame && !clock_only_) {
+    ESP_LOGI(kTag, "场景首帧已送显 scene=%s animation=%d", scene_.c_str(), fx_.scene != nullptr);
+  }
 }
 
 void SleepDial::TaskEntry(void* arg) { static_cast<SleepDial*>(arg)->Run(); }

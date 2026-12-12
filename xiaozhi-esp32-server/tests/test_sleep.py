@@ -89,9 +89,9 @@ async def test_sleep_list_returns_registered_scene():
     # sleep_rain.jpg（jpg 底图，移动端加载更轻）；主题名统一取参考工程 scenes.json。
     assert rain["name"] == "雨夜"
     assert rain["cover"] == "sleep_rain.jpg"
-    # 20261108_sleep-real-e2e（用户 CHK-3）：清单只登记两个各有真实 manifest.json 的场景
-    assert len(data["data"]) == 2
-    assert sorted(ids) == ["fireplace", "rain"]
+    # 20261108_sleep-real-e2e（用户 CHK-3）：六个场景都有独立 manifest.json
+    assert len(data["data"]) == 6
+    assert sorted(ids) == ["cafe", "fireplace", "forest", "ocean", "purr", "rain"]
     for scene_id in ids:
         assert os.path.isfile(
             os.path.join(SERVER_ROOT, "data", "sleep", scene_id, "manifest.json")
@@ -149,7 +149,7 @@ async def test_sleep_download_serves_jpg_and_fxz():
     # 体积落在 data-model §5.2 的实测区间（44.6~56.5 KB）
     assert 44_000 <= len(jpg_bytes) <= 57_000
 
-    # 20261108_sleep-real-e2e（用户 CHK-3）：forest 已从清单裁掉，改用登记场景 fireplace
+    # 20261108_sleep-real-e2e（用户 CHK-3）：校验壁炉场景压缩资源
     fxz = await handler.handle_download(
         make_request({"scene_id": "fireplace", "filename": "sleep_fireplace.fxz"})
     )
@@ -482,7 +482,7 @@ async def test_sleep_play_music_file_missing(monkeypatch):
 async def test_sleep_play_scene_manifest_missing(tmp_path):
     """清单内场景目录缺 manifest.json → SCENE_MANIFEST_MISSING（2026-10-25 新增）。
 
-    20261108_sleep-real-e2e（用户 CHK-3）：两个登记场景现在都带真实 manifest.json，
+    20261108_sleep-real-e2e（用户 CHK-3）：六个登记场景现在都带真实 manifest.json，
     故在临时根下复刻同一份真实清单 + 一个无 manifest 的场景目录，走真实文件系统
     判定（`_resolve_scene_dir` → manifest 存在性），不改动仓内真实资源、不 mock 被测逻辑。
     """
@@ -502,10 +502,10 @@ async def test_sleep_play_scene_manifest_missing(tmp_path):
 
 @pytest.mark.asyncio
 async def test_sleep_list_music_fields():
-    """list 每项带 music / music_url / has_music，且两个登记场景都指向真实音频字节。
+    """list 每项带 music / music_url / has_music，且六个登记场景都指向真实音频字节。
 
     2026-10-25 修复「场景清单缺少 music 字段」契约漏洞；20261108_sleep-real-e2e
-    （用户 CHK-3）清单裁剪为 rain / fireplace 两个各有真实 manifest.json 与真实
+    （用户 CHK-3）清单含六个各有真实 manifest.json 与真实
     音乐文件的场景，不再存在「无音乐场景」，故由「其余为 None/False」改为逐项
     校验真实音频文件存在且非空。
     """
@@ -515,7 +515,7 @@ async def test_sleep_list_music_fields():
     assert rain["has_music"] is True
     assert rain["music"] == "rain.mp3"
     assert rain["music_url"].endswith("/xiaozhi/sleep/download/rain/rain.mp3")
-    assert sorted(it["id"] for it in data["data"]) == ["fireplace", "rain"]
+    assert sorted(it["id"] for it in data["data"]) == ["cafe", "fireplace", "forest", "ocean", "purr", "rain"]
     for it in data["data"]:
         assert it["has_music"] is True, it
         assert it["music"] and it["music_url"].endswith(

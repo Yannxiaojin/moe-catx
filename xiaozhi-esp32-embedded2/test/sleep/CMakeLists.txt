@@ -159,3 +159,9 @@ target_include_directories(test_sleep_scene_def PRIVATE
 )
 target_compile_options(test_sleep_scene_def PRIVATE -Wall -Wextra)
 add_test(NAME sleep_scene_def COMMAND test_sleep_scene_def)
+
+# 单次取样的时分、月日和中文星期。
+add_executable(test_sleep_clock test_sleep_clock.cc)
+target_include_directories(test_sleep_clock PRIVATE ${PROJ_ROOT}/main/sleep/include)
+target_compile_features(test_sleep_clock PRIVATE cxx_std_11)
+add_test(NAME sleep_clock COMMAND test_sleep_clock)

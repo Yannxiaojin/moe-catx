@@ -83,7 +83,7 @@ afterEach(() => {
 
 describe('IP-11 MoeCatSleepScreenIT', () => {
   // 断言①：区块渲染齐备 + 两档（真实场景 id）+ 初始态 60/rain/rain/未播放（AC-1/AC-3/AC-7/AC-10/AC-12/AC-13，20261117 收敛）
-  test('IT-11① AC-1/AC-3/AC-7/AC-10/AC-12/AC-13 zones render with two real-scene options and initial state', async () => {
+  test('IT-11① AC-1/AC-3/AC-7/AC-10/AC-12/AC-13 zones render with six real-scene options and initial state', async () => {
     const root = await mountOnSleepTab();
     const texts = hostTexts(root);
     // 区块文案（底部导航由机制层承接；无「屏幕主题」入口文案）
@@ -164,6 +164,10 @@ describe('IP-11 MoeCatSleepScreenIT', () => {
     // AC-11（20261117 收敛）：请求体直发档位 id，无 toRealSceneId 归一
     expect(spec).toMatchObject({ method: 'POST', path: '/xiaozhi/app/sleep/noise', body: { noise: 'fireplace' } });
     expectSelected(root, 'sleep-noise-opt-fireplace', true);
+    const cover = byTestId(root, 'sleep-noise-cover-fireplace').props.source;
+    expect(cover).toBeDefined();
+    expect(byTestId(root, 'sleep-hero').props.source).toEqual(cover);
+    expect(byTestId(root, 'sleep-now-cover').props.source).toEqual(cover);
     expectSelected(root, 'sleep-toggle-play', true); // 播放态转播放中
     expect(hostTexts(root)).toContain('壁炉');
 
@@ -253,9 +257,9 @@ describe('IP-11 MoeCatSleepScreenIT', () => {
     expect(hostTexts(root)).not.toContain('屏幕主题');
     // 子屏文件已物理删除（AC-9 判据：SleepThemeSettingsScreen 文件不存在）
     expect(fs.existsSync('src/moecat/sleep/SleepThemeSettingsScreen.tsx')).toBe(false);
-    // 导航注册表：无 SleepTheme 行（id 联合类型已删除该成员，按字符串集合比对），注册表恰 28 行
+    // 导航注册表：无 SleepTheme 行（id 联合类型已删除该成员，按字符串集合比对），与导航测试一致，注册表共 29 行
     expect(MOECAT_SCREENS.map((s) => String(s.id))).not.toContain('SleepTheme');
-    expect(MOECAT_SCREENS).toHaveLength(28);
+    expect(MOECAT_SCREENS).toHaveLength(29);
   });
 
   // 断言⑥：静态——页面/组件文件零定时器/分区直写/帧通道字面量/命令名（AC-19，与 S 系单测互证）

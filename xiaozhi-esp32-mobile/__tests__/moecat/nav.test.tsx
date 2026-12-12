@@ -13,6 +13,8 @@ import { findPressable, textOf } from '../helpers/test-utils';
 
 const textsOf = (r: any): string[] => textOf(r.toJSON());
 
+let mountedApp: ReturnType<typeof create> | undefined;
+
 beforeEach(() => {
   jest.spyOn(console, 'warn').mockImplementation(() => {});
   __resetStoreForTest(); // device 分区由 MoeCatApp 的通信装配注册（生产同一路径）
@@ -20,6 +22,10 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  act(() => {
+    mountedApp?.unmount();
+    mountedApp = undefined;
+  });
   (console.warn as jest.Mock).mockRestore();
 });
 
@@ -27,6 +33,7 @@ function mountApp(): any {
   let root: any;
   act(() => {
     root = create(<MoeCatApp />);
+    mountedApp = root;
   });
   return root;
 }

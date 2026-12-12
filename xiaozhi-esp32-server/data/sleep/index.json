@@ -8,6 +8,20 @@
             "pack": "sleep_rain.sltp"
         },
         {
+            "id": "ocean",
+            "name": "海浪",
+            "path": "ocean",
+            "cover": "sleep_ocean.jpg",
+            "pack": "sleep_ocean.sltp"
+        },
+        {
+            "id": "forest",
+            "name": "森林",
+            "path": "forest",
+            "cover": "sleep_forest.jpg",
+            "pack": "sleep_forest.sltp"
+        },
+        {
             "id": "fireplace",
             "name": "壁炉",
             "path": "fireplace",
@@ -18,25 +32,15 @@
             "id": "cafe",
             "name": "咖啡馆",
             "path": "cafe",
-            "cover": "sleep_cafe.jpg"
-        },
-        {
-            "id": "forest",
-            "name": "森林",
-            "path": "forest",
-            "cover": "sleep_forest.jpg"
-        },
-        {
-            "id": "ocean",
-            "name": "海浪",
-            "path": "ocean",
-            "cover": "sleep_ocean.jpg"
+            "cover": "sleep_cafe.jpg",
+            "pack": "sleep_cafe.sltp"
         },
         {
             "id": "purr",
-            "name": "呼噜",
+            "name": "呼噜声",
             "path": "purr",
-            "cover": "sleep_purr.jpg"
+            "cover": "sleep_purr.jpg",
+            "pack": "sleep_purr.sltp"
         }
     ]
 }

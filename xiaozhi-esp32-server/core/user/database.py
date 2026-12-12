@@ -110,6 +110,7 @@ class Database:
             clock_dir = os.path.join("data", "clock")
             with self._session_factory() as session:
                 summary = ensure_index_imported(session, clock_dir)
+                session.commit()
             if summary:
                 self.logger.info(f"时钟主题/主题包导入完成: {summary}")
         except Exception as e:

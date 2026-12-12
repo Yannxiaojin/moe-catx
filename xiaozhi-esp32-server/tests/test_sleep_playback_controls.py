@@ -20,7 +20,7 @@ SERVER_ROOT = None  # 由 conftest.py 的 sys.path 注入后按 __file__ 推导
 import os
 
 SERVER_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REAL_SCENE_DIR = os.path.join(SERVER_ROOT, "data", "sleep", "rain")
+SCENES = os.path.join(SERVER_ROOT, "data", "sleep")
 BASE_URL = "http://10.0.2.2:8003/xiaozhi/sleep/download"
 
 
@@ -64,7 +64,7 @@ def _parse(resp):
 def handler(monkeypatch):
     h = SleepAppHandler({}, None)
     monkeypatch.setattr(h, "_get_sleep_base_url", lambda: BASE_URL)
-    monkeypatch.setattr(h, "_resolve_scene_dir", lambda sid: (REAL_SCENE_DIR, {"id": sid}))
+    monkeypatch.setattr(h, "_resolve_scene_dir", lambda sid: (os.path.join(SCENES, sid), {"id": sid}))
     monkeypatch.setattr(h, "_load_index", lambda: {"assets": [
         {"id": "rain", "pack": "sleep_rain.sltp"},
         {"id": "fireplace", "pack": "sleep_fireplace.sltp"},
@@ -371,14 +371,17 @@ async def test_AC_25_20261112_noise_switch_theme_follows_scene(handler, monkeypa
 async def test_AC_13_20261112_play_real_shape_uses_last_selected_scene(handler, monkeypatch):
     """F-9/AC-13：真实形状起播（{playing} 无 noise）取最近一次映射场景。
 
-    非播放态先切白噪 fireplace（只映射），随后按移动端真实请求形状起播——
+    点 fireplace 立即起播，停止后按移动端真实请求形状再次起播——
     起播场景须为 fireplace（而非恒回落 rain），且 theme_pack_url 与 manifest
     同场景 id（pack≡scene），不再名实错配导致设备端退纯时钟。
     """
     conn = _conn(state="stopped")
     _bind_device(handler, monkeypatch, conn)
     await handler.handle_app_noise(_request(body={"noise": "fireplace"}))
-    assert mod.call_mcp_tool.await_args is None, "非播放态白噪只映射，不应下发设备"
+    assert mod.call_mcp_tool.await_args.args[2] == "self.sleep.start"
+    assert conn.sleep_state["scene_id"] == "fireplace"
+    await handler.handle_app_stop(_request())
+    mod.call_mcp_tool.reset_mock()
 
     resp = await handler.handle_app_play(_request(body={"playing": True}))
     assert _parse(resp)["ok"] is True
@@ -443,8 +446,8 @@ async def test_AC_13_20261112_theme_then_play_follows_theme_scene(handler, monke
 
 
 @pytest.mark.asyncio
-async def test_AC_25_noise_when_not_playing_maps_only(handler, monkeypatch):
-    """非播放态（stopped/paused）点白噪音：维持只映射不下发，泵与状态机不动。"""
+async def test_AC_25_noise_when_not_playing_starts_scene(handler, monkeypatch):
+    """停止和暂停时点选场景，声音与表盘一起切换。"""
     pump = _pump()
     for state in ("stopped", "paused"):
         conn = _conn(state=state, pump=pump)
@@ -452,9 +455,11 @@ async def test_AC_25_noise_when_not_playing_maps_only(handler, monkeypatch):
         resp = await handler.handle_app_noise(_request(body={"noise": "fireplace"}))
         body = _parse(resp)
         assert body["ok"] is True and body["data"]["scene_id"] == "fireplace"
-        assert body["data"]["has_music"] is True
-        mod.call_mcp_tool.assert_not_awaited()
-        assert conn.sleep_state["state"] == state
+        assert body["data"]["theme"] == "fireplace"
+        mod.call_mcp_tool.assert_awaited_once()
+        assert mod.call_mcp_tool.await_args.args[2] == "self.sleep.start"
+        assert conn.sleep_state["state"] == "playing"
+        mod.call_mcp_tool.reset_mock()
     pump.pause.assert_not_called()
     pump.resume.assert_not_called()
 

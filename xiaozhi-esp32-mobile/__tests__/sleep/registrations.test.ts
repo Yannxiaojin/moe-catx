@@ -25,9 +25,9 @@ describe('20261102_moecat-sleep registrations', () => {
     expect(hero).not.toEqual({ uri: '' });
   });
 
-  test('AC-10 two noise cover assets are registered as real sources (missing id falls back to placeholder)', () => {
+  test('AC-10 six noise cover assets are registered as real sources (missing id falls back to placeholder)', () => {
     assembleSleep();
-    for (const id of ['rain', 'fireplace']) {
+    for (const id of ['rain', 'fireplace', 'cafe', 'forest', 'ocean', 'purr']) {
       const cover = asset(`sleep.noise.${id}`);
       expect(cover).toBeDefined();
       expect(cover).not.toEqual({ uri: '' });
@@ -47,9 +47,9 @@ describe('20261102_moecat-sleep registrations', () => {
     expect(SLEEP_SLICE_ID).toBe('sleep');
     const source = fs.readFileSync('src/moecat/sleep/index.ts', 'utf8');
     expect(source).toContain("owner: SLEEP_OWNER");
-    // 3 项资源登记行（头图 1 + 噪音封面 2，20261117_sleep-converge-real 收敛）
+    // 默认头图和六个场景的封面均需登记
     expect(source).toContain("'sleep.hero'");
-    for (const id of ['rain', 'fireplace']) {
+    for (const id of ['rain', 'fireplace', 'cafe', 'forest', 'ocean', 'purr']) {
       expect(source).toContain(`'sleep.noise.${id}'`);
     }
     // 退役封面不再登记

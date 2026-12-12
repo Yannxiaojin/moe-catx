@@ -11,6 +11,8 @@
 """
 import asyncio
 import os
+from functools import wraps
+from weakref import WeakValueDictionary
 
 from core.api.sleep_handler import (
     MCP_SLEEP_CALL_TIMEOUT,
@@ -51,8 +53,32 @@ _DEVICE_ERRORS = {
 }
 
 
+def _serialized_control(method):
+    """把同一账号的场景、播放与定时操作按顺序完成，不阻塞其他音箱。"""
+    @wraps(method)
+    async def control(self, request):
+        user_id = self._user_id(request)
+        if not user_id:
+            return self._fail("UNAUTHORIZED", "未登录或登录态已失效", status=401)
+        async with self._control_lock(user_id):
+            return await method(self, request, user_id)
+
+    return control
+
+
 class SleepAppHandler(SleepHandler):
     """移动端语义请求处理：统一响应体 + 真实三端下发。"""
+
+    def __init__(self, config, websocket_server=None):
+        super().__init__(config, websocket_server)
+        self._locks = WeakValueDictionary()
+
+    def _control_lock(self, user_id):
+        lock = self._locks.get(user_id)
+        if lock is None:
+            lock = asyncio.Lock()
+            self._locks[user_id] = lock
+        return lock
 
     # ---------- 统一响应体（只在新增端点使用） ----------
 
@@ -161,13 +187,17 @@ class SleepAppHandler(SleepHandler):
         try:
             await _sleep(seconds)
             user_id, device_id = key
-            conn, _, code = await self._device(user_id)
-            if code is None and conn.device_id == device_id:
-                await self._real_stop(conn, user_id, reason="timer")
+            async with self._control_lock(user_id):
+                if _TIMER_TASKS.get(key) is not asyncio.current_task():
+                    return
+                conn, _, code = await self._device(user_id)
+                if code is None and conn.device_id == device_id:
+                    await self._real_stop(conn, user_id, reason="timer")
         except asyncio.CancelledError:
             pass
         finally:
-            _TIMER_TASKS.pop(key, None)
+            if _TIMER_TASKS.get(key) is asyncio.current_task():
+                _TIMER_TASKS.pop(key, None)
 
     async def _dispatch_device_control(self, conn, tool):
         """下发用户暂停/恢复意图到设备端；设备或 MCP 不可用时降级为服务端单独联动（AC-5）。"""
@@ -272,15 +302,13 @@ class SleepAppHandler(SleepHandler):
 
     # ---------- 五个语义端点 ----------
 
-    async def handle_app_play(self, request):
+    @_serialized_control
+    async def handle_app_play(self, request, user_id):
         """POST /xiaozhi/app/sleep/play：暂停 / 恢复 / 起播三合一（AC-1/9/11/23/24）。
 
         DEC-1 A：playing=false 为真暂停（不再转停止链路）；DEC-4 A：paused 泵存在时
         playing=true 为从暂停点续播（不重发 self.sleep.start）；其余沿用既有起播链路。
         """
-        user_id = self._user_id(request)
-        if not user_id:
-            return self._fail("UNAUTHORIZED", "未登录或登录态已失效", status=401)
         body = await self._body(request)
         conn, _, code = await self._device(user_id)
         if code:
@@ -316,21 +344,39 @@ class SleepAppHandler(SleepHandler):
         # 单维度」，主题包按场景 id 命名落盘——直链恒取起播场景 id，与 manifest 同源，
         # 杜绝 manifest=场景A、pack=场景B 的名实错配（错配时设备找不到资源退纯时钟）。
         base = self._get_sleep_base_url()
-        await self._stop_local_pump(conn)
-        await call_mcp_tool(
-            conn, mcp_client, MCP_SLEEP_START_TOOL,
-            {
-                "url": f"{base}/{scene_id}/manifest.json",
-                "theme_pack_url": self._pack_url(scene_id),
-                "list_url": base.replace("/xiaozhi/sleep/download", "/xiaozhi/sleep/list"),
-                "duration": 0,
-            },
-            skip_has_tool=True, timeout=MCP_SLEEP_CALL_TIMEOUT,
-        )
+        key = (user_id, conn.device_id)
+        remaining = (getattr(conn, "sleep_state", None) or {}).get("remain_seconds")
+        try:
+            await self._stop_local_pump(conn)
+            await call_mcp_tool(
+                conn, mcp_client, MCP_SLEEP_START_TOOL,
+                {
+                    "url": f"{base}/{scene_id}/manifest.json",
+                    "theme_pack_url": self._pack_url(scene_id),
+                    "list_url": base.replace("/xiaozhi/sleep/download", "/xiaozhi/sleep/list"),
+                    "duration": 0,
+                },
+                skip_has_tool=True, timeout=MCP_SLEEP_CALL_TIMEOUT,
+            )
+        except Exception as exc:
+            if getattr(conn, "sleep_music_pump", None) is None:
+                conn.sleep_state = {"state": "stopped", "reason": "error"}
+            self.logger.bind(tag=TAG).warning(f"睡眠场景切换失败: {type(exc).__name__}")
+            return self._fail("PUSH_FAILED", "音箱未能切换场景")
         pump = SleepMusicPump(conn, music_abs, scene_id)
         conn.sleep_music_pump = pump
         conn.sleep_state = {"scene_id": scene_id, "state": "playing", "reason": "start"}
-        asyncio.create_task(self._pump_guard(pump))
+        # 启动完成再交还控制锁，避免下一次点击在 ffmpeg 创建期间停错进程。
+        # 实时转码循环仍由 SleepMusicPump 自己的任务执行。
+        await self._pump_guard(pump)
+        if conn.sleep_music_pump is not pump:
+            return self._fail("PUSH_FAILED", "白噪音启动失败")
+        _SELECTED_THEME[key] = scene_id
+        # 与 App 默认 60 分钟一致，切换期间保留已有截止时间，0 表示持续播放。
+        if key not in _TIMER_DEADLINES:
+            minutes = _TIMER_MINUTES.setdefault(key, 60)
+            if minutes:
+                await self._rebuild_timer(key, remaining or minutes * 60)
         await self._push(user_id, conn.device_id, playing=True, noise=scene_id, theme=scene_id)
         self.logger.bind(tag=TAG).info(
             f"移动端语义起播：用户 {user_id} 设备 {conn.device_id} 场景 {scene_id} 主题 {scene_id}"
@@ -340,11 +386,9 @@ class SleepAppHandler(SleepHandler):
             "已下发睡眠模式",
         )
 
-    async def handle_app_stop(self, request):
+    @_serialized_control
+    async def handle_app_stop(self, request, user_id):
         """POST /xiaozhi/app/sleep/stop：真实停止（AC-4）。"""
-        user_id = self._user_id(request)
-        if not user_id:
-            return self._fail("UNAUTHORIZED", "未登录或登录态已失效", status=401)
         conn, _, code = await self._device(user_id)
         if code:
             return self._fail(code, _DEVICE_ERRORS.get(code, "设备不可达"))
@@ -353,14 +397,12 @@ class SleepAppHandler(SleepHandler):
             return self._fail(err, "设备 MCP 尚未就绪")
         return self._ok({"state": "stopped", "reason": "manual"}, "已下发停止睡眠")
 
-    async def handle_app_theme(self, request):
+    @_serialized_control
+    async def handle_app_theme(self, request, user_id):
         """POST /xiaozhi/app/sleep/theme：主题三态（AC-9）。
 
         播放中改主题自动重新下发；未播放只记录不自动下发；起播时由 play 随调下发。
         """
-        user_id = self._user_id(request)
-        if not user_id:
-            return self._fail("UNAUTHORIZED", "未登录或登录态已失效", status=401)
         body = await self._body(request)
         theme = str(body.get("theme") or "").strip()
         if not theme or theme not in self._registered_ids():
@@ -385,53 +427,48 @@ class SleepAppHandler(SleepHandler):
             "播放中已自动下发主题" if auto_pushed else "未播放，主题已记录且不自动下发",
         )
 
-    async def handle_app_timer(self, request):
+    @_serialized_control
+    async def handle_app_timer(self, request, user_id):
         """POST /xiaozhi/app/sleep/timer：服务端计时并控制睡眠时间（AC-10）。"""
-        user_id = self._user_id(request)
-        if not user_id:
-            return self._fail("UNAUTHORIZED", "未登录或登录态已失效", status=401)
         body = await self._body(request)
+        raw = body.get("minutes")
+        if isinstance(raw, bool) or not isinstance(raw, (int, str)):
+            return self._fail("INVALID_PARAM", "minutes 须为非负整数分钟")
         try:
-            minutes = int(body.get("minutes", 0))
-        except (TypeError, ValueError):
-            return self._fail("INVALID_PARAM", "minutes 须为整数分钟")
-        if minutes <= 0:
-            return self._fail("INVALID_PARAM", "minutes 须为正整数分钟")
+            minutes = int(raw)
+        except ValueError:
+            return self._fail("INVALID_PARAM", "minutes 须为非负整数分钟")
+        if minutes < 0:
+            return self._fail("INVALID_PARAM", "minutes 须为非负整数分钟")
         conn, _, code = await self._device(user_id)
         if code:
             return self._fail(code, _DEVICE_ERRORS.get(code, "设备不可达"))
         key = (user_id, conn.device_id)
-        await self._cancel_timer(key)
         _TIMER_MINUTES[key] = minutes
-        _TIMER_DEADLINES[key] = asyncio.get_event_loop().time() + minutes * 60
-        _TIMER_TASKS[key] = asyncio.create_task(self._timer_fire(key, minutes * 60))
         remain = minutes * 60
+        await self._rebuild_timer(key, remain)
+        if self._paused(conn) and minutes == 0:
+            conn.sleep_state["remain_seconds"] = None
         await self._push(user_id, conn.device_id, remain=remain)
-        return self._ok({"minutes": minutes, "remain": remain}, "服务端已开始计时")
+        return self._ok({"minutes": minutes, "remain": remain}, "服务端已开始计时" if minutes else "持续播放")
 
-    async def handle_app_noise(self, request):
-        """POST /xiaozhi/app/sleep/noise：映射到两个真实场景之一（AC-11/25）。
-
-        AC-25（20261110_sleep-playback-controls）：播放态点白噪音按真实场景重发起播
-        链路（重发 self.sleep.start、换泵），设备端即时切换；非播放态维持只映射不下发。
-        """
-        user_id = self._user_id(request)
-        if not user_id:
-            return self._fail("UNAUTHORIZED", "未登录或登录态已失效", status=401)
+    @_serialized_control
+    async def handle_app_noise(self, request, user_id):
+        """选定白噪音时同步下发对应表盘和声音，包括停止或暂停后的第一次点击。"""
         body = await self._body(request)
-        noise = str(body.get("noise") or "").strip()
-        registered = self._registered_ids()
-        scene_id = noise if noise in registered else registered[0]
-        _, music_abs, err = self._music_abs(scene_id)
+        scene_id = body.get("noise")
+        if not isinstance(scene_id, str) or scene_id not in self._registered_ids():
+            return self._fail("SCENE_NOT_FOUND", "没有这个睡眠场景")
+        directory, music_abs, err = self._music_abs(scene_id)
         if err or not music_abs:
-            return self._fail(err or "SCENE_NOT_FOUND", f"场景 '{scene_id}' 缺真实资源")
+            return self._fail(err or "MUSIC_NOT_FOUND", "场景音乐不完整")
+        if not os.path.isfile(os.path.join(directory, f"sleep_{scene_id}.sltp")):
+            return self._fail("MISSING_PACK", "场景主题包不存在")
         conn, _, code = await self._device(user_id)
         if code:
             return self._fail(code, _DEVICE_ERRORS.get(code, "设备不可达"))
-        # 白噪切换连带切主题（20261112 纠正）：设备端主题=场景单维度，主题包按
-        # url 推导的场景 id 命名落盘，若主题≠场景会造成资源名实错配；故切换白噪
-        # 时同步覆盖所选主题，后续起播/播放态换场景均跟随。
-        _SELECTED_THEME[(user_id, conn.device_id)] = scene_id
-        if self._playing(conn):
-            return await self._start_scene(conn, user_id, scene_id, music_abs)
-        return self._ok({"scene_id": scene_id, "has_music": True}, "已映射到真实场景")
+        pump = getattr(conn, "sleep_music_pump", None)
+        if (self._playing(conn) and conn.sleep_state.get("scene_id") == scene_id
+                and pump and pump.task and not pump.task.done()):
+            return self._ok({"state": "playing", "scene_id": scene_id, "theme": scene_id})
+        return await self._start_scene(conn, user_id, scene_id, music_abs)

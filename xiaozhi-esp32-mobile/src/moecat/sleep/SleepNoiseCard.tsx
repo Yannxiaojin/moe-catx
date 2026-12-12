@@ -1,9 +1,9 @@
 /**
  * 白噪音卡（六档场景，档位 id 即真实场景 id；封面经资源注册表取用、名称经文案键取得）。
- * 图标项按每行 4 个自动换行（6 项排成 4+2 两行）；选中态恰一项（分区 noise 单值驱动，AC-12）；
+ * 标准手机宽度每行四项，宽屏每行三项，选中态恰一项。
  * 点击回调交屏装配层处理，请求与状态语义不变。
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { tokens } from '../theme/tokens';
@@ -60,20 +60,27 @@ export interface SleepNoiseCardProps {
 export function SleepNoiseCard({ noise, onPick }: SleepNoiseCardProps): React.ReactElement {
   const t = useText();
   const { width: windowWidth } = useWindowDimensions();
-  // 屏外层与卡片各有一组左右 padding，合计 4 * md；四列等宽、列间距 sm
-  const gridWidth = Math.min(windowWidth, MAX_GRID_WIDTH) - tokens.space.md * 4;
-  const chipWidth = Math.max(0, Math.floor((gridWidth - (GRID_COLUMNS - 1) * tokens.space.sm) / GRID_COLUMNS));
+  const [rowWidth, setRowWidth] = useState(0);
+  const gridWidth = rowWidth || Math.min(windowWidth, MAX_GRID_WIDTH) - tokens.space.md * 4;
+  const columns = gridWidth > MAX_GRID_WIDTH ? 3 : GRID_COLUMNS;
+  const chipWidth = Math.max(0, Math.floor((gridWidth - (columns - 1) * tokens.space.sm) / columns));
   return (
     <View style={styles.card} testID="sleep-noise-card">
       <View style={styles.titleRow}>
         <WaveIcon />
         <Text style={styles.titleText}>{t('sleep.noise.title')}</Text>
       </View>
-      <View style={styles.row} testID="sleep-noise-row">
+      <View
+        style={styles.row}
+        testID="sleep-noise-row"
+        onLayout={({ nativeEvent }) => setRowWidth(Math.floor(nativeEvent.layout.width))}
+      >
         {SLEEP_NOISE_IDS.map((id) => (
           <Pressable
             key={id}
             testID={`sleep-noise-opt-${id}`}
+            accessibilityRole="button"
+            accessibilityLabel={t(`sleep.noise.${id}`)}
             accessibilityState={{ selected: noise === id }}
             style={chipStyle(noise === id, chipWidth)}
             onPress={() => onPick(id)}
@@ -119,9 +126,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   cover: {
-    width: 54,
-    height: 40,
-    borderRadius: tokens.radius.sm,
+    width: 42,
+    height: 42,
+    borderRadius: tokens.radius.pill,
   },
   noiseName: { color: tokens.text, fontSize: tokens.fontSize.body, fontWeight: '600' },
 });

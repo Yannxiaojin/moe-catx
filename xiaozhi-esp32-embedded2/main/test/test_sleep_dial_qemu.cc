@@ -307,7 +307,7 @@ extern "C" void littlefs_concurrent_access_keeps_data_and_heap_intact(void) {
 //   ② 时间文字带存在与底图色不同的像素 —— 时间文字真的叠加；
 //   ③ 改时间文字后文字带图案随之改变 —— 兜底态下计时/刷新通路仍工作；
 //   ④ 送显计数增长 —— 帧真的推给了面板（异步送显任务未被饿死）。
-// 文字带区间 292..340 对齐 sleep_dial.cc 的 kClockBandY0/kClockBandY1。
+// 按睡眠时钟层的时分行采样，避开日期行。
 extern "C" void sleep_dial_missing_theme_falls_back_to_clock_only_ac11(void) {
     printf("T6 无主题包 → 纯时钟兜底呈现（AC-11）\n");
     TEST_ASSERT_EQUAL(ESP_OK, framework::storage::Storage::Init());
@@ -359,7 +359,7 @@ extern "C" void sleep_dial_missing_theme_falls_back_to_clock_only_ac11(void) {
         "舞台矩形超出面板范围，无法按画布坐标取样");
 
     // ① 底图区（文字带之外）：整行像素均匀且非黑
-    constexpr int kYbg = 100;
+    constexpr int kYbg = 172;
     const uint32_t bg0 = fb[(size_t)(off_y + kYbg) * stride + off_x];
     bool uniform = true;
     for (int x = 1; x < SFX_W; ++x) {
@@ -371,9 +371,9 @@ extern "C" void sleep_dial_missing_theme_falls_back_to_clock_only_ac11(void) {
     TEST_ASSERT_TRUE_MESSAGE(uniform, "底图区像素不均匀：占位底图未铺满（残留上一帧/未上屏）");
     TEST_ASSERT_TRUE_MESSAGE((bg0 & 0x00FFFFFFu) != 0u, "底图区为纯黑：占位底图未绘制");
 
-    // 采样文字带：抓画布 y∈[296,336) 的像素，供「有字形」与「随内容变化」两处比对
-    constexpr int kY0 = 296;
-    constexpr int kY1 = 336;
+    // 采样文字带：抓画布 y∈[79,119) 的像素，供「有字形」与「随内容变化」两处比对
+    constexpr int kY0 = 79;
+    constexpr int kY1 = 119;
     constexpr size_t kBandPx = (size_t)SFX_W * (kY1 - kY0);
     uint32_t* s1 = static_cast<uint32_t*>(
         heap_caps_malloc(kBandPx * sizeof(uint32_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
@@ -632,7 +632,7 @@ extern "C" void sleep_dial_scene_asset_present_renders_background_ac9(void) {
 
     // 底图区（文字带之外）取样：真实底图为照片、该行像素本就有细节，故不要求整行均匀；
     // 判据为「不是纯时钟兜底占位色」且「非纯黑」——即画面确由真实底图解码上屏。
-    constexpr int kYbg = 100;
+    constexpr int kYbg = 172;
     bool any_not_placeholder = false;
     bool any_not_black = false;
     for (int x = 0; x < SFX_W; ++x) {

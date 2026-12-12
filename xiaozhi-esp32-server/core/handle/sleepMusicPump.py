@@ -121,10 +121,11 @@ class SleepMusicPump:
             try:
                 self.proc.terminate()
                 try:
-                    await asyncio.wait_for(self.proc.wait(), timeout=3)
+                    # 转码任务已退出，仍须排空 stdout，避免切歌时管道写满导致 wait 卡住。
+                    await asyncio.wait_for(self.proc.communicate(), timeout=3)
                 except asyncio.TimeoutError:
                     self.proc.kill()
-                    await self.proc.wait()
+                    await self.proc.communicate()
             except ProcessLookupError:
                 pass
         self.proc = None

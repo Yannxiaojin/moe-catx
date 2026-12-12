@@ -70,7 +70,7 @@ inline LoopAction LoopOnTick(const LoopSession& s, int64_t now_ms) {
 // 用户回应判停（唤醒词 / 触摸语义事件）：有活跃循环 → 停并返回 true（调用方据此记日志）；
 // 无活跃循环 → false（不影响既有响铃路径）。
 inline bool LoopOnUserRespond(LoopSession* s) {
-    if (!s.active) {
+    if (!s->active) {
         return false;
     }
     s->active = false;

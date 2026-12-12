@@ -5,6 +5,7 @@
 // 上屏时机、熄屏停动画、分钟节拍（时间文字 + 倒计时）、退出幂等与残留清理。
 
 #include "sleep_app.h"
+#include "sleep_clock.h"
 
 #include <cstdio>
 #include <cstring>
@@ -39,12 +40,6 @@ constexpr char kTag[] = "sleep";
 
 // 节拍周期：1s（分钟级时间文字更新 + 秒级倒计时判定，F-1 AC-8 / F-4 定时到点退出）。
 constexpr uint64_t kBeatPeriodUs = 1000000ULL;
-
-// 时间可信阈值（与钟表应用同口径）：系统时间仍在上电初值附近视为未校时。
-constexpr time_t kMinValidTime = 100000;
-
-// 未校时占位（F-1 AC-8：既有未校时占位口径）。
-constexpr char kClockPlaceholder[] = "--:--";
 
 // NVS 配置键（data-model §4；缺键取默认值，无需迁移）。
 // 2026-11-09 NVS 键长防回归（SLEEP-CHA-1）：ESP-IDF NVS 键名上限 15 字符
@@ -402,7 +397,10 @@ void SleepApp::RegisterMcpTools() {
             // 缓存下发直链（会话级，仅内存）：供进入睡眠态后后台下载使用
             pending_pack_url_ = theme_pack_url;
             // 可选清单地址：拉取刷新动态枚举（不用于拼装下载地址）
-            if (!list_url.empty()) {
+            if (!list_url.empty() && ThemeRegistry().Entries().empty()) {
+                auto* board = app_ != nullptr ? app_->GetBoard() : nullptr;
+                auto* network = board != nullptr ? board->GetNetwork() : nullptr;
+                SleepThemeDownloader::GetInstance().SetNetworkInterface(app::WithDeviceAuth(network));
                 std::string list_err;
                 if (!SleepThemeDownloader::GetInstance().FetchThemeList(list_url, &list_err)) {
                     ESP_LOGW(kTag, "睡眠清单刷新失败（%s）：动态枚举不可用", list_err.c_str());
@@ -418,7 +416,9 @@ void SleepApp::RegisterMcpTools() {
             // 其回调会刷新 slot_ 并在下载完成后热替换。原先经 EnsureSceneFromUrl 挂
             // 空回调：下载成功既不刷新 slot_ 也不重绘，槽位与 NVS 失同步后任何一次
             // ShowDial 都找不到新场景资源而退纯时钟（用户所见"切完又跳回默认"）。
-            if (active_) {
+            if (entered_ && user_paused_) {
+                UserResume();
+            } else if (active_) {
                 ShowDial();
             }
             cJSON* json = cJSON_CreateObject();
@@ -612,7 +612,13 @@ void SleepApp::ShowDial() {
   }
   dial_.SetShowClock(true);
   dial_.SetAnimating(screen_on_);
-  if (!dial_.Show(slot_, scene_)) {
+  auto& downloader = SleepThemeDownloader::GetInstance();
+  int cached_slot = slot_;
+  if (!downloader.HasSceneAsset(slot_, scene_) &&
+      downloader.HasSceneAsset(StandbySlot(slot_), scene_)) {
+    cached_slot = StandbySlot(slot_);
+  }
+  if (!dial_.Show(cached_slot, scene_)) {
     // 该场景呈现失败（资源缺失/损坏，F-1 AC-5：不崩溃、已呈现内容不受影响）；但睡眠
     // 态本身不得因此停在进入前的界面——转纯时钟兜底呈现并继续计时（F-1 AC-11：无主题
     // 包可用时以纯时钟进入，不因缺主题而拒绝进入）。
@@ -768,7 +774,7 @@ void SleepApp::OnBeat() {
 }
 
 void SleepApp::UpdateClockText() {
-    const std::string text = FormatClock();
+    const std::string text = FormatSleepClock(time(nullptr));
     if (text == clock_text_) {
         return;   // 分钟粒度：内容未变不触发重绘
     }
@@ -776,18 +782,6 @@ void SleepApp::UpdateClockText() {
     if (dial_ready_) {
         dial_.SetClockText(text.c_str());
     }
-}
-
-std::string SleepApp::FormatClock() {
-    const time_t now = time(nullptr);
-    if (now < kMinValidTime) {
-        return std::string(kClockPlaceholder);
-    }
-    struct tm local = {};
-    localtime_r(&now, &local);
-    char buf[8] = {0};
-    std::snprintf(buf, sizeof(buf), "%02d:%02d", local.tm_hour, local.tm_min);
-    return std::string(buf);
 }
 
 // ── 内部：音频残留与上报 ──

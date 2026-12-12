@@ -55,6 +55,7 @@ class TestUpdateClockTheme(unittest.TestCase):
         conn = _FakeConn()
         resp = update_clock_theme(conn, url="https://example.com/clock.bin")
         self.assertEqual(len(conn.tasks), 1)          # 产生一次下发
+        self.addCleanup(conn.tasks[0].close)  # 测试替身只捕获协程，不提交到设备
         self.assertEqual(resp.result, "更新已下发")
 
     def test_ut39_action_distinct_from_others(self):

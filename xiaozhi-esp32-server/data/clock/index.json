@@ -1,85 +1,65 @@
 {
   "clocks": [
     {
-      "id": "monday",
+      "id": "cn-monday",
       "name": "星期一",
-      "path": "default",
+      "path": "cn-monday",
       "cover": "cover.jpg"
     },
     {
-      "id": "tuesday",
+      "id": "cn-tuesday",
       "name": "星期二",
-      "path": "tuesday",
+      "path": "cn-tuesday",
       "cover": "cover.jpg"
     },
     {
-      "id": "wednesday",
+      "id": "cn-wednesday",
       "name": "星期三",
-      "path": "wednesday",
+      "path": "cn-wednesday",
       "cover": "cover.jpg"
     },
     {
-      "id": "thursday",
+      "id": "cn-thursday",
       "name": "星期四",
-      "path": "thursday",
+      "path": "cn-thursday",
       "cover": "cover.jpg"
     },
     {
-      "id": "friday",
+      "id": "cn-friday",
       "name": "星期五",
-      "path": "friday",
+      "path": "cn-friday",
       "cover": "cover.jpg"
     },
     {
-      "id": "saturday",
+      "id": "cn-saturday",
       "name": "星期六",
-      "path": "saturday",
+      "path": "cn-saturday",
       "cover": "cover.jpg"
     },
     {
-      "id": "sunday",
+      "id": "cn-sunday",
       "name": "星期日",
-      "path": "sunday",
+      "path": "cn-sunday",
       "cover": "cover.jpg"
     }
   ],
   "packages": [
     {
-      "id": "cat-week-7d",
-      "name": "猫娘七天（自动切换）",
+      "id": "cat-week-7d-cn",
+      "name": "猫咪七天（中文）",
       "cover": "cover.jpg",
       "package_type": "week",
-      "default_theme_id": "monday",
+      "replaces": ["cat-week-7d", "cat-wednesday-only", "cat-classic", "cat-minimal"],
+      "default_theme_id": "cn-monday",
       "weekdays": {
-        "1": "monday",
-        "2": "tuesday",
-        "3": "wednesday",
-        "4": "thursday",
-        "5": "friday",
-        "6": "saturday",
-        "7": "sunday"
+        "1": "cn-monday",
+        "2": "cn-tuesday",
+        "3": "cn-wednesday",
+        "4": "cn-thursday",
+        "5": "cn-friday",
+        "6": "cn-saturday",
+        "7": "cn-sunday"
       }
-    },
-    {
-      "id": "cat-wednesday-only",
-      "name": "周三单主题（切换测试）",
-      "cover": "cover.jpg",
-      "package_type": "normal",
-      "default_theme_id": "wednesday"
-    },
-    {
-      "id": "cat-classic",
-      "name": "经典款",
-      "cover": "cover.jpg",
-      "package_type": "normal",
-      "default_theme_id": "monday"
-    },
-    {
-      "id": "cat-minimal",
-      "name": "极简款",
-      "cover": "cover.jpg",
-      "package_type": "normal",
-      "default_theme_id": "sunday"
     }
   ]
 }

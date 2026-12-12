@@ -32,7 +32,7 @@ CLOCK_DIR = os.path.join(SERVER_DIR, "data", "clock")
 # ---------------------------------------------------------------------------
 def load_valid():
     """读取服务端已登记的合法主题容器（CLKP）作为基准样本。"""
-    p = os.path.join(CLOCK_DIR, "default", "clock.bin")
+    p = os.path.join(CLOCK_DIR, "cn-monday", "clock.bin")
     with open(p, "rb") as f:
         return f.read()
 

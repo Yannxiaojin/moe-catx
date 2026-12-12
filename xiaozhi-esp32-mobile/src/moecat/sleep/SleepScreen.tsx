@@ -23,6 +23,7 @@ import { SleepNowPlayingBar } from './SleepNowPlayingBar';
 import {
   SLEEP_INITIAL,
   SLEEP_SLICE_ID,
+  syncSleepStatus,
   dispatchSleepAction,
   requestSleepNoise,
   requestSleepPlay,
@@ -90,6 +91,17 @@ export function SleepScreen(): React.ReactElement {
   // 结果决定提示（序号最新者胜，防早前在途请求晚到回写）。
   const [requestFailed, setRequestFailed] = useState(false);
   const dispatchSeq = useRef(0);
+  useEffect(() => {
+    if (deviceOffline) {
+      return;
+    }
+    const pending = dispatchSeq.current;
+    let subscribed = true;
+    syncSleepStatus(() => subscribed && dispatchSeq.current === pending);
+    return () => {
+      subscribed = false;
+    };
+  }, [deviceOffline]);
   const runSleepAction = useCallback(
     (mutate: () => void, action: () => Promise<MoeCatResponse>) => {
       const snapshot = snapshotSleep();
@@ -115,7 +127,7 @@ export function SleepScreen(): React.ReactElement {
   );
   // AC-22④：明确离线时白噪音仅切选中噪音（登记模块降级写入口），不置播放态、不发请求；在线路径不变
   // 20261202_sleep-ui-merge-scene：主题卡随 UI 合并删除——白噪音档即场景档（噪音+主题单维度），
-  // 主题下发由服务端既有链路自动完成（播放中重发起播随调下发主题包、未播放记录绑定起播时随调下发）
+  // 主题下发由服务端既有链路自动完成（点选即起播并下发同名主题包）
   const onPickNoise = useCallback(
     (noise: SleepNoiseId) => {
       if (deviceOffline) {
@@ -144,7 +156,7 @@ export function SleepScreen(): React.ReactElement {
   return (
     <View style={styles.container}>
       <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, { paddingTop: insets.top }]}>
-        <SleepHeader />
+        <SleepHeader noise={sleep.noise} />
         <View style={styles.zones}>
           <SleepNowPlayingBar
             noise={sleep.noise}

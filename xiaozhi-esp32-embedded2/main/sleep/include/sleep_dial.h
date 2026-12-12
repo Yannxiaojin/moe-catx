@@ -6,8 +6,8 @@
 //   · 资源不来自构建期烤入的 assets 镜像，改从 assets 分区**活动槽**
 //     /assets/sleep/<slot>/sleep_<id>.* 读取（主题包运行期由服务端下载，见
 //     ../plan/data-model.md §5/§6）；
-//   · 时间文字叠加在本模块内完成（display_font 光栅化进 fb_，文字带局部重绘），
-//     满足 F-1 AC-8（底部居中、每分钟更新、未校时占位、可读对比）。
+//   · 时间文字叠加在本模块内完成（缓存字形，动画之后独立合成），
+//     满足 F-1 AC-8（上半部居中、每分钟更新、未校时占位、可读对比）。
 //
 // 线程：渲染任务（sleep_fx）独占 base_/fb_ 读写；对外方法经 mutex_ 保护。
 // 场景来源：优先用主题包内下发的场景定义（scene.json，数据驱动，服务端新增主题无需
@@ -29,6 +29,8 @@
 #include <freertos/task.h>
 
 namespace app {
+
+struct SleepClockLayer;
 
 class SleepDial {
  public:
@@ -63,7 +65,7 @@ class SleepDial {
   void SetAnimating(bool on);        // false = 熄屏停动画（F-1 AC-7）
   void SetFrameRate(int fps);        // 5..30（内部集成参数，F-1 AC-6）
   void SetShowClock(bool on);        // 时间文字叠加开关（F-1 AC-8）
-  void SetClockText(const char* text);  // 时间文字内容（HH:MM 或未校时占位）
+  void SetClockText(const char* text);  // 时间文字内容（HH:MM 换行后接日期、星期或占位）
 
  private:
   SleepDial() = default;
@@ -75,7 +77,6 @@ class SleepDial {
   // 载入包内场景定义（scene.json → 动态场景，数据驱动）；无/非法返回 nullptr
   // （调用方回落引擎内置同名场景 → 静态底图）
   const sfx_scene_t* LoadSceneDef(int slot, const std::string& scene);
-  void DrawClockBand(sfx_dirty_t* dirty);                  // 文字带重绘并计入脏区
   void PushDirty(const sfx_dirty_t& dirty);                // 紧凑条带送显（避让在途）
   void RenderFrame(uint32_t t_ms);
   static void TaskEntry(void* arg);
@@ -83,7 +84,8 @@ class SleepDial {
 
   framework::DisplayDevice* display_ = nullptr;
   uint16_t* base_ = nullptr;  // 未触碰底图（RGB565 360×360）
-  uint16_t* fb_ = nullptr;    // 当前帧（引擎合成 + 时间文字）
+  uint16_t* fb_ = nullptr;    // 动画帧，不带文字
+  SleepClockLayer* clock_layer_ = nullptr;  // PSRAM 独立时钟层
   TaskHandle_t task_ = nullptr;
 
   std::mutex mutex_;
@@ -98,7 +100,7 @@ class SleepDial {
   bool show_clock_ = true;
   int frame_ms_ = 66;  // 默认 15fps（F-1 AC-2）
   int64_t t0_us_ = 0;
-  std::string clock_text_ = "--:--";  // 未校时占位口径
+  std::string clock_text_ = "--:--\n--/-- 星期--";  // 未校时占位口径
   bool clock_redraw_ = true;          // 文字带需重绘（首次/内容变化）
   bool full_redraw_ = true;           // 整屏推送（首帧/重入）
   bool clock_only_ = false;           // 纯时钟兜底呈现中（F-1 AC-11，无主题包可用）
