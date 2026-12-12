@@ -27,6 +27,7 @@
 #include "config.h"
 
 #include "display_font.h"
+#include "moe_display_window.h"
 
 namespace board_moe {
 namespace {
@@ -474,32 +475,11 @@ void Gc9b72DisplayDevice::TeEdgeHandler(void* arg) {
     }
 }
 
-void Gc9b72DisplayDevice::PushFrame() {
-    // 唯一送显形态（AC-24）：整帧一次 TE 对齐 + 连续写完。本板单 GRAM 无双缓冲，局部/分片
-    // 送显会把撕裂缝放大为满屏密集横条（20261101 实机血泪），故 FlushFrameRect 不覆写、数字人
-    // 脏区送显经基类退化到此整帧路径。20261108 撤销外部第二轮误引入的 PushRegion 子矩形覆写。
-    if (!usable_ || panel_io_ == nullptr || fb_ == nullptr) {
-        return;
-    }
-
-    // 帧缓冲访问互斥（20261101）：读 fb_ + 送显全程持锁 —— 既避免与其它渲染任务并发写 fb_
-    // （撕裂），也避免两个任务共用同一 panel_io 的事务池（esp_lcd_panel_io_spi 事务池无锁，
-    // 假定「一个 panel_io 一个使用者」）互相卡死在 get_trans_result(portMAX_DELAY)。
-    // 用 RAII 守卫：本函数有中途 return 的错误分支，手动 Lock/Unlock 容易漏解锁。
-    struct FrameLock {
-        Gc9b72DisplayDevice* self;
-        bool locked;
-        explicit FrameLock(Gc9b72DisplayDevice* dev) : self(dev), locked(self->LockFrame()) {}
-        ~FrameLock() { if (locked) self->UnlockFrame(); }
-    } frame_lock(this);
-    if (!frame_lock.locked) {
-        ESP_LOGW(kTag, "帧缓冲锁等待超时，跳过本次送显");
-        return;
-    }
-
+void Gc9b72DisplayDevice::WaitTearingEdge() {
     // TE 帧同步（AC-20）+ 自适应降级（20261108）：先排空陈旧信号，再等下一个帧起始边沿
-    // （TE 每 ~16.7ms 一脉冲，正常数毫秒内到），使整帧写入起点对齐扫描起始。连续 kTeMissingThreshold
+    // （TE 每 ~16.7ms 一脉冲，正常数毫秒内到），使写入起点对齐扫描起始。连续 kTeMissingThreshold
     // 次超时即判 TE 缺失（PCB 未接 / 面板未输出），此后跳过等待——避免每帧白等满 30ms（卡顿源之一）。
+    // 供 PushFrame（整帧形态①）与 FlushFrameRect（窗口决策点，每帧一次）共用；须持帧锁调用。
     if (te_sem_ != nullptr && !te_missing_) {
         while (xSemaphoreTake(te_sem_, 0) == pdTRUE) {
         }
@@ -515,19 +495,75 @@ void Gc9b72DisplayDevice::PushFrame() {
             }
         }
     }
-    // TE 健康诊断（周期日志）：真机据此确认 GPIO8 是否真有 TE 脉冲（命中递增=正常；超时递增/缺失=异常）。
-    if ((++flush_count_ % kTeLogEveryFrames) == 0u) {
-        ESP_LOGI(kTag, "TE 统计: 命中=%u 超时=%u 缺失=%d",
-                 static_cast<unsigned>(te_ok_count_), static_cast<unsigned>(te_timeout_count_),
-                 te_missing_ ? 1 : 0);
-    }
+}
 
+void Gc9b72DisplayDevice::MsyncFrame() {
     // PSRAM 帧缓冲经 D-cache：送显前须把 CPU 写入回写物理内存，否则 DMA 读到旧数据。整帧回写
     // （fb_ 已 32B 对齐、fb_bytes_aligned_ 取整 32B）；回写是纯内存操作，代价远小于 SPI 传输。
     esp_err_t sync = esp_cache_msync(fb_, fb_bytes_aligned_,
                                      ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_TYPE_DATA);
     if (sync != ESP_OK) {
         ESP_LOGW(kTag, "cache msync failed (err=%d)", static_cast<int>(sync));
+    }
+}
+
+void Gc9b72DisplayDevice::PushRectLocked(int x1, int y0, int y1, int x2) {
+    // 把 fb_ 的 [x1,x2)×[y0,y1) 按 kBlockRows 分块推上面板（须持帧锁）。块间连续、不等 TE
+    //（AC-33 形态约束：局部推送循环内无 TE 等待）；任一块失败仅告警并停止（AC-23 口径）。
+    const int cols = x2 - x1;
+    for (int y = y0; y < y1; y += kBlockRows) {
+        const int rows = (y + kBlockRows <= y1) ? kBlockRows : (y1 - y);
+        // RGB565 字节序修正（20261025 花屏根因）：GC9B72 SPI 线上要求**大端**（高字节在前），
+        // 原厂实机工程经 lvgl_port swap_bytes=1 送达同序；本工程全链路（引擎/fb/文本）为小端，
+        // 须在上线（tx_color）前逐像素交换。白 0xFFFF / 黑 0x0000 交换不变，故此前文本钟面
+        // 未暴露；彩色画面逐像素颠倒即「文字清晰 + 背景彩噪」的根因。fb 保持小端（供
+        // BlitText 以同域做 alpha 混合），仅此一处交换，勿在别处重复。
+        for (int r = 0; r < rows; ++r) {
+            const uint16_t* src = fb_ + static_cast<size_t>(y + r) * width_ + x1;
+            uint16_t* dst = refresh_block_ + static_cast<size_t>(r) * cols;
+            for (int i = 0; i < cols; ++i) {
+                dst[i] = static_cast<uint16_t>(__builtin_bswap16(src[i]));
+            }
+        }
+        const esp_err_t err = PushPixels(x1, y, x2, y + rows, refresh_block_);
+        if (err != ESP_OK) {
+            ESP_LOGW(kTag, "push rows %d..%d failed (err=%d)", y, y + rows - 1, static_cast<int>(err));
+            break;
+        }
+    }
+}
+
+void Gc9b72DisplayDevice::PushFrame() {
+    // 整帧送显（AC-24 形态①）：整帧一次 TE 对齐 + 连续写完。本板单 GRAM 无双缓冲，整帧写入
+    //（~52ms @40MHz）跨越扫描周期的残留撕裂由 AC-24 登记为物理下限（真机实测「极小且短」）。
+    // 局部/分片送显不撕的唯一机会是窗口化避让（形态②，FlushFrameRect）；无安全窗口的脏区
+    // 回退到本整帧路径。
+    if (!usable_ || panel_io_ == nullptr || fb_ == nullptr) {
+        return;
+    }
+
+    // 帧缓冲访问互斥（20261101）：读 fb_ + 送显全程持锁 —— 既避免与其它渲染任务并发写 fb_
+    //（撕裂），也避免两个任务共用同一 panel_io 的事务池（esp_lcd_panel_io_spi 事务池无锁，
+    // 假定「一个 panel_io 一个使用者」）互相卡死在 get_trans_result(portMAX_DELAY)。
+    // 用 RAII 守卫：本函数有中途 return 的错误分支，手动 Lock/Unlock 容易漏解锁。
+    struct FrameLock {
+        Gc9b72DisplayDevice* self;
+        bool locked;
+        explicit FrameLock(Gc9b72DisplayDevice* dev) : self(dev), locked(self->LockFrame()) {}
+        ~FrameLock() { if (locked) self->UnlockFrame(); }
+    } frame_lock(this);
+    if (!frame_lock.locked) {
+        ESP_LOGW(kTag, "帧缓冲锁等待超时，跳过本次送显");
+        return;
+    }
+
+    // TE 帧同步（形态①：写入起点对齐扫描起始）。
+    WaitTearingEdge();
+    // TE 健康诊断（周期日志）：真机据此确认 GPIO8 是否真有 TE 脉冲（命中递增=正常；超时递增/缺失=异常）。
+    if ((++flush_count_ % kTeLogEveryFrames) == 0u) {
+        ESP_LOGI(kTag, "TE 统计: 命中=%u 超时=%u 缺失=%d",
+                 static_cast<unsigned>(te_ok_count_), static_cast<unsigned>(te_timeout_count_),
+                 te_missing_ ? 1 : 0);
     }
 
     // 中转缓冲（Init 时已分配的内部 SRAM 常驻块）：让 DMA 从不可 cache 的内部 RAM 取数
@@ -537,26 +573,83 @@ void Gc9b72DisplayDevice::PushFrame() {
         ESP_LOGE(kTag, "refresh block not allocated");
         return;
     }
-    const int cols = width_;
-    for (int y = 0; y < height_; y += kBlockRows) {
-        const int rows = (y + kBlockRows <= height_) ? kBlockRows : (height_ - y);
-        // RGB565 字节序修正（20261025 花屏根因）：GC9B72 SPI 线上要求**大端**（高字节在前），
-        // 原厂实机工程经 lvgl_port swap_bytes=1 送达同序；本工程全链路（引擎/fb/文本）为小端，
-        // 须在上线（tx_color）前逐像素交换。白 0xFFFF / 黑 0x0000 交换不变，故此前文本钟面
-        // 未暴露；彩色画面逐像素颠倒即「文字清晰 + 背景彩噪」的根因。fb 保持小端（供
-        // BlitText 以同域做 alpha 混合），仅此一处交换，勿在别处重复。
-        for (int r = 0; r < rows; ++r) {
-            const uint16_t* src = fb_ + static_cast<size_t>(y + r) * width_;
-            uint16_t* dst = refresh_block_ + static_cast<size_t>(r) * cols;
-            for (int i = 0; i < cols; ++i) {
-                dst[i] = static_cast<uint16_t>(__builtin_bswap16(src[i]));
-            }
-        }
-        const esp_err_t err = PushPixels(0, y, width_, y + rows, refresh_block_);
-        if (err != ESP_OK) {
-            ESP_LOGW(kTag, "push rows %d..%d failed (err=%d)", y, y + rows - 1, static_cast<int>(err));
-            break;
-        }
+    MsyncFrame();
+    PushRectLocked(0, 0, height_, width_);
+}
+
+void Gc9b72DisplayDevice::FlushFrameRect(int x1, int y1, int x2, int y2) {
+    // 窗口化局部送显（20261208_dirty-region-push，AC-33 / AC-24 形态②）：每帧一次 TE 时序决策
+    //（早窗=TE 后立即写、须在扫描线到达脏区顶部前写完 / 晚窗=扫描越过脏区底部+边距后写、须在
+    // 下一次 TE 前写完 / 两窗均放不下→回退整帧 PushFrame=形态①）。脏区内 16 行分块连续写完、
+    // 块间不等 TE（片级 TE 对齐是 20261101 满屏密集横条的根因，严禁）。
+    if (!usable_ || panel_io_ == nullptr || fb_ == nullptr) {
+        return;
+    }
+
+    // 参数钳制到屏内（开区间端点，与框架基类/esp_lcd_panel_draw_bitmap 同口径）。
+    const int rx1 = (x1 < 0) ? 0 : x1;
+    const int ry1 = (y1 < 0) ? 0 : y1;
+    const int rx2 = (x2 > width_) ? width_ : x2;
+    const int ry2 = (y2 > height_) ? height_ : y2;
+    if (rx2 <= rx1 || ry2 <= ry1 || rx1 >= width_ || ry1 >= height_) {
+        return;  // 空区间：无事可做
+    }
+
+    // 全屏矩形（首帧/清屏帧/Clear 后）恒走整帧形态①（AC-33：边框区域一并送显）。
+    if (rx1 == 0 && ry1 == 0 && rx2 == width_ && ry2 == height_) {
+        PushFrame();
+        return;
+    }
+
+    // 窗口判定（锁外纯函数，AC-32/DEC-1 参数）：判定只读输入、无副作用，放锁外零风险。
+    const board_moe::DirtyWindowDecision decision = board_moe::MoeDecideDirtyWindow(ry1, ry2);
+    if (decision.mode == board_moe::DirtyWindow::kFallbackFullFrame) {
+        // 无安全窗口（整屏/大脏区/中部放不下）→ 回退整帧（保守方向：多回退、不冒险）。
+        // 回退计数（AC-34 观测；atomic——本分支在帧锁外、可能与并发渲染任务的局部路径互竞）。
+        rect_fallback_count_.fetch_add(1, std::memory_order_relaxed);
+        PushFrame();
+        return;
+    }
+
+    if (decision.mode == board_moe::DirtyWindow::kLate) {
+        // 晚窗：锁外先对齐 TE（帧起点）→ 延时到扫描线越过脏区底部+边距（DEC-2：vTaskDelay
+        // 毫秒粒度、向上取整；不引入 µs 忙等）。延时放锁外——持锁睡眠会拖住其它渲染任务
+        //（LockFrame 100ms 有界等待）；锁竞争的时序侵蚀由 1ms 边距 + 1.25 速率系数余量兜底，
+        // 极端争用退化为偶发一帧轻微撕裂（AC-35 真机保留条件判定）。
+        WaitTearingEdge();
+        vTaskDelay(pdMS_TO_TICKS((decision.late_delay_us + 999) / 1000));
+    }
+
+    // 帧缓冲访问互斥（同 PushFrame 的 20261101/2026-12-01 纪律：RAII + 有界等待）。
+    struct FrameLock {
+        Gc9b72DisplayDevice* self;
+        bool locked;
+        explicit FrameLock(Gc9b72DisplayDevice* dev) : self(dev), locked(self->LockFrame()) {}
+        ~FrameLock() { if (locked) self->UnlockFrame(); }
+    } frame_lock(this);
+    if (!frame_lock.locked) {
+        ESP_LOGW(kTag, "帧缓冲锁等待超时，跳过本次局部送显");
+        return;
+    }
+
+    if (decision.mode == board_moe::DirtyWindow::kEarly) {
+        // 早窗：锁内等 TE 后立即写——写入预算从 TE 时刻起算，锁等待发生在 TE 之前、不侵蚀预算。
+        WaitTearingEdge();
+    }
+
+    if (refresh_block_ == nullptr) {
+        ESP_LOGE(kTag, "refresh block not allocated");
+        return;
+    }
+    // 整帧缓存回写（跨核可见性；与 PushFrame 同语义，纯内存操作代价小）+ 脏区分块连续推送。
+    MsyncFrame();
+    PushRectLocked(rx1, ry1, ry2, rx2);
+
+    // 局部送显观测（AC-34）：周期日志（与 TE 统计同节奏），供真机确认局部命中率与回退比例。
+    if ((rect_push_count_.fetch_add(1, std::memory_order_relaxed) + 1u) % kTeLogEveryFrames == 0u) {
+        ESP_LOGI(kTag, "局部送显统计: 局部=%u 回退=%u",
+                 static_cast<unsigned>(rect_push_count_.load(std::memory_order_relaxed)),
+                 static_cast<unsigned>(rect_fallback_count_.load(std::memory_order_relaxed)));
     }
 }
 

@@ -34,5 +34,15 @@ target_include_directories(test_moe_display_window PRIVATE
 )
 target_compile_options(test_moe_display_window PRIVATE -Wall -Wextra)
 
+# IP-9 静态装配断言（AC-33/34）：读真实源码 moe_display.cc 断言送显形态（非手定义）。
+add_executable(test_moe_display_static_it
+    ${CMAKE_CURRENT_LIST_DIR}/test_moe_display_static_it.cc
+    ${UNITY_SRC}/unity.c
+)
+target_include_directories(test_moe_display_static_it PRIVATE ${UNITY_SRC})
+target_compile_definitions(test_moe_display_static_it PRIVATE PROJ_ROOT="${PROJ_ROOT}")
+target_compile_options(test_moe_display_static_it PRIVATE -Wall -Wextra)
+
 enable_testing()
 add_test(NAME moe_display_window COMMAND test_moe_display_window)
+add_test(NAME moe_display_static_it COMMAND test_moe_display_static_it)
