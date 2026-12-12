@@ -14,13 +14,14 @@
  * literals (INV-3/INV-4).
  */
 import React, { useCallback, useSyncExternalStore } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import Svg, { Defs, LinearGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 import { useStoreApi } from '../store/MoeCatStoreProvider';
 import { tokens } from '../theme/tokens';
 import { asset } from '../assets/registry';
+import { HeroCover } from './HeroCover';
 import { useText } from '../i18n/index';
 import { navigateToDeviceManagement } from '../device/nav';
 import { navigateTo } from '../nav/index';
@@ -227,11 +228,10 @@ export function HomeScreen(): React.ReactElement {
 
   return (
     <View style={styles.container}>
-      {/* hero 图（原型顶部 420 通栏，离线换灰阶暗化资产）+ 底部 120 渐隐，固定打底 */}
-      <Image
+      {/* hero 图（原型顶部 420 通栏，离线换灰阶暗化资产；自算 cover 几何见 HeroCover，Android 端 RN Image 缩放不可控）+ 底部 120 渐隐，固定打底 */}
+      <HeroCover
         source={asset(offline ? 'home.offline.illustration' : 'home.hero')}
-        style={[styles.hero, offline && styles.heroOffline]}
-        resizeMode="cover"
+        height={offline ? 400 : 420}
         testID="home-hero"
       />
       <View style={styles.heroFade}>
@@ -287,14 +287,6 @@ const styles = StyleSheet.create({
   // 滚动容器显式高度约束：缺省时高度由 Yoga 推导，Android 上会按内容撑开并被父容器裁剪 → 拉不动
   scroll: { flex: 1 },
   container: { flex: 1, backgroundColor: tokens.home.bg },
-  hero: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    height: 420,
-  },
-  heroOffline: { height: 400 },
   heroFade: { position: 'absolute', left: 0, right: 0, top: 300, height: 120 },
   content: {
     paddingHorizontal: tokens.space.md,

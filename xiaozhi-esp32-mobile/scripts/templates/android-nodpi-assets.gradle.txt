@@ -17,16 +17,19 @@ abstract class CopyReactAssetsToNodpi extends DefaultTask {
     @InputFiles
     abstract ConfigurableFileCollection getSourceAssets()
 
-    /** 目标 res 源目录（其内为无密度限定的图片文件，aapt2 按扩展名识别为 drawable、密度为 nodpi） */
+    /** 目标 res 源目录（其内含 drawable-nodpi/ 类型层，aapt2 才能识别密度限定符） */
     @OutputDirectory
     abstract DirectoryProperty getDestinationDir()
 
     @TaskAction
     void copyAssets() {
-        def target = destinationDir.get().asFile
+        def target = new File(destinationDir.get().asFile, "drawable-nodpi")
         target.mkdirs()
-        sourceAssets.files.findAll { it.isFile() }.each { file ->
-            new File(target, file.name).bytes = file.bytes
+        // 注意：@InputFiles 收到的是目录本身（FileCollection 不展开目录），须遍历目录取文件
+        sourceAssets.files.findAll { it.isDirectory() }.each { dir ->
+            dir.listFiles()?.findAll { it.isFile() }?.each { file ->
+                new File(target, file.name).bytes = file.bytes
+            }
         }
     }
 }
@@ -44,6 +47,14 @@ androidComponents {
             destinationDir.set(layout.buildDirectory.dir("generated/res-nodpi/${variantName}"))
             // 静态图由 bundle 任务产出 → 复制任务须在其之后（用 matching 兼容任务的延迟注册）
             dependsOn(tasks.matching { it.name == "createBundle${variantName.capitalize()}JsAndAssets" })
+            // 每次构建强制执行 + 先清空输出：静态图内容可能随 bundle 变化，而 AGP 对生成 res
+            // 源目录的内容有缓存，陈旧的 nodpi 副本会直接进包（此前曾因此 nodpi 与 mdpi 内容脱节）
+            outputs.upToDateWhen { false }
+            doFirst {
+                delete(destinationDir.get().asFile)
+                // 清理旧注入方案在 RN res 树内残留的 drawable-nodpi（其中的陈旧副本会被合并进包）
+                delete(new File(reactResRoot, "drawable-nodpi"))
+            }
         }
         // 注册为 res 源目录：merge/package 资源时自动纳入并建立任务依赖
         variant.sources.res?.addGeneratedSourceDirectory(copyTask, CopyReactAssetsToNodpi::getDestinationDir)
