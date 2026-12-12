@@ -9,7 +9,7 @@
     "designReady": true
   },
   "planState": {
-    "architecture": "手机侧 Wi-Fi 原生扫描适配层（wifi/scanner.ts + .web.ts 降级），归一为 WifiScanResult；扫描全量呈现（含 5GHz）并按 SSID 去重，点选即锁定，改值只能经列表末尾「添加其它网络」手填；5GHz 项可见可点选但选中提示不支持并阻断提交；BluFi 协议链路/会话/固件/服务端零改动",
+    "architecture": "真机 BLE 通路四层接线：L1 ble/native.ts（唯一原生出口，封装 react-native-ble-plx 权限/适配器/扫描/GATT）→ L2 能力门与权限接真 → L3 blufi.ts 字节域（帧序列化/CRC-CCITT-FALSE(0x1021)/分包/BigInt ffdhe3072 DH/SHA-256 派生/AES-CTR，双域共存：字符串域保留供既有 IT）→ L4 api.ts 接真（scanWifi 原生 BLE 源）；UI 补蓝牙未开/位置服务引导块（3 文案键）",
     "keyContracts": [
       "api.scanWifi(): Promise<WifiScanResult>（进屏一次、全量含 5GHz、SSID 去重、available=false 降级）",
       "WifiScanItem{ssid,band,rssi,secure} / WifiScanResult{items,available,reason}",
@@ -19,24 +19,22 @@
   },
   "pendingSteps": [],
   "lastVerify": {
-    "round": 8,
-    "result": "IMPLEMENT 阶段 B 完成：T22~T28 全绿（pairing 单测 + PairAlignIT/PairProvisionIT/PairWifiScanIT 共 38 用例全过、tsc 零新增、eslint 0 error）；IT-6 测试类已回填 integration-test.md；真机 Android 扫描实跑登记「本期不做」SKIPPED(env)",
-    "note": "需求 20261209_wifi-scan-list 编码收尾；worktree /home/leiyf/esp/xiaozhi-esp32-moecat-pairing"
+    "round": 11,
+    "result": "阶段 B 完成（T29~T37 全交付）：IT-8 向量档 5 it 全绿、PairNativeLink 8 用例全绿（AC-28~36 对账每条 ≥1 带号测试）；IT-7 真机档 SKIPPED(env) 登记（adb 无设备）；全量回归 12 失败套件与 master 基线完全一致、tsc 21 errors 与基线一致——零新增回退",
+    "note": "进入阶段 C 交付闸门；worktree /home/leiyf/esp/xiaozhi-esp32-ble-native-link"
   },
   "pendingChangeIds": [
-    "F-CHA-06",
-    "F-CHA-07",
-    "D-CHA-04",
-    "D-CHA-05",
-    "DM-CHA-04",
-    "DM-CHA-05",
-    "UI-CHA-05",
-    "UI-CHA-06",
-    "TC-CHA-05",
-    "TC-CHA-06"
+    "20261211_ble-native-link/F-CHA-01",
+    "20261211_ble-native-link/D-CHA-01",
+    "20261211_ble-native-link/DM-CHA-01",
+    "20261211_ble-native-link/UI-CHA-01",
+    "20261211_ble-native-link/TC-CHA-01",
+    "20261211_ble-native-link/D-CHA-02",
+    "20261211_ble-native-link/DM-CHA-02",
+    "20261211_ble-native-link/TC-CHA-02"
   ],
   "openBatch": {
-    "batchId": "20261209_wifi-scan-list-b1",
+    "batchId": "20261211_ble-native-link-b1",
     "lifecycle": "frozen",
     "members": [
       "F-CHA-06",

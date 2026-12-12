@@ -9,13 +9,14 @@
  * 零色值字面量（tokens）、零文案字面量（useText）、上行只经 pairing/api.ts。
  */
 import React, {useEffect, useRef, useState} from 'react';
-import {Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
+import {Animated, AppState, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import Svg, {Circle, Path} from 'react-native-svg';
 import {tokens} from '../theme/tokens';
 import {asset} from '../assets/registry';
 import {useText} from '../i18n/index';
 import {navigateTo} from '../nav/index';
 import {connect, scan} from './api';
+import {diagnoseBleCapability, openBleSettings, type BleCapabilityDiagnosis} from './ble/native';
 import {StepIndicator} from './StepIndicator';
 import type {BleDeviceItem} from './types';
 
@@ -66,8 +67,33 @@ export function Pair1Screen(): React.ReactElement {
   const [devices, setDevices] = useState<BleDeviceItem[]>([]);
   const [scanning, setScanning] = useState(true);
   const [connecting, setConnecting] = useState(false);
+  const [diagnosis, setDiagnosis] = useState<BleCapabilityDiagnosis | null>(null);
+
+  // 进屏能力门检测（AC-36）：蓝牙适配器关 → 引导块就地呈现、不发扫描、不静默空列表；
+  // 返回 App（设置页开启蓝牙后）自动重查并恢复既有搜索形态
+  useEffect(() => {
+    let alive = true;
+    const runDiagnosis = () => {
+      void diagnoseBleCapability().then((d) => {
+        if (alive) setDiagnosis(d);
+      });
+    };
+    runDiagnosis();
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') runDiagnosis();
+    });
+    return () => {
+      alive = false;
+      sub.remove();
+    };
+  }, []);
 
   useEffect(() => {
+    if (diagnosis === 'adapterOff') {
+      setScanning(false); // 不发扫描：引导块形态（AC-36）
+      setDevices([]);
+      return;
+    }
     let alive = true;
     (async () => {
       const found = await scan();
@@ -79,7 +105,7 @@ export function Pair1Screen(): React.ReactElement {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [diagnosis]);
 
   // 「重新搜索」：先置扫描态（可见反馈），并发跑 scan 与最小 300ms 反馈窗，
   // 两者都完成才落结果态——避免 Web 无 BLE 时 scan 立即返回、true/false 被批处理合并导致「点了没反应」。
@@ -124,6 +150,22 @@ export function Pair1Screen(): React.ReactElement {
           </View>
         ))}
       </View>
+      {/* AC-36 蓝牙未开引导块（ui.md §7.1）：搜索区上方就地插入，不弹窗、不静默空列表 */}
+      {diagnosis === 'adapterOff' ? (
+        <View style={styles.bleGuide} testID="pair-ble-guide">
+          <Text style={styles.bleGuideText}>{t('pair.ble.disabled_hint')}</Text>
+          <Pressable
+            style={styles.bleGuideBtn}
+            onPress={() => {
+              openBleSettings();
+            }}
+            testID="pair-ble-enable"
+            accessibilityRole="button"
+          >
+            <Text style={styles.bleGuideBtnText}>{t('pair.ble.open_setting')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
       {/* AC-23④ 搜索标题行：foundHeader 常驻（空态 count=0）+ 重新搜索同行右侧（扫描期禁用防重） */}
       <View style={styles.foundRow} testID="pair-found-row">
         <Text style={styles.foundHeader}>{t('pair.search.found_header', {count: devices.length})}</Text>
@@ -190,6 +232,11 @@ const styles = StyleSheet.create({
   status: {color: tokens.text, fontSize: tokens.fontSize.header, fontWeight: '700', textAlign: 'center'},
   subtitle: {color: tokens.subText, fontSize: tokens.fontSize.caption, textAlign: 'center', marginTop: tokens.space.xs},
   foundRow: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: tokens.space.lg},
+  // AC-36 引导块：搜索区上方就地插入（零色值字面量，tokens 取值）
+  bleGuide: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: tokens.space.lg, padding: tokens.space.md, borderRadius: tokens.radius.md, borderWidth: 1, borderColor: tokens.accent, backgroundColor: tokens.panel, gap: tokens.space.sm},
+  bleGuideText: {color: tokens.text, fontSize: tokens.fontSize.caption, flex: 1},
+  bleGuideBtn: {borderColor: tokens.accent, borderWidth: 1, borderRadius: tokens.radius.sm, paddingVertical: tokens.space.xs, paddingHorizontal: tokens.space.sm},
+  bleGuideBtnText: {color: tokens.accent, fontSize: tokens.fontSize.caption, fontWeight: '700'},
   foundHeader: {color: tokens.text, fontSize: tokens.fontSize.body, fontWeight: '700'},
   rescanBtn: {borderColor: tokens.line, borderWidth: 1, borderRadius: tokens.radius.sm, paddingVertical: tokens.space.xs, paddingHorizontal: tokens.space.sm},
   rescanDisabled: {opacity: 0.4},

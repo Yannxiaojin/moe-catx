@@ -7,7 +7,7 @@
  * - 注入钩子（__xxxForTest）：与生产同构——测试经同一适配层入口切换能力门/权限/扫描源，
  *   不绕过归一/去重/降级映射逻辑；生产路径不调用。
  */
-import {Platform} from 'react-native';
+import {PermissionsAndroid, Platform} from 'react-native';
 import type {WifiScanItem, WifiScanResult} from '../types';
 
 /** 扫描超时（毫秒）；超时按 failed 降级，不让挂起扫描卡死 UI */
@@ -73,6 +73,13 @@ async function scanNative(): Promise<WifiScanResult> {
       new Promise((resolve) => setTimeout(() => resolve(null), WIFI_SCAN_TIMEOUT_MS)),
     ])) as any[] | null;
     if (!raw) return {items: [], available: false, reason: 'failed'};
+    // 空结果 + 定位权限已授 → 位置服务关（Android 扫描需定位服务；AC-35 专文案口径）
+    if (raw.length === 0) {
+      const locGranted = await PermissionsAndroid.check(
+        PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+      ).catch(() => false);
+      if (locGranted) return {items: [], available: false, reason: 'locationOff'};
+    }
     const items: WifiScanItem[] = raw
       .filter((w) => typeof w?.SSID === 'string' && w.SSID.trim().length > 0)
       .map((w) => ({

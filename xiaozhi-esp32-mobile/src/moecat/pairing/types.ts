@@ -67,8 +67,8 @@ export interface WifiScanResult {
   items: WifiScanItem[];
   /** 手机侧扫描能力是否可用；false 时 UI 走降级提示（AC-26） */
   available: boolean;
-  /** 不可用原因：能力缺失 / 权限拒绝 / 扫描失败；available=true 时为 null */
-  reason: 'unavailable' | 'permissionDenied' | 'failed' | null;
+  /** 不可用原因：能力缺失 / 权限拒绝 / 扫描失败 / 位置服务关（AC-35 专文案）；available=true 时为 null */
+  reason: 'unavailable' | 'permissionDenied' | 'failed' | 'locationOff' | null;
 }
 
 /** 标准 BluFi 阶段事件（data-model §2.4） */

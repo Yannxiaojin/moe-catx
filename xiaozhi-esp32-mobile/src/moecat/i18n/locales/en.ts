@@ -528,6 +528,10 @@ const enTexts: Record<MoeCatTextKey, string> = {
   'pair.wifi.band_5g_unsupported': '5GHz is not supported. 2.4GHz only',
   'pair.wifi.signal_strong': 'Strong',
   'pair.wifi.signal_weak': 'Weak',
+  // 〔20261211_ble-native-link〕真机 BLE 通路新增键
+  'pair.ble.disabled_hint': 'Bluetooth is off. Turn on Bluetooth and search again',
+  'pair.ble.open_setting': 'Turn on',
+  'pair.wifi.location_off': 'No nearby Wi-Fi found. Check that location services are enabled (scanning Wi-Fi requires location access)',
   'pair.connect.title': 'Connecting',
   'pair.connect.stage1': 'Bluetooth connected',
   'pair.connect.stage2': 'Sending network details',
