@@ -69,3 +69,22 @@
 - 旧→新映射：spec/spec.md → specify/spec.md；spec/checklists.md + plan/checklist.md → specify/checklists.md（合并）；spec/testpoints.md → TP 映射并入 specify/integration-test.md（含 20261025_dma-degrade 增补 TP-19），原文件随旧目录删除；plan/data-model.md → specify/data-model.md；plan/embedded2-api.md → specify/xiaozhi-esp32-embedded2-api.md（改名）；plan/plan.md → specify/design.md；plan/quickstart.md → specify/quickstart.md；plan/unittest.md → specify/integration-test.md（IP-1~IP-5）；spec/20261021_sleep-mode_report.md、spec/20261025_wake-model_report.md → 与 changes 台账不一致 → review/appendix_* 留档；组件根 _tmp_migrate_20261028.py（上轮中断遗留临时脚本）已删除；artifacts/ 原样保留。
 - 核验结论：旧 spec/plan 每个文件均有落点；F-n/AC/REQ/TP/UT 编号未变；路径改写 224 行（脚本 diff 计数，含复制改写与引用同步）+ tasks/review 追溯指针补写与本轮手工精修；组件内无指向 spec//plan/ 的活引用（白名单：剧本 §5 模板自述字样、宪法章节名引用等历史语境，详见台账报告）；.loop-state.json 可解析且 status 与 specify/spec.md 头部同值。
 - 遗留：上轮遗留临时脚本 _tmp_migrate_20261028.py 已删除并在 tasks 追加节登记。
+
+## 20261208_dirty-region-push（阶段 C 完工检查与交付留档）
+
+- 检查轮次：2026-12-11（③ IMPLEMENT 阶段 C，worktree `xiaozhi-esp32-board-moe`）。
+- **AC 全覆盖做差（对 spec.md 本需求 AC 全集）**：
+  | AC | 承接设计 | 实现 | 测试证据（grep 可定位） |
+  |---|---|---|---|
+  | AC-24 修订（形态纪律两形态） | api §11 形态② | `moe_display.cc` PushFrame(形态①)+FlushFrameRect(形态②，:580) | `test_moe_display_static_it.cc` test_AC_33_* 组（覆写/全屏/回退/无块级TE/DMA源/TE决策点）；实机目视=AC-35 条件项 |
+  | AC-32 窗口判定 | api §11 C-窗口判定纯函数 | `include/moe_display_window.h` MoeDecideDirtyWindow | `test_moe_display_window.cc` 10 用例全带 AC-32 号（底部早窗/顶部晚窗/中部与整屏回退/临界/异常/参数注入） |
+  | AC-33 局部形态约束 | api §11 C-覆写语义 | FlushFrameRect + PushRectLocked（块间连续无 TE） | static_it test_AC_33_push_loop_has_no_te_wait / dma_source_is_refresh_block / fullscreen_always_full_frame / fallback_branch_calls_push_frame |
+  | AC-34 降级与观测 | api §11 C-观测与回退 | PushRectLocked 块失败 break + WaitTearingEdge 复用 + rect_push/rect_fallback 计数日志 | static_it test_AC_34_block_failure_breaks_current_frame / push_stats_log_in_place |
+  | AC-35 真机保留条件 | AC-35 条件项 | —（真机目视非 AI 可为） | IT-9 ④ SKIPPED(env) + integration-test 本期不做表已登记升级条件 |
+- **集成点全覆盖**：IP-9 → IT-9，测试类已回填 `test_moe_display_window.cc` + `test_moe_display_static_it.cc`，矩阵缺口 0。
+- **任务证据**：T56（ed9a857a）/T57（910ec138）/T58（f2d89839）/T59（16bf3127）全勾，六要素齐、逐任务验证命令实跑通过。
+- **测试侧六步取证**：① host `run_all_host_tests.sh display_window` 退出码 0（本次生成 build/test_reports/display_window.xml）② Unity 判定 10/10 + 静态 IT 9/9 ③ moe 构建 EXIT=0 ④ 全量 host 30 模块 29 通过，`alarm` 编译失败为既有基线问题（main/alarm/include/alarm_loop.h:73 `s.active`，本需求未触碰）⑤ IT-9 断言 4 组落地 ⑥ 无弱化断言。
+- **缺口四分类**：missing=0 / partial=0 / contradicts=0 / unrequested=0（改动面：moe_display.cc、moe_devices.h、moe_display_window.h、test/display_window/*、specs 文档，均在任务文件范围内）。
+- **交付闸门**：AC 全覆盖 ✓ + 集成点全覆盖 ✓ + IT 全部落地实跑 ✓ + 交付物齐备 ✓ → 满足自动合并条件。
+- **合并阻塞（待用户裁定）**：主工作区 `specs/changes/changes.md` 有非本需求未提交改动（20261209_wifi-scan-list 收口行「进行中→已交付」，属另一需求收口登记），git merge 会因该文件本地修改被覆盖而拒绝；按纪律不擅动用户未提交改动，待处置后再自动合并 + 置已交付 + 清 tasks 分节 + 清理 worktree。
+- **AC-35 条件项**：真机烧录目视横条不增加 / fps 不回退，非 AI 可为，留用户侧执行（未获确认前不宣称撕裂改善）。
