@@ -270,6 +270,17 @@ describe('PairNativeLink（真机 BLE 通路）', () => {
     }
   });
 
+  it('AC-30 真机回归：Pair1Screen 进屏必须刷新能力门三与（否则 bleAvailable 恒 false、扫描根本不发起）', async () => {
+    const refresh = jest.spyOn(scanner, 'refreshBleCapability');
+    try {
+      (native as any).__setDiagnoseForTest?.('ok');
+      await screenOf(<Pair1Screen />);
+      expect(refresh).toHaveBeenCalled();
+    } finally {
+      refresh.mockRestore();
+    }
+  });
+
   it('AC-31 重复连接同一设备只建立一次；连接失败归 noDevice；断开归 deviceDisconnected', async () => {
     const connectSpy = jest.spyOn(native, 'connectGatt');
     await expect(connect('moe-1')).resolves.toBeUndefined();

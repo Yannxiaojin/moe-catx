@@ -17,6 +17,7 @@ import {useText} from '../i18n/index';
 import {navigateTo} from '../nav/index';
 import {connect, scan} from './api';
 import {diagnoseBleCapability, openBleSettings, type BleCapabilityDiagnosis} from './ble/native';
+import {refreshBleCapability} from './ble/scanner';
 import {StepIndicator} from './StepIndicator';
 import type {BleDeviceItem} from './types';
 
@@ -96,6 +97,9 @@ export function Pair1Screen(): React.ReactElement {
     }
     let alive = true;
     (async () => {
+      // 真机链路上线（bug 修复）：进屏刷新能力门三与并写 bleAvailable 缓存，
+      // 否则 scan() 读到的缓存恒 false、直接返回空列表（BLE 扫描根本不会发起）
+      await refreshBleCapability();
       const found = await scan();
       if (alive) {
         setDevices(found);
