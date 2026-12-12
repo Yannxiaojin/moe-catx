@@ -605,6 +605,8 @@ void Gc9b72DisplayDevice::FlushFrameRect(int x1, int y1, int x2, int y2) {
     const board_moe::DirtyWindowDecision decision = board_moe::MoeDecideDirtyWindow(ry1, ry2);
     if (decision.mode == board_moe::DirtyWindow::kFallbackFullFrame) {
         // 无安全窗口（整屏/大脏区/中部放不下）→ 回退整帧（保守方向：多回退、不冒险）。
+        // 回退计数（AC-34 观测；atomic——本分支在帧锁外、可能与并发渲染任务的局部路径互竞）。
+        rect_fallback_count_.fetch_add(1, std::memory_order_relaxed);
         PushFrame();
         return;
     }
@@ -642,6 +644,13 @@ void Gc9b72DisplayDevice::FlushFrameRect(int x1, int y1, int x2, int y2) {
     // 整帧缓存回写（跨核可见性；与 PushFrame 同语义，纯内存操作代价小）+ 脏区分块连续推送。
     MsyncFrame();
     PushRectLocked(rx1, ry1, ry2, rx2);
+
+    // 局部送显观测（AC-34）：周期日志（与 TE 统计同节奏），供真机确认局部命中率与回退比例。
+    if ((rect_push_count_.fetch_add(1, std::memory_order_relaxed) + 1u) % kTeLogEveryFrames == 0u) {
+        ESP_LOGI(kTag, "局部送显统计: 局部=%u 回退=%u",
+                 static_cast<unsigned>(rect_push_count_.load(std::memory_order_relaxed)),
+                 static_cast<unsigned>(rect_fallback_count_.load(std::memory_order_relaxed)));
+    }
 }
 
 void Gc9b72DisplayDevice::Refresh() {

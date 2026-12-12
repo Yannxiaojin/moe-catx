@@ -183,6 +183,11 @@ private:
     uint32_t te_timeout_count_ = 0;
     uint32_t te_consecutive_timeouts_ = 0;
     uint32_t flush_count_ = 0;
+    // 窗口化局部送显观测计数（AC-34，20261208）：局部成功/回退整帧帧数，随 TE 统计节奏
+    //（kTeLogEveryFrames）周期打印，供真机确认局部命中率与回退比例；无逐帧热路径日志。
+    // atomic：FlushFrameRect 可能被时钟/数字人两个渲染任务并发调用（回退分支在帧锁外累加）。
+    std::atomic<uint32_t> rect_push_count_{0};
+    std::atomic<uint32_t> rect_fallback_count_{0};
 
     esp_lcd_panel_io_handle_t panel_io_ = nullptr;  // SPI 面板 IO（4-Wire）
     uint16_t* fb_ = nullptr;                        // RGB565 帧缓冲（PSRAM，32 字节对齐）
