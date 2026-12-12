@@ -240,12 +240,14 @@
   - 输入: T56 判定头 + `moe_display.cc` 现状（`PushFrame` :477 整帧 TE 对齐路径、`PushPixels` :445 窗口推送、16 行分块 + 字节序交换 :541、`refresh_block_` SRAM 中转、TE 信号量 :503）；输出: `Gc9b72DisplayDevice::FlushFrameRect(int x1,int y1,int x2,int y2)` 覆写——参数钳制到屏内、首帧/清屏帧（全屏矩形）恒走整帧 `PushFrame`；局部帧：调 `MoeDecideDirtyWindow()` → 早窗=等 TE 后立即写 / 晚窗=等 TE → `vTaskDelay(决策延迟)` → 写 / 回退=直接 `PushFrame`；局部写=按脏区行范围循环 16 行分块（每块从 fb_ 拷 + 字节序交换 + 缓存回写 + `PushPixels`，块间连续无 TE 等待），整帧推送循环抽公共函数供 `PushFrame` 复用（整帧行为零变更）；不变量: `PushFrame` 整帧路径语义零变更、每帧局部路径 TE 等待仅在决策点一次、脏区推送循环内无 TE 等待、DMA 源恒 `refresh_block_`、送显互斥（`send_mutex_`）覆盖局部路径、`BlitStrip` 仍只写 fb_ 不直推；验收点: ↔ AC-33；文件范围: 允许 `components/board_moe/moe_display.cc`、`components/board_moe/include/moe_devices.h`；禁止 framework/其他板/main；验证命令: `XIAOZHI_BOARD=moe idf.py -B build_moe build` EXIT=0
   - 依赖: T56
   - 完成证据: [done] moe 板 `idf.py -B build_moe build` EXIT=0（Project build complete）；静态自检：FlushFrameRect 覆写在位（:580）、WaitTearingEdge 调用恰 3 处（PushFrame/晚窗/早窗决策点）、回退分支 PushFrame 在位（:606）、PushRectLocked 推送循环内零 TE 等待；PushFrame 重构为复用 WaitTearingEdge/MsyncFrame/PushRectLocked（整帧路径语义零变更）；host display_window 回归绿。修复记录：重构 edit 曾残留旧 PushFrame 孤儿段，已按行精确删除并经构建验证
-- [ ] T58 降级保持 + 观测计数（↔AC-34）
+- [x] T58 降级保持 + 观测计数（↔AC-34）
   - 输入: T57 局部路径 + AC-23/AC-20 既有降级语义；输出: 局部路径任一块 `PushPixels` 失败仅 `ESP_LOGW` 并 break 当前帧（不重试死循环、不触发 wdt）；TE 缺失自适应降级（`te_missing_`）在局部路径同样生效（跳过等待直接写）；周期诊断日志（复用 `kTeLogEveryFrames` 节奏）追加局部/整帧/回退三计数，无逐帧热路径日志；不变量: 降级不阻塞送显任务、计数为原子或同任务内累加无竞态、日志频率不高于既有 TE 统计节奏；验收点: ↔ AC-34；文件范围: 允许 `components/board_moe/moe_display.cc`、`components/board_moe/include/moe_devices.h`；验证命令: moe 构建 EXIT=0 + 静态 grep（break 分支、计数日志）
   - 依赖: T57
-- [ ] T59 静态断言 IT + IT-9 回填 + 构建验证（↔AC-33/34 / IP-9）
+  - 完成证据: [done] moe 构建 EXIT=0；块失败 break（PushRectLocked 内，T57 已含）、TE 缺失降级经 WaitTearingEdge 复用（早/晚窗决策点均生效）；新增 `rect_push_count_`/`rect_fallback_count_` atomic 计数 + 周期日志「局部送显统计: 局部=%u 回退=%u」（kTeLogEveryFrames 节奏，无逐帧热路径日志）
+- [x] T59 静态断言 IT + IT-9 回填 + 构建验证（↔AC-33/34 / IP-9）
   - 输入: T56~T58 实现；输出: `test/display_window/test_moe_display_static_it.cc`（静态 grep 断言：① 覆写入口在位且首帧/全屏恒整帧 ② 局部推送循环内无 TE 等待、TE 等待仅在决策点 ③ DMA 源恒 refresh_block_、回退分支调 PushFrame ④ 块失败 break 分支与三计数日志在位）+ moe 构建全绿 + `integration-test.md` IT-9 回填实际测试类 + `quickstart.md` §6 追加窗口化局部送显判据组；不变量: 断言锚生产 `moe_display.cc` 真实路径、不弱化断言；验收点: ↔ AC-33/34 / IP-9 断言②③；文件范围: 允许 `test/display_window/*`、`specify/integration-test.md`（回填段）、`specify/quickstart.md`（判据追加）；验证命令: `bash test/run_all_host_tests.sh display_window` + moe 构建 EXIT=0
   - 依赖: T58
+  - 完成证据: [done] 新增 `test/display_window/test_moe_display_static_it.cc`（9 条静态装配断言：源码可读防假阳/覆写入口/全屏恒整帧/回退调 PushFrame/推送循环无 TE 等待/DMA 源 refresh_block_/块失败 break/计数日志/TE 等待仅在决策点），Unity 9 Tests 0 Failures；`run_all_host_tests.sh display_window` 全绿（判定 10/10 + 静态 9/9）；IT-9 测试类已回填；quickstart §6.1 判据组已追加；moe 构建 EXIT=0（T58 后固件源码未再改动）
 
 依赖顺序：T56 → T57 → T58 → T59
 可并行组：无（同文件强串行；T56 纯新增头文件可先行独立验证）

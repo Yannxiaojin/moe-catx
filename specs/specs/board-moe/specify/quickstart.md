@@ -84,6 +84,19 @@ grep -nE 'ApplyVolume|esp_codec_dev_set_out_vol' moe_codec.cc
 grep -nE 'esp_codec_dev_new\(IN\) failed|mic unavailable|esp_codec_dev_set_in_gain' moe_codec.cc
 ```
 
+## 6.1 窗口化局部送显判据（AC-33 / AC-34，20261208_dirty-region-push）
+
+```bash
+cd xiaozhi-esp32-embedded2
+# 判定单测（AC-32）+ 静态装配断言（AC-33/34）一键跑：
+bash test/run_all_host_tests.sh display_window
+#  期望：模块 display_window 通过；Unity 判定 10 Tests 0 Failures + 静态断言 9 Tests 0 Failures。
+# 结构锚点（与静态断言同源，便于人工复核）：
+grep -n 'Gc9b72DisplayDevice::FlushFrameRect' components/board_moe/moe_display.cc   # 覆写入口在位（形态②）
+grep -n 'kFallbackFullFrame' components/board_moe/moe_display.cc                    # 无安全窗口回退整帧
+grep -n '局部送显统计' components/board_moe/moe_display.cc                          # 局部/回退观测计数日志
+```
+
 ## 7. 实机验证（运行级 · 条件项 UT-15：AC-6/AC-8 运行段）【环境前提：MOE-CAT XD 实物 + USB 烧录口】
 
 ```bash
