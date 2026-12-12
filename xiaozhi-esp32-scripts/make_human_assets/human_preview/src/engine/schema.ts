@@ -69,6 +69,7 @@ export interface BindingDef {
 
 export interface ExpressionLevel { params: Record<string, number> }
 export interface ExpressionDef {
+  name?: string;
   levels: Record<string, ExpressionLevel>;
   timing?: { in_ms?: number; hold_ms?: number; out_ms?: number; group_offset_ms?: Record<string, number> };
   /** 表情期间改写驱动器的字段（如眨眼间隔），false＝停用。 */

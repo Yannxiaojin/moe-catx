@@ -207,9 +207,76 @@ static void test_repl_map_resolves_to_existing_expression(void) {
     rig_theme_free(t);
 }
 
+// 用打包后的实图验证充电逐格变化、循环和退出，排除眨眼造成的假阳性。
+static void test_paopao_charge_and_speech(void) {
+    RigTheme* t = load(kThemeBin);
+    TEST_ASSERT_NOT_NULL(t);
+    RigRule* r = rig_rule_new(t);
+    RigScratch* sc = rig_scratch_new(t);
+    TEST_ASSERT_NOT_NULL(r);
+    TEST_ASSERT_NOT_NULL(sc);
+    rig_rule_set_manual(r, "Blink", 0);
+    RigScratch* partial = rig_scratch_new(t);
+    TEST_ASSERT_NOT_NULL(partial);
+    static uint16_t fb[360 * 360], first[360 * 360], incremental[360 * 360];
+    const RigSurface surf = {fb, 360, 360, 720, RIG_FMT_RGB565_LE};
+    const RigSurface dst = {incremental, 360, 360, 720, RIG_FMT_RGB565_LE};
+    bool initial = true;
+    auto draw = [&](double ms) {
+        const double* v = rig_rule_update(r, ms);
+        const int n = rig_render(t, sc, v, &surf, true);
+        const int m = rig_render_clip(t, partial, v, &dst, nullptr, initial, nullptr);
+        initial = false;
+        return n > 0 && m >= 0 && memcmp(fb, incremental, sizeof(fb)) == 0;
+    };
+    TEST_ASSERT_TRUE(rig_rule_play(r, "LOW_BATTERY", nullptr));
+    TEST_ASSERT_TRUE(draw(800));
+    TEST_ASSERT_TRUE(rig_rule_command(r, "battery:charging"));
+    TEST_ASSERT_TRUE(draw(450));
+    memcpy(first, fb, sizeof(fb));
+    TEST_ASSERT_TRUE(draw(1330));
+    const int centers[] = {127, 231};
+    for (int cx : centers) {
+        int changed = 0;
+        for (int y = 180; y < 216; ++y)
+            for (int x = cx - 20; x < cx + 20; ++x)
+                changed += fb[y * 360 + x] != first[y * 360 + x];
+        TEST_ASSERT_GREATER_THAN_INT(80, changed);
+    }
+    TEST_ASSERT_TRUE(draw(1070));  // 450 + 2400 ms
+    TEST_ASSERT_EQUAL_MEMORY(first, fb, sizeof(fb));
+    TEST_ASSERT_TRUE(rig_rule_play(r, "HAPPY", nullptr));
+    TEST_ASSERT_TRUE(draw(900));
+    TEST_ASSERT_EQUAL_DOUBLE(0, rig_rule_get(r, "Charge"));
+    TEST_ASSERT_EQUAL_DOUBLE(0, rig_rule_get(r, "ChargeFrame"));
+
+    // 固定眉眼后，真实音频驱动必须能选出全部 12 张口型，结束后恢复原笑脸。
+    memcpy(first, fb, sizeof(fb));
+    TEST_ASSERT_TRUE(rig_rule_command(r, "talk:start"));
+    uint32_t shapes[16] = {};
+    int count = 0;
+    for (int level = 1; level <= 16; ++level) {
+        for (int i = 0; i < 12; ++i) rig_rule_feed_audio(r, level / 16.0, 60);
+        TEST_ASSERT_TRUE(draw(16));
+        const uint32_t hash = frame_fingerprint(fb + 220 * 360, 55 * 360);
+        int j = 0;
+        while (j < count && shapes[j] != hash) ++j;
+        if (j == count) shapes[count++] = hash;
+    }
+    TEST_ASSERT_EQUAL_INT(12, count);
+    TEST_ASSERT_TRUE(rig_rule_command(r, "talk:stop"));
+    TEST_ASSERT_TRUE(draw(16));
+    TEST_ASSERT_EQUAL_MEMORY(first, fb, sizeof(fb));
+    rig_scratch_free(partial);
+    rig_scratch_free(sc);
+    rig_rule_free(r);
+    rig_theme_free(t);
+}
+
 int main(void) {
     UNITY_BEGIN();
     RUN_TEST(test_all_expressions_play_and_match_theme);
     RUN_TEST(test_repl_map_resolves_to_existing_expression);
+    RUN_TEST(test_paopao_charge_and_speech);
     return UNITY_END();
 }

@@ -141,7 +141,7 @@ static void test_render_matches_preview_reference(void) {
     TEST_ASSERT_NOT_NULL(r);
     TEST_ASSERT_NOT_NULL(sc);
     if (!r || !sc) { rig_theme_free(t); return; }
-    rig_rule_set_enabled(r, "blink", false);  // 隔离纯表情/嘴部结构差异（与导出工具一致）
+    rig_rule_set_manual(r, "Blink", 0);  // 隔离纯表情/嘴部结构差异（与导出工具一致）
 
     const int W = 360, H = 360;
     static uint16_t fb[360 * 360];

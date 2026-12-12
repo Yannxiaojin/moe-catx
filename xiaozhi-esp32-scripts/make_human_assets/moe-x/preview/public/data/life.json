@@ -1,0 +1,32 @@
+{
+  "_说明": "待机和自然生命动作参数（STEP05）。时间单位毫秒，位移单位像素（360 坐标），角度单位度。seed 为 null 时每次随机；填数字可复现同一段动作。",
+  "seed": null,
+  "max_concurrent_secondary": 2,
+  "energy": { "_说明": "精神度 0（懒）…1（机灵），缓慢随机游走，影响扫视频率、动作幅度和小动作的挑选", "change_ms": [15000, 40000], "blend_ms": 8000, "range": [0.15, 0.95] },
+  "blink": { "interval_ms": [1100, 5200], "min_gap_ms": 800, "double_blink_chance": 0.15, "close_ms": 90, "hold_ms": 40, "open_ms": 150, "after_saccade_chance": 0.3,
+             "slow": { "close_ms": 260, "hold_ms": 380, "open_ms": 420 } },
+  "gaze": { "saccade_interval_ms": [900, 3200], "range_px": { "x": 3.5, "y": 2.5 }, "saccade_ms": 120, "return_to_center_chance": 0.35,
+            "micro_interval_ms": [350, 900], "micro_px": 0.4 },
+  "head": { "drift_interval_ms": [2500, 6000], "range_px": { "x": 2.5, "y": 2 }, "drift_ms": [1500, 3000], "tilt_deg": 3, "tilt_hold_ms": [1200, 2600] },
+  "breath": { "period_ms": 3800, "amplitude_pct": 1.0, "jitter": 0.12 },
+  "ears": { "twitch_deg": 6, "twitch_ms": 250 },
+  "paws": { "fidget_px": 2, "fidget_ms": 300 },
+  "cheeks": { "period_ms": 7000, "amplitude": 0.08 },
+  "heart": { "period_ms": 2400, "min": 0.85, "max": 1.0 },
+  "whiskers": { "period_ms": 1800, "amplitude_deg": 0.8 },
+  "secondary": {
+    "_说明": "次要动作统一排队：每隔 interval_ms 挑一个；不连续挑同一个，冷却中的不挑；名额满了就稍后再试。energy=high 精神好时更常出现，low 犯懒时更常出现。",
+    "interval_ms": [1800, 6500],
+    "actions": {
+      "ear_twitch":   { "名称": "耳朵抖一下",     "weight": 3.0, "cooldown_ms": 3000 },
+      "paw_fidget":   { "名称": "爪子动一下",     "weight": 1.4, "cooldown_ms": 8000 },
+      "head_tilt":    { "名称": "歪头",           "weight": 1.2, "cooldown_ms": 9000 },
+      "look_around":  { "名称": "左右张望",       "weight": 1.0, "cooldown_ms": 20000, "energy": "high" },
+      "curious_tilt": { "名称": "好奇歪头往上看", "weight": 0.8, "cooldown_ms": 24000, "energy": "high" },
+      "listen":       { "名称": "两只耳朵先后转", "weight": 1.0, "cooldown_ms": 15000 },
+      "slow_blink":   { "名称": "慢眨眼（猫的示好）", "weight": 1.0, "cooldown_ms": 15000, "energy": "low" },
+      "knead":        { "名称": "左右踩奶",       "weight": 0.7, "cooldown_ms": 30000, "energy": "low" },
+      "settle":       { "名称": "放松下沉、深呼吸", "weight": 0.6, "cooldown_ms": 40000, "energy": "low" }
+    }
+  }
+}

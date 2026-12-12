@@ -1,0 +1,333 @@
+{
+  "name": "PAOPAO",
+  "version": "1.0.0",
+  "source_master": "art/reference/master.png (1254x1254, 图1)",
+  "canvas": {
+    "width": 360,
+    "height": 360,
+    "shape": "circle",
+    "center": [
+      180,
+      180
+    ],
+    "radius": 180,
+    "safe_radius": 170,
+    "background": "#000000"
+  },
+  "units": "像素，360x360 坐标系，原点左上角；母版 1254px 按 360/1254 缩放后测得",
+  "palette": {
+    "BG": "#000000",
+    "FUR_BASE": "#F2E4E7",
+    "FUR_LIGHT": "#FDF6F3",
+    "FUR_MID": "#F9EBEB",
+    "FUR_SHADE": "#DFB6B8",
+    "EAR_INNER": "#F3A4A5",
+    "EAR_INNER_DEEP": "#F29697",
+    "BROW": "#C68F85",
+    "LASH": "#6F302A",
+    "SCLERA": "#EFDDE0",
+    "IRIS_EDGE": "#46397A",
+    "IRIS_BLUE": "#6D82E5",
+    "IRIS_GLOW": "#E9D2EF",
+    "PUPIL": "#0D0A0E",
+    "HIGHLIGHT": "#FEFEFF",
+    "NOSE": "#FA98A3",
+    "NOSE_LINE": "#BF3338",
+    "BLUSH": "#FDB2C0",
+    "HEART": "#FDCEFC",
+    "HEART_CORE": "#FDF1FD",
+    "PAW": "#F2DDDE",
+    "PAW_TOE": "#F3C1C1",
+    "WHISKER": "#FFFFFF"
+  },
+  "fx_palette_allowed_in_emotions": {
+    "LOVE_HEART_EYE": "#F70F27",
+    "TEAR": "#85C1F8",
+    "TEAR_DEEP": "#7399F0",
+    "STAR_EYE": "#FEEFA8",
+    "_note": "特效色取自图2参考图（低分辨率），STEP03 制作特效素材时可微调，但需在本文件登记"
+  },
+  "anchors": {
+    "EAR_L_INNER": {
+      "center": [
+        75,
+        97
+      ],
+      "box": [
+        57,
+        58,
+        103,
+        142
+      ]
+    },
+    "EAR_R_INNER": {
+      "center": [
+        283,
+        99
+      ],
+      "box": [
+        256,
+        58,
+        301,
+        146
+      ]
+    },
+    "EAR_TIP_Y": 42,
+    "BROW_L": {
+      "center": [
+        128,
+        133
+      ],
+      "box": [
+        112,
+        129,
+        139,
+        142
+      ]
+    },
+    "BROW_R": {
+      "center": [
+        231,
+        134
+      ],
+      "box": [
+        220,
+        129,
+        246,
+        142
+      ]
+    },
+    "EYE_L_IRIS": {
+      "center": [
+        125.5,
+        195
+      ],
+      "diameter": 53
+    },
+    "EYE_R_IRIS": {
+      "center": [
+        232.5,
+        195
+      ],
+      "diameter": 53
+    },
+    "EYE_L_OPENING": {
+      "box": [
+        85,
+        165,
+        156,
+        226
+      ]
+    },
+    "EYE_R_OPENING": {
+      "box": [
+        203,
+        165,
+        274,
+        226
+      ]
+    },
+    "PUPIL_L": {
+      "center": [
+        129.5,
+        190
+      ],
+      "diameter": 36
+    },
+    "PUPIL_R": {
+      "center": [
+        228.5,
+        190
+      ],
+      "diameter": 36
+    },
+    "HIGHLIGHT_MAIN_L": {
+      "center": [
+        134,
+        181
+      ],
+      "diameter": 8
+    },
+    "HIGHLIGHT_MAIN_R": {
+      "center": [
+        231,
+        181
+      ],
+      "diameter": 8
+    },
+    "NOSE": {
+      "center": [
+        179.3,
+        220.7
+      ],
+      "box": [
+        171,
+        217,
+        188,
+        230
+      ]
+    },
+    "MOUTH": {
+      "center": [
+        179.6,
+        233
+      ],
+      "box": [
+        157,
+        227,
+        202,
+        239
+      ]
+    },
+    "CHEEK_L": {
+      "center": [
+        96,
+        238
+      ],
+      "box": [
+        70,
+        225,
+        121,
+        253
+      ]
+    },
+    "CHEEK_R": {
+      "center": [
+        258.5,
+        237
+      ],
+      "box": [
+        234,
+        223,
+        284,
+        251
+      ]
+    },
+    "HEART": {
+      "center": [
+        179,
+        294.5
+      ],
+      "box": [
+        165,
+        285,
+        193,
+        309
+      ]
+    },
+    "PAW_L": {
+      "box": [
+        95,
+        296,
+        172,
+        341
+      ]
+    },
+    "PAW_R": {
+      "box": [
+        187,
+        296,
+        264,
+        341
+      ]
+    },
+    "SILHOUETTE": {
+      "box": [
+        37,
+        42,
+        319,
+        343
+      ],
+      "head_width_at_eye_row": 269
+    },
+    "CENTER_LINE_X": 179.3
+  },
+  "proportions": {
+    "eye_spacing_px": 107,
+    "eye_spacing_over_head_width": 0.4,
+    "iris_diameter_over_head_width": 0.197,
+    "eye_center_y_over_silhouette_height": 0.51,
+    "head_to_visible_body_ratio": "约 3:1（耳尖 y42 到下巴 y≈268；可见身体与前爪 y268–343）",
+    "pupil_offset_from_iris_center": "朝鼻侧 4px、向上 5px（默认视线微向内上，像在看着观众）",
+    "highlight_rule": "两眼主高光都在瞳孔右上方，不能镜像；次高光在左下方 2–3 个小点"
+  },
+  "regions_for_identity_check": {
+    "always_locked": [
+      "FOREHEAD_FUR",
+      "HEART"
+    ],
+    "locked_unless_emotion_allows": {
+      "EARS": [
+        "EMO_06_SAD",
+        "EMO_08_CONFUSED",
+        "EMO_12_LOW_BATTERY"
+      ],
+      "PAWS": [
+        "EMO_05_SHY",
+        "EMO_09_SLEEPY",
+        "EMO_12_LOW_BATTERY"
+      ],
+      "BODY_FUR": [
+        "EMO_05_SHY",
+        "EMO_09_SLEEPY",
+        "EMO_12_LOW_BATTERY"
+      ],
+      "IRIS_COLOR": [
+        "EMO_03_LOVE"
+      ]
+    },
+    "rects": {
+      "FOREHEAD_FUR": [
+        140,
+        70,
+        220,
+        120
+      ],
+      "BODY_FUR": [
+        125,
+        270,
+        160,
+        295
+      ],
+      "HEART": [
+        165,
+        285,
+        193,
+        309
+      ],
+      "EARS": [
+        40,
+        40,
+        320,
+        150
+      ],
+      "PAWS": [
+        95,
+        296,
+        264,
+        341
+      ],
+      "IRIS_L": [
+        99,
+        168,
+        152,
+        222
+      ],
+      "IRIS_R": [
+        206,
+        168,
+        259,
+        222
+      ]
+    },
+    "_note": "HEART 在情绪帧里只锁形状和位置（允许呼吸变亮变暗），用亮度归一化后的相关系数检查"
+  },
+  "tolerances": {
+    "neutral_recomposite_psnr_db_min": 38,
+    "locked_region_psnr_db_min": 34,
+    "palette_delta_e_max": 4.0,
+    "anchor_shift_px_max_neutral": 1.0,
+    "silhouette_iou_min_neutral": 0.985,
+    "heart_shape_corr_min": 0.9
+  }
+}

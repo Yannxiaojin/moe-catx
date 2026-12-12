@@ -1,0 +1,18 @@
+{
+  "_说明": "事件 → 反应映射（STEP04 初版，用于手动触发测试；STEP07 实现完整状态机）。触摸映射是产品设计目标，实际电极位置未确认，可随时改。",
+  "TOUCH_LEFT":  { "emotion": "EMO_02_WINK_LEFT", "action": "ear_twitch_l", "note": "2026-10-17 yann：摸左边 → 左眨眼（原来是开心笑 + 眨眼）" },
+  "TOUCH_RIGHT": { "emotion": "EMO_13_WINK_RIGHT", "action": "ear_twitch_r", "note": "2026-10-17 yann：摸右边 → 右眨眼（原来是害羞）" },
+  "TOUCH_BACK":  { "emotion": "EMO_03_LOVE", "note": "2026-10-17 yann：摸后背 → 爱心眼（之前是害羞）" },
+  "PICK_UP":     { "emotion": "EMO_04_STAR", "note": "2026-10-17 yann：拿起 → 星星眼" },
+  "SHAKE":       { "emotion": "EMO_14_DIZZY", "note": "2026-10-17 yann：摇晃 → 眩晕" },
+  "TILT":        { "emotion": "EMO_08_CONFUSED", "note": "2026-10-17 yann：倾斜 → 发呆（原来是视线跟着倾斜方向）" },
+  "VOICE_START": { "action": "speak" },
+  "VOICE_END":   { "action": "finish_speaking" },
+  "AUDIO_PLAYBACK_START": { "action": "lipsync_on" },
+  "AUDIO_PLAYBACK_END":   { "action": "lipsync_off" },
+  "BATTERY_LOW": { "emotion": "EMO_12_LOW_BATTERY" },
+  "CHARGING":    { "emotion": "EMO_15_CHARGING", "force": true, "note": "接通电源时退出低电量表情，双眼显示充电动画" },
+  "CHARGING_END": { "action": "finish_charging" },
+  "IDLE_TIMEOUT":  { "emotion": "EMO_09_SLEEPY" },
+  "SLEEP_TIMEOUT": { "emotion": "EMO_10_SLEEP" }
+}

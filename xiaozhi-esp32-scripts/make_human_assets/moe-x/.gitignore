@@ -1,0 +1,3 @@
+# 这里的 preview 是源工程，同级工具的 preview 才是生成物。
+!/preview/
+!/face/build_face.sh

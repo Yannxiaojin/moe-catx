@@ -92,78 +92,83 @@
       "expressions": [
         {
           "id": "HAPPY",
-          "name": "HAPPY",
+          "name": "开心笑",
           "icon": "previews/paopao/HAPPY.png"
         },
         {
           "id": "WINK",
-          "name": "WINK",
+          "name": "眨眼",
           "icon": "previews/paopao/WINK.png"
         },
         {
           "id": "HEART_EYES",
-          "name": "HEART_EYES",
+          "name": "爱心眼",
           "icon": "previews/paopao/HEART_EYES.png"
         },
         {
           "id": "STAR_EYES",
-          "name": "STAR_EYES",
+          "name": "星星眼",
           "icon": "previews/paopao/STAR_EYES.png"
         },
         {
           "id": "SHY",
-          "name": "SHY",
+          "name": "害羞",
           "icon": "previews/paopao/SHY.png"
         },
         {
           "id": "WRONGED",
-          "name": "WRONGED",
+          "name": "委屈",
           "icon": "previews/paopao/WRONGED.png"
         },
         {
           "id": "CUTE_ANGRY",
-          "name": "CUTE_ANGRY",
+          "name": "生气",
           "icon": "previews/paopao/CUTE_ANGRY.png"
         },
         {
           "id": "DAZE",
-          "name": "DAZE",
+          "name": "发呆",
           "icon": "previews/paopao/DAZE.png"
         },
         {
           "id": "DROWSY",
-          "name": "DROWSY",
+          "name": "困困",
           "icon": "previews/paopao/DROWSY.png"
         },
         {
           "id": "SLEEP",
-          "name": "SLEEP",
+          "name": "睡觉",
           "icon": "previews/paopao/SLEEP.png"
         },
         {
           "id": "LISTENING",
-          "name": "LISTENING",
+          "name": "语音聆听",
           "icon": "previews/paopao/LISTENING.png"
         },
         {
           "id": "LOW_BATTERY",
-          "name": "LOW_BATTERY",
+          "name": "低电量饿哭",
           "icon": "previews/paopao/LOW_BATTERY.png"
         },
         {
           "id": "WINK_LEFT",
-          "name": "WINK_LEFT",
+          "name": "左眨眼",
           "icon": "previews/paopao/WINK_LEFT.png"
         },
         {
           "id": "WINK_RIGHT",
-          "name": "WINK_RIGHT",
+          "name": "右眨眼",
           "icon": "previews/paopao/WINK_RIGHT.png"
         },
         {
           "id": "DIZZY",
-          "name": "DIZZY",
+          "name": "眩晕",
           "icon": "previews/paopao/DIZZY.png"
+        },
+        {
+          "id": "CHARGING",
+          "name": "充电中",
+          "icon": "previews/paopao/CHARGING.png"
         }
       ],
       "status": "factory",

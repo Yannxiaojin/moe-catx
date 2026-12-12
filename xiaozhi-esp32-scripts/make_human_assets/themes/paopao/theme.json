@@ -298,6 +298,26 @@
       "max": 1,
       "neutral": 0,
       "group": "cheek"
+    },
+    {
+      "name": "MouthPose",
+      "min": 0,
+      "max": 16,
+      "neutral": 0,
+      "group": "mouth",
+      "discrete": true
+    },
+    {
+      "name": "Charge",
+      "min": 0,
+      "max": 1,
+      "neutral": 0
+    },
+    {
+      "name": "ChargePhase",
+      "min": 0,
+      "max": 1,
+      "neutral": 0
     }
   ],
   "derived": [
@@ -321,6 +341,14 @@
           "param": "Blink",
           "invert": true
         }
+      ]
+    },
+    {
+      "name": "ChargeFrame",
+      "op": "mul",
+      "of": [
+        "Charge",
+        "ChargePhase"
       ]
     }
   ],
@@ -6220,11 +6248,181 @@
         20
       ],
       "z": 41
+    },
+    {
+      "id": "speech_mouth",
+      "type": "frames",
+      "frames": {
+        "talk_01": {
+          "image": "assets/face/mouth_talk_01.png",
+          "place": [
+            148,
+            223,
+            61,
+            22
+          ]
+        },
+        "talk_02": {
+          "image": "assets/face/mouth_talk_02.png",
+          "place": [
+            148,
+            223,
+            61,
+            33
+          ]
+        },
+        "talk_03": {
+          "image": "assets/face/mouth_talk_03.png",
+          "place": [
+            148,
+            223,
+            61,
+            40
+          ]
+        },
+        "talk_04": {
+          "image": "assets/face/mouth_talk_04.png",
+          "place": [
+            148,
+            223,
+            62,
+            46
+          ]
+        },
+        "talk_05": {
+          "image": "assets/face/mouth_talk_05.png",
+          "place": [
+            148,
+            223,
+            61,
+            46
+          ]
+        },
+        "talk_06": {
+          "image": "assets/face/mouth_talk_06.png",
+          "place": [
+            148,
+            223,
+            61,
+            26
+          ]
+        },
+        "talk_07": {
+          "image": "assets/face/mouth_talk_07.png",
+          "place": [
+            148,
+            223,
+            61,
+            35
+          ]
+        },
+        "talk_08": {
+          "image": "assets/face/mouth_talk_08.png",
+          "place": [
+            148,
+            223,
+            61,
+            30
+          ]
+        },
+        "talk_09": {
+          "image": "assets/face/mouth_talk_09.png",
+          "place": [
+            148,
+            223,
+            61,
+            22
+          ]
+        },
+        "talk_10": {
+          "image": "assets/face/mouth_talk_10.png",
+          "place": [
+            148,
+            223,
+            61,
+            38
+          ]
+        },
+        "talk_11": {
+          "image": "assets/face/mouth_talk_11.png",
+          "place": [
+            148,
+            223,
+            62,
+            38
+          ]
+        },
+        "talk_12": {
+          "image": "assets/face/mouth_talk_12.png",
+          "place": [
+            148,
+            223,
+            61,
+            24
+          ]
+        }
+      },
+      "frame": null,
+      "z": 6
+    },
+    {
+      "id": "charge_l",
+      "parent": "eyeball_l",
+      "type": "frames",
+      "frames": {
+        "ms_0000": "assets/face/charge_0000.png",
+        "ms_0540": "assets/face/charge_0540.png",
+        "ms_0700": "assets/face/charge_0700.png",
+        "ms_0950": "assets/face/charge_0950.png",
+        "ms_1130": "assets/face/charge_1130.png",
+        "ms_1370": "assets/face/charge_1370.png",
+        "ms_1540": "assets/face/charge_1540.png",
+        "ms_1780": "assets/face/charge_1780.png",
+        "ms_2060": "assets/face/charge_2060.png",
+        "ms_2200": "assets/face/charge_2200.png",
+        "ms_2300": "assets/face/charge_2300.png"
+      },
+      "frame": "ms_0000",
+      "place": [
+        99,
+        171,
+        56,
+        56
+      ],
+      "clip": "lid_l",
+      "z": 25
+    },
+    {
+      "id": "charge_r",
+      "parent": "eyeball_r",
+      "type": "frames",
+      "frames": {
+        "ms_0000": "assets/face/charge_0000.png",
+        "ms_0540": "assets/face/charge_0540.png",
+        "ms_0700": "assets/face/charge_0700.png",
+        "ms_0950": "assets/face/charge_0950.png",
+        "ms_1130": "assets/face/charge_1130.png",
+        "ms_1370": "assets/face/charge_1370.png",
+        "ms_1540": "assets/face/charge_1540.png",
+        "ms_1780": "assets/face/charge_1780.png",
+        "ms_2060": "assets/face/charge_2060.png",
+        "ms_2200": "assets/face/charge_2200.png",
+        "ms_2300": "assets/face/charge_2300.png"
+      },
+      "frame": "ms_0000",
+      "place": [
+        203,
+        170,
+        56,
+        56
+      ],
+      "clip": "lid_r",
+      "z": 25
     }
   ],
   "bindings": [
     {
-      "param": "MouthShape",
+      "param": "MouthPose",
       "part": "mouth",
       "prop": "frame",
       "map": [
@@ -9850,10 +10048,213 @@
           0
         ]
       ]
+    },
+    {
+      "param": "MouthShape",
+      "part": "mouth",
+      "prop": "alpha",
+      "curve": [
+        [
+          0,
+          1
+        ],
+        [
+          0.49,
+          1
+        ],
+        [
+          0.5,
+          0
+        ],
+        [
+          16,
+          0
+        ]
+      ]
+    },
+    {
+      "param": "MouthShape",
+      "part": "speech_mouth",
+      "prop": "alpha",
+      "curve": [
+        [
+          0,
+          0
+        ],
+        [
+          0.49,
+          0
+        ],
+        [
+          0.5,
+          1
+        ],
+        [
+          16,
+          1
+        ]
+      ]
+    },
+    {
+      "param": "MouthShape",
+      "part": "speech_mouth",
+      "prop": "frame",
+      "map": [
+        null,
+        "talk_01",
+        "talk_09",
+        "talk_06",
+        "talk_12",
+        "talk_08",
+        "talk_02",
+        "talk_02",
+        "talk_11",
+        "talk_07",
+        "talk_03",
+        "talk_03",
+        "talk_10",
+        "talk_10",
+        "talk_05",
+        "talk_04",
+        "talk_04"
+      ]
+    },
+    {
+      "param": "Charge",
+      "part": "charge_l",
+      "prop": "alpha",
+      "curve": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "param": "ChargeFrame",
+      "part": "charge_l",
+      "prop": "frame",
+      "curve": [
+        [
+          0.0,
+          "ms_0000"
+        ],
+        [
+          0.225,
+          "ms_0540"
+        ],
+        [
+          0.291667,
+          "ms_0700"
+        ],
+        [
+          0.395833,
+          "ms_0950"
+        ],
+        [
+          0.470833,
+          "ms_1130"
+        ],
+        [
+          0.570833,
+          "ms_1370"
+        ],
+        [
+          0.641667,
+          "ms_1540"
+        ],
+        [
+          0.741667,
+          "ms_1780"
+        ],
+        [
+          0.858333,
+          "ms_2060"
+        ],
+        [
+          0.916667,
+          "ms_2200"
+        ],
+        [
+          0.958333,
+          "ms_2300"
+        ]
+      ]
+    },
+    {
+      "param": "Charge",
+      "part": "charge_r",
+      "prop": "alpha",
+      "curve": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "param": "ChargeFrame",
+      "part": "charge_r",
+      "prop": "frame",
+      "curve": [
+        [
+          0.0,
+          "ms_0000"
+        ],
+        [
+          0.225,
+          "ms_0540"
+        ],
+        [
+          0.291667,
+          "ms_0700"
+        ],
+        [
+          0.395833,
+          "ms_0950"
+        ],
+        [
+          0.470833,
+          "ms_1130"
+        ],
+        [
+          0.570833,
+          "ms_1370"
+        ],
+        [
+          0.641667,
+          "ms_1540"
+        ],
+        [
+          0.741667,
+          "ms_1780"
+        ],
+        [
+          0.858333,
+          "ms_2060"
+        ],
+        [
+          0.916667,
+          "ms_2200"
+        ],
+        [
+          0.958333,
+          "ms_2300"
+        ]
+      ]
     }
   ],
   "expressions": {
     "HAPPY": {
+      "name": "开心笑",
       "levels": {
         "L": {
           "params": {
@@ -9864,7 +10265,7 @@
             "BrowY_R": -0.0525,
             "BrowRotate_L": -0.021,
             "BrowRotate_R": 0.021,
-            "MouthShape": 1,
+            "MouthPose": 1,
             "BrowArt_happy": 1,
             "IrisArt_happy": 1,
             "LowerLidArt_happy": 1
@@ -9879,7 +10280,7 @@
             "BrowY_R": -0.0975,
             "BrowRotate_L": -0.039,
             "BrowRotate_R": 0.039,
-            "MouthShape": 2,
+            "MouthPose": 2,
             "BrowArt_happy": 1,
             "IrisArt_happy": 1,
             "LowerLidArt_happy": 1
@@ -9894,7 +10295,7 @@
             "BrowY_R": -0.15,
             "BrowRotate_L": -0.06,
             "BrowRotate_R": 0.06,
-            "MouthShape": 2,
+            "MouthPose": 2,
             "BrowArt_happy": 1,
             "IrisArt_happy": 1,
             "LowerLidArt_happy": 1
@@ -9925,6 +10326,7 @@
       }
     },
     "WINK": {
+      "name": "眨眼",
       "levels": {
         "L": {
           "params": {
@@ -9932,7 +10334,7 @@
             "EyeOpen_R": 0.98,
             "BrowY_L": -0.028,
             "BrowY_R": -0.028,
-            "MouthShape": 1
+            "MouthPose": 1
           }
         },
         "M": {
@@ -9941,7 +10343,7 @@
             "EyeOpen_R": 0.98,
             "BrowY_L": -0.052,
             "BrowY_R": -0.052,
-            "MouthShape": 1
+            "MouthPose": 1
           }
         },
         "H": {
@@ -9950,7 +10352,7 @@
             "EyeOpen_R": 0.98,
             "BrowY_L": -0.08,
             "BrowY_R": -0.08,
-            "MouthShape": 1
+            "MouthPose": 1
           }
         }
       },
@@ -9978,6 +10380,7 @@
       }
     },
     "HEART_EYES": {
+      "name": "爱心眼",
       "levels": {
         "L": {
           "params": {
@@ -9988,7 +10391,7 @@
             "BrowY_R": -0.07,
             "BrowRotate_L": -0.028,
             "BrowRotate_R": 0.028,
-            "MouthShape": 2,
+            "MouthPose": 2,
             "IrisArt_love": 1
           }
         },
@@ -10001,7 +10404,7 @@
             "BrowY_R": -0.13,
             "BrowRotate_L": -0.052,
             "BrowRotate_R": 0.052,
-            "MouthShape": 2,
+            "MouthPose": 2,
             "IrisArt_love": 1
           }
         },
@@ -10014,7 +10417,7 @@
             "BrowY_R": -0.2,
             "BrowRotate_L": -0.08,
             "BrowRotate_R": 0.08,
-            "MouthShape": 2,
+            "MouthPose": 2,
             "IrisArt_love": 1
           }
         }
@@ -10043,6 +10446,7 @@
       }
     },
     "STAR_EYES": {
+      "name": "星星眼",
       "levels": {
         "L": {
           "params": {
@@ -10053,7 +10457,7 @@
             "BrowY_R": -0.07,
             "BrowRotate_L": -0.028,
             "BrowRotate_R": 0.028,
-            "MouthShape": 2,
+            "MouthPose": 2,
             "IrisArt_star": 1
           }
         },
@@ -10066,7 +10470,7 @@
             "BrowY_R": -0.13,
             "BrowRotate_L": -0.052,
             "BrowRotate_R": 0.052,
-            "MouthShape": 2,
+            "MouthPose": 2,
             "IrisArt_star": 1
           }
         },
@@ -10079,7 +10483,7 @@
             "BrowY_R": -0.2,
             "BrowRotate_L": -0.08,
             "BrowRotate_R": 0.08,
-            "MouthShape": 2,
+            "MouthPose": 2,
             "IrisArt_star": 1
           }
         }
@@ -10108,6 +10512,7 @@
       }
     },
     "SHY": {
+      "name": "害羞",
       "levels": {
         "L": {
           "params": {
@@ -10135,7 +10540,7 @@
             "BrowY_R": -0.052,
             "BrowRotate_L": -0.078,
             "BrowRotate_R": 0.078,
-            "MouthShape": 1,
+            "MouthPose": 1,
             "BrowArt_shy": 1,
             "CheekArt_shy": 1
           }
@@ -10151,7 +10556,7 @@
             "BrowY_R": -0.08,
             "BrowRotate_L": -0.12,
             "BrowRotate_R": 0.12,
-            "MouthShape": 1,
+            "MouthPose": 1,
             "BrowArt_shy": 1,
             "CheekArt_shy": 1
           }
@@ -10181,6 +10586,7 @@
       }
     },
     "WRONGED": {
+      "name": "委屈",
       "levels": {
         "L": {
           "params": {
@@ -10192,7 +10598,7 @@
             "BrowY_R": -0.1575,
             "BrowRotate_L": -0.2975,
             "BrowRotate_R": 0.2975,
-            "MouthShape": 14,
+            "MouthPose": 14,
             "BrowArt_sad": 1,
             "Tear": 1
           }
@@ -10207,7 +10613,7 @@
             "BrowY_R": -0.2925,
             "BrowRotate_L": -0.5525,
             "BrowRotate_R": 0.5525,
-            "MouthShape": 14,
+            "MouthPose": 14,
             "BrowArt_sad": 1,
             "Tear": 1
           }
@@ -10222,7 +10628,7 @@
             "BrowY_R": -0.45,
             "BrowRotate_L": -0.85,
             "BrowRotate_R": 0.85,
-            "MouthShape": 14,
+            "MouthPose": 14,
             "BrowArt_sad": 1,
             "Tear": 1
           }
@@ -10252,6 +10658,7 @@
       }
     },
     "CUTE_ANGRY": {
+      "name": "生气",
       "levels": {
         "L": {
           "params": {
@@ -10261,7 +10668,7 @@
             "BrowY_R": 0.147,
             "BrowRotate_L": 0.2625,
             "BrowRotate_R": -0.2625,
-            "MouthShape": 13,
+            "MouthPose": 13,
             "BrowArt_angry": 1
           }
         },
@@ -10273,7 +10680,7 @@
             "BrowY_R": 0.273,
             "BrowRotate_L": 0.4875,
             "BrowRotate_R": -0.4875,
-            "MouthShape": 15,
+            "MouthPose": 15,
             "BrowArt_angry": 1
           }
         },
@@ -10285,7 +10692,7 @@
             "BrowY_R": 0.42,
             "BrowRotate_L": 0.75,
             "BrowRotate_R": -0.75,
-            "MouthShape": 15,
+            "MouthPose": 15,
             "BrowArt_angry": 1
           }
         }
@@ -10314,12 +10721,13 @@
       }
     },
     "DAZE": {
+      "name": "发呆",
       "levels": {
         "L": {
           "params": {
             "EyeX": 0.12,
             "EyeY": -0.12,
-            "MouthShape": 3,
+            "MouthPose": 3,
             "BrowArt_confused": 1,
             "IrisArt_confused": 1,
             "EyeArt_confused": 1
@@ -10329,7 +10737,7 @@
           "params": {
             "EyeX": 0.12,
             "EyeY": -0.12,
-            "MouthShape": 3,
+            "MouthPose": 3,
             "BrowArt_confused": 1,
             "IrisArt_confused": 1,
             "EyeArt_confused": 1
@@ -10339,7 +10747,7 @@
           "params": {
             "EyeX": 0.12,
             "EyeY": -0.12,
-            "MouthShape": 3,
+            "MouthPose": 3,
             "BrowArt_confused": 1,
             "IrisArt_confused": 1,
             "EyeArt_confused": 1
@@ -10370,6 +10778,7 @@
       }
     },
     "DROWSY": {
+      "name": "困困",
       "levels": {
         "L": {
           "params": {
@@ -10426,6 +10835,7 @@
       }
     },
     "SLEEP": {
+      "name": "睡觉",
       "levels": {
         "L": {
           "params": {
@@ -10476,6 +10886,7 @@
       }
     },
     "LISTENING": {
+      "name": "语音聆听",
       "levels": {
         "L": {
           "params": {
@@ -10538,6 +10949,7 @@
       }
     },
     "LOW_BATTERY": {
+      "name": "低电量饿哭",
       "levels": {
         "L": {
           "params": {
@@ -10547,7 +10959,7 @@
             "BrowY_R": -0.14,
             "BrowRotate_L": -0.28,
             "BrowRotate_R": 0.28,
-            "MouthShape": 14,
+            "MouthPose": 14,
             "BrowArt_lowbat": 1,
             "EyeArt_lowbat": 1,
             "LidArt_lowbat": 1
@@ -10561,7 +10973,7 @@
             "BrowY_R": -0.26,
             "BrowRotate_L": -0.52,
             "BrowRotate_R": 0.52,
-            "MouthShape": 14,
+            "MouthPose": 14,
             "BrowArt_lowbat": 1,
             "EyeArt_lowbat": 1,
             "LidArt_lowbat": 1,
@@ -10576,7 +10988,7 @@
             "BrowY_R": -0.4,
             "BrowRotate_L": -0.8,
             "BrowRotate_R": 0.8,
-            "MouthShape": 14,
+            "MouthPose": 14,
             "BrowArt_lowbat": 1,
             "EyeArt_lowbat": 1,
             "LidArt_lowbat": 1,
@@ -10608,12 +11020,13 @@
       }
     },
     "WINK_LEFT": {
+      "name": "左眨眼",
       "levels": {
         "L": {
           "params": {
             "EyeOpen_L": 0,
             "EyeOpen_R": 0.98,
-            "MouthShape": 1,
+            "MouthPose": 1,
             "BrowArt_winkl": 1,
             "ClosedArt_winkl": 1
           }
@@ -10622,7 +11035,7 @@
           "params": {
             "EyeOpen_L": 0,
             "EyeOpen_R": 0.98,
-            "MouthShape": 1,
+            "MouthPose": 1,
             "BrowArt_winkl": 1,
             "ClosedArt_winkl": 1
           }
@@ -10631,7 +11044,7 @@
           "params": {
             "EyeOpen_L": 0,
             "EyeOpen_R": 0.98,
-            "MouthShape": 1,
+            "MouthPose": 1,
             "BrowArt_winkl": 1,
             "ClosedArt_winkl": 1
           }
@@ -10656,12 +11069,13 @@
       }
     },
     "WINK_RIGHT": {
+      "name": "右眨眼",
       "levels": {
         "L": {
           "params": {
             "EyeOpen_L": 0.98,
             "EyeOpen_R": 0,
-            "MouthShape": 1,
+            "MouthPose": 1,
             "BrowArt_winkr": 1,
             "ClosedArt_winkr": 1
           }
@@ -10670,7 +11084,7 @@
           "params": {
             "EyeOpen_L": 0.98,
             "EyeOpen_R": 0,
-            "MouthShape": 1,
+            "MouthPose": 1,
             "BrowArt_winkr": 1,
             "ClosedArt_winkr": 1
           }
@@ -10679,7 +11093,7 @@
           "params": {
             "EyeOpen_L": 0.98,
             "EyeOpen_R": 0,
-            "MouthShape": 1,
+            "MouthPose": 1,
             "BrowArt_winkr": 1,
             "ClosedArt_winkr": 1
           }
@@ -10704,6 +11118,7 @@
       }
     },
     "DIZZY": {
+      "name": "眩晕",
       "levels": {
         "L": {
           "params": {
@@ -10713,7 +11128,7 @@
             "BrowY_R": 0.07,
             "BrowRotate_L": -0.24,
             "BrowRotate_R": 0.24,
-            "MouthShape": 5,
+            "MouthPose": 5,
             "BrowArt_dizzy": 1,
             "IrisArt_dizzy": 1,
             "EyeArt_dizzy": 1
@@ -10727,7 +11142,7 @@
             "BrowY_R": 0.1,
             "BrowRotate_L": -0.36,
             "BrowRotate_R": 0.36,
-            "MouthShape": 5,
+            "MouthPose": 5,
             "BrowArt_dizzy": 1,
             "IrisArt_dizzy": 1,
             "EyeArt_dizzy": 1
@@ -10741,7 +11156,7 @@
             "BrowY_R": 0.12,
             "BrowRotate_L": -0.45,
             "BrowRotate_R": 0.45,
-            "MouthShape": 5,
+            "MouthPose": 5,
             "BrowArt_dizzy": 1,
             "IrisArt_dizzy": 1,
             "EyeArt_dizzy": 1
@@ -10764,6 +11179,33 @@
           ],
           "dur_ms": 260
         }
+      }
+    },
+    "CHARGING": {
+      "name": "充电中",
+      "levels": {
+        "L": {
+          "params": {
+            "Charge": 1,
+            "PupilScale": 1.1
+          }
+        },
+        "M": {
+          "params": {
+            "Charge": 1,
+            "PupilScale": 1.1
+          }
+        },
+        "H": {
+          "params": {
+            "Charge": 1,
+            "PupilScale": 1.1
+          }
+        }
+      },
+      "timing": {
+        "in_ms": 420,
+        "out_ms": 360
       }
     }
   },
@@ -10791,6 +11233,17 @@
       "rms_min": 0.0,
       "rms_max": 1.0,
       "min_switch_ms": 120
+    },
+    {
+      "id": "charge_cycle",
+      "type": "pulse",
+      "param": "ChargePhase",
+      "interval_ms": [
+        0,
+        0
+      ],
+      "dur_ms": 2400,
+      "rise": 0.999
     }
   ],
   "commands": {
@@ -10837,6 +11290,10 @@
     "talk:stop": {
       "behavior": "voice",
       "action": "stop"
+    },
+    "battery:charging": {
+      "expression": "CHARGING",
+      "level": "H"
     }
   },
   "cards": [

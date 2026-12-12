@@ -257,7 +257,7 @@ static void test_bad_packs_rejected(void) {
     }
 }
 
-// AC-47.1：真实主题包可解析，且关键规模与主题描述一致（paopao：45 参数 / 89 部件 / 15 表情）。
+// AC-47.1：真实主题包可解析，且关键规模与主题描述一致（paopao：48 参数 / 92 部件 / 16 表情）。
 static void test_real_theme_loads(void) {
     size_t size = 0;
     uint8_t* buf = read_all(DH_THEME_BIN, &size);
@@ -272,12 +272,12 @@ static void test_real_theme_loads(void) {
     TEST_ASSERT_EQUAL_STRING("paopao", t->theme_id);
     TEST_ASSERT_EQUAL_DOUBLE(360, t->logic_w);
     TEST_ASSERT_EQUAL_DOUBLE(360, t->logic_h);
-    TEST_ASSERT_EQUAL_INT(45, t->param_count);
-    TEST_ASSERT_EQUAL_INT(89, t->part_count);
-    TEST_ASSERT_EQUAL_INT(15, t->expr_count);
-    TEST_ASSERT_EQUAL_INT(106, t->image_count);
-    TEST_ASSERT_EQUAL_INT(11, t->command_count);
-    TEST_ASSERT_EQUAL_INT(2, t->behavior_count);  // blink + voice（20261025 移除 talk 序列，改为 voice 连续 RMS）
+    TEST_ASSERT_EQUAL_INT(48, t->param_count);
+    TEST_ASSERT_EQUAL_INT(92, t->part_count);
+    TEST_ASSERT_EQUAL_INT(16, t->expr_count);
+    TEST_ASSERT_EQUAL_INT(126, t->image_count);
+    TEST_ASSERT_EQUAL_INT(12, t->command_count);
+    TEST_ASSERT_EQUAL_INT(3, t->behavior_count);  // blink + voice + charge_cycle
     TEST_ASSERT_EQUAL_INT(0, rig_render_unsupported_count(t));
     rig_theme_free(t);
 }

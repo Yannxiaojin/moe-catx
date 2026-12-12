@@ -1,0 +1,42 @@
+{
+  "_说明": "15 种表情。pose 控制五官和动作，core_ms 为 0 时持续循环，直到主动结束或切换表情。",
+  "neutral": {
+    "head.tx": 0, "head.ty": 0, "head.tilt": 0, "ear.l": 0, "ear.r": 0, "ear.droop": 0,
+    "eye.pupil": 36, "eye.gx": 0, "eye.gy": 0, "lid.l": "open", "lid.r": "open",
+    "brow.l": "neutral", "brow.r": "neutral", "mouth": "rest_smile", "cheek": 1.0,
+    "paw.raise": 0, "heart": 1.0, "body.sink": 0, "fx": "none"
+  },
+  "emotions": [
+    { "id": "EMO_01_HAPPY", "name": "开心笑", "priority": 3, "interruptible": true, "enter_ms": 250, "core_ms": 1600, "loop": "bounce", "exit_ms": 350,
+      "pose": { "fx": "happy", "brow.l": "happy_img_l", "brow.r": "happy_img_r", "mouth": "happy_open", "ear.l": 3, "ear.r": -3, "cheek": 1.2, "heart": 1.2 },
+      "status": "参考图表情" },
+    { "id": "EMO_02_WINK_LEFT", "name": "左眨眼", "priority": 3, "interruptible": true, "enter_ms": 180, "core_ms": 900, "loop": "none", "exit_ms": 250,
+      "pose": { "fx": "winkl", "lid.l": "wink_arc", "brow.l": "winkl_img_l", "brow.r": "winkl_img_r", "mouth": "rest_smile", "head.tilt": -2 }, "status": "参考图表情" },
+    { "id": "EMO_13_WINK_RIGHT", "name": "右眨眼", "priority": 3, "interruptible": true, "enter_ms": 180, "core_ms": 900, "loop": "none", "exit_ms": 250,
+      "pose": { "fx": "winkr", "lid.r": "wink_arc", "brow.l": "winkr_img_l", "brow.r": "winkr_img_r", "mouth": "rest_smile", "head.tilt": 2 }, "status": "参考图表情" },
+    { "id": "EMO_03_LOVE", "name": "爱心眼", "priority": 3, "interruptible": true, "enter_ms": 300, "core_ms": 2000, "loop": "heartbeat", "exit_ms": 400,
+      "pose": { "fx": "love", "mouth": "love_smile", "cheek": 1.1, "heart": 1.3, "ear.l": 3, "ear.r": -3 }, "status": "参考图表情" },
+    { "id": "EMO_04_STAR", "name": "星星眼", "priority": 3, "interruptible": true, "enter_ms": 250, "core_ms": 1800, "loop": "sparkle", "exit_ms": 350,
+      "pose": { "fx": "star", "mouth": "tongue_out", "cheek": 1.1, "ear.l": 3, "ear.r": -3 }, "status": "参考图表情" },
+    { "id": "EMO_05_SHY", "name": "害羞", "priority": 3, "interruptible": true, "enter_ms": 450, "core_ms": 2200, "loop": "sway", "exit_ms": 450,
+      "pose": { "fx": "shy", "eye.gx": 7, "eye.gy": 0.5, "lid.l": "shy_soft", "lid.r": "shy_soft", "mouth": "shy_smile", "cheek": 1.4, "paw.raise": 1, "ear.l": -4, "ear.r": 4 }, "status": "参考图表情" },
+    { "id": "EMO_06_SAD", "name": "委屈", "priority": 4, "interruptible": true, "enter_ms": 500, "core_ms": 2500, "loop": "sniff", "exit_ms": 500,
+      "pose": { "fx": "sad", "brow.l": "sad_img", "brow.r": "sad_img", "mouth": "sad_frown", "ear.droop": 1, "heart": 0.7, "lid.l": "open", "lid.r": "open" }, "status": "参考图表情" },
+    { "id": "EMO_07_ANGRY", "name": "生气", "priority": 4, "interruptible": true, "enter_ms": 220, "core_ms": 1500, "loop": "shiver", "exit_ms": 350,
+      "pose": { "fx": "angry", "brow.l": "angry_img_l", "brow.r": "angry_img_r", "mouth": "angry_frown", "ear.l": -6, "ear.r": 6 }, "status": "参考图表情" },
+    { "id": "EMO_08_CONFUSED", "name": "发呆", "priority": 2, "interruptible": true, "enter_ms": 400, "core_ms": 2500, "loop": "stare", "exit_ms": 400,
+      "pose": { "fx": "confused", "brow.l": "confused_img_l", "brow.r": "confused_img_r", "mouth": "o_small", "ear.droop": 0.5, "head.tilt": 3 }, "status": "参考图表情" },
+    { "id": "EMO_14_DIZZY", "name": "眩晕", "priority": 3, "interruptible": true, "enter_ms": 400, "core_ms": 2500, "loop": "dizzy", "exit_ms": 500,
+      "pose": { "fx": "dizzy", "brow.l": "dizzy_img_l", "brow.r": "dizzy_img_r", "mouth": "dizzy_open", "ear.droop": 0.5 }, "status": "参考图表情" },
+    { "id": "EMO_09_SLEEPY", "name": "困困", "priority": 2, "interruptible": true, "enter_ms": 700, "core_ms": 3000, "loop": "nod", "exit_ms": 600,
+      "pose": { "fx": "sleepy", "brow.l": "sleepy_img_l", "brow.r": "sleepy_img_r", "mouth": "sleepy_small", "heart": 0.8, "ear.l": -3, "ear.r": 3 }, "status": "参考图表情" },
+    { "id": "EMO_10_SLEEP", "name": "睡觉", "priority": 1, "interruptible": true, "enter_ms": 1200, "core_ms": 0, "loop": "slow_breath", "exit_ms": 900,
+      "pose": { "fx": "sleep", "lid.l": "closed", "lid.r": "closed", "brow.l": "sleep_img_l", "brow.r": "sleep_img_r", "mouth": "rest_smile", "body.sink": 4, "heart": 0.5, "ear.l": -3, "ear.r": 3 }, "status": "参考图表情" },
+    { "id": "EMO_11_LISTENING", "name": "语音聆听", "priority": 5, "interruptible": false, "enter_ms": 200, "core_ms": 0, "loop": "listen_pulse", "exit_ms": 300,
+      "pose": { "fx": "listen", "brow.l": "listen_img_l", "brow.r": "listen_img_r", "mouth": "listen_open", "ear.l": 6, "ear.r": -6 }, "status": "参考图表情" },
+    { "id": "EMO_12_LOW_BATTERY", "name": "低电量饿哭", "priority": 6, "interruptible": false, "enter_ms": 700, "core_ms": 3000, "loop": "cry", "exit_ms": 600,
+      "pose": { "fx": "lowbat", "brow.l": "lowbat_img_l", "brow.r": "lowbat_img_r", "mouth": "lowbat_open", "ear.droop": 1, "paw.raise": 0.3, "heart": 0.4 }, "status": "参考图表情" },
+    { "id": "EMO_15_CHARGING", "name": "充电中", "priority": 6, "interruptible": true, "enter_ms": 420, "core_ms": 0, "loop": "charging", "exit_ms": 360,
+      "pose": { "fx": "charging", "eye.pupil": 39, "mouth": "rest_smile", "cheek": 1.08, "ear.l": 2, "ear.r": -2 }, "status": "双眼充电动画" }
+  ]
+}

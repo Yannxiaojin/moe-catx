@@ -172,8 +172,17 @@ export class Rig {
     for (const b of this.behaviors) {
       const c = this.cfg(b);
       if (b.def.type === 'pulse') {
-        if (c && b.active && now >= b.next) { b.t0 = now; this.schedule(b); }
         const dur = (c?.dur_ms as number) ?? (b.def.dur_ms as number) ?? 0;
+        // 零间隔脉冲连续循环。每帧重新触发会让相位永远停在 0。
+        const interval = c?.interval_ms as number[] | undefined;
+        if (interval?.[0] === 0 && interval[1] === 0 && dur > 0) {
+          const phase = (now % dur) / dur;
+          const rise = (c?.rise as number) ?? 0.5;
+          const pulse = phase < rise ? phase / rise : (1 - phase) / (1 - rise);
+          if (b.active) v.set(b.def.param, Math.max(v.get(b.def.param) ?? 0, pulse));
+          continue;
+        }
+        if (c && b.active && now >= b.next) { b.t0 = now; this.schedule(b); }
         const ph = (now - b.t0) / Math.max(1, dur), rise = (c?.rise as number) ?? 0.5;
         const p = ph < 0 || ph > 1 ? 0 : smooth(ph < rise ? ph / rise : 1 - (ph - rise) / (1 - rise));
         v.set(b.def.param, Math.max(v.get(b.def.param) ?? 0, p));

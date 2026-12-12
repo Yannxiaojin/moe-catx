@@ -451,6 +451,37 @@ async def test_preview_sends_emote_once_for_registered_expr_AC88(handler16, monk
 
 
 @pytest.mark.asyncio
+async def test_paopao_charging_preview(handler, monkeypatch):
+    """正式清单、预览图、主题包及试看指令使用同一个表情名。"""
+    root = SERVER_ROOT / "data" / "xiaozhi"
+    handler.xiaozhi_dir = str(root)
+    listing = await handler.handle_list(_request())
+    assert listing.status == 200
+    theme = next(t for t in json.loads(listing.text)["data"] if t["id"] == "paopao")
+    expressions = {e["id"]: e for e in theme["expressions"]}
+    assert {"CHARGING", "LOW_BATTERY", "HAPPY", "LISTENING"} <= expressions.keys()
+    assert expressions["CHARGING"]["name"] == "充电中"
+    icon = expressions["CHARGING"]["icon"]
+    assert (root / icon).is_file()
+    assert expressions["CHARGING"]["icon_url"].endswith("/paopao/" + icon)
+    device_bin = SERVER_ROOT.parent / "xiaozhi-esp32-embedded2/main/assets/xiaozhi/0/emote.bin"
+    assert (root / "emote.bin").read_bytes() == device_bin.read_bytes()
+
+    _patch_login(monkeypatch)
+    _patch_devices(handler, [{"device_id": "dev1", "device_name": "测试设备",
+                              "is_default": True}])
+    conn = FakeConn("dev1")
+    handler.ws_server = FakeWsServer([conn])
+    request = _authed_request("paopao")
+    request.match_info["expr_id"] = "CHARGING"
+    response = await handler.handle_preview(request)
+    assert response.status == 200
+    conn.websocket.send.assert_awaited_once()
+    payload = json.loads(conn.websocket.send.await_args[0][0])
+    assert payload["type"] == "emote" and payload["emotion"] == "CHARGING"
+
+
+@pytest.mark.asyncio
 async def test_preview_unregistered_theme_or_expr_AC88(handler16, monkeypatch):
     """AC-88 失败语义：未登记主题 / 未登记表情 → NOT_FOUND 且零下发。"""
     handler, _ = handler16

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PAOPAO 预览</title>
+  </head>
+  <body>
+    <main id="app">
+      <div class="col">
+        <div class="cap">设备画面 360×360（圆屏内只有猫）</div>
+        <div class="bezel"><canvas id="device" width="360" height="360"></canvas></div>
+      </div>
+      <div class="col">
+        <div class="cap">检查视图（区域 / 支点 / z / 脏区）</div>
+        <canvas id="inspector" width="720" height="720"></canvas>
+      </div>
+      <aside id="panel"></aside>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -87,8 +87,10 @@ static void test_incremental_equals_full(void) {
     RigScratch* sb = rig_scratch_new(t);
     TEST_ASSERT_TRUE(r && sa && sb);
     if (!r || !sa || !sb) { rig_theme_free(t); return; }
-    rig_rule_set_enabled(r, "blink", false);   // 隔离眨眼脉冲，序列确定性
+    rig_rule_set_manual(r, "Blink", 0);   // 隔离眨眼脉冲，序列确定性
 
+    // 此序列以参数全等判定静止，固定不参与当前画面的循环相位。充电动画另测。
+    rig_rule_set_manual(r, "ChargePhase", 0);
     static uint16_t A[W * H];
     static uint16_t B[W * H];
     Seq s{t, r, sa, sb, A, B,

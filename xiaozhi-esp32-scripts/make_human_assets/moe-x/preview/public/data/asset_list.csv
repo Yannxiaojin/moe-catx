@@ -1,0 +1,148 @@
+﻿模块,文件名,源尺寸_1440,运行尺寸_360,导出格式,加载,优先级,状态
+01 HEAD,head_base__tilt_-3.png,1280×944,320×236,透明 PNG（带 Alpha）,常驻,P0,未开始
+01 HEAD,head_base__tilt_0.png,1280×944,320×236,透明 PNG（带 Alpha）,常驻,P0,未开始
+01 HEAD,head_base__tilt_+3.png,1280×944,320×236,透明 PNG（带 Alpha）,常驻,P0,未开始
+02 EAR_LEFT,ear_l_rot__rot_-8.png,368×480,92×120,透明 PNG（带 Alpha）,常驻,P0,未开始
+02 EAR_LEFT,ear_l_rot__rot_-4.png,368×480,92×120,透明 PNG（带 Alpha）,常驻,P0,未开始
+02 EAR_LEFT,ear_l_rot__rot_0.png,368×480,92×120,透明 PNG（带 Alpha）,常驻,P0,未开始
+02 EAR_LEFT,ear_l_rot__rot_+4.png,368×480,92×120,透明 PNG（带 Alpha）,常驻,P0,未开始
+02 EAR_LEFT,ear_l_rot__rot_+8.png,368×480,92×120,透明 PNG（带 Alpha）,常驻,P0,未开始
+02 EAR_LEFT,ear_l_droop__droop_33.png,440×440,110×110,透明 PNG（带 Alpha）,按需:EMO_06_SAD/EMO_08_CONFUSED/EMO_12_LOW_BATTERY,P1,未开始
+02 EAR_LEFT,ear_l_droop__droop_66.png,440×440,110×110,透明 PNG（带 Alpha）,按需:EMO_06_SAD/EMO_08_CONFUSED/EMO_12_LOW_BATTERY,P1,未开始
+02 EAR_LEFT,ear_l_droop__droop_100.png,440×440,110×110,透明 PNG（带 Alpha）,按需:EMO_06_SAD/EMO_08_CONFUSED/EMO_12_LOW_BATTERY,P1,未开始
+03 EAR_RIGHT,ear_r_rot__rot_-8.png,368×480,92×120,透明 PNG（带 Alpha）,常驻,P0,未开始
+03 EAR_RIGHT,ear_r_rot__rot_-4.png,368×480,92×120,透明 PNG（带 Alpha）,常驻,P0,未开始
+03 EAR_RIGHT,ear_r_rot__rot_0.png,368×480,92×120,透明 PNG（带 Alpha）,常驻,P0,未开始
+03 EAR_RIGHT,ear_r_rot__rot_+4.png,368×480,92×120,透明 PNG（带 Alpha）,常驻,P0,未开始
+03 EAR_RIGHT,ear_r_rot__rot_+8.png,368×480,92×120,透明 PNG（带 Alpha）,常驻,P0,未开始
+03 EAR_RIGHT,ear_r_droop__droop_33.png,440×440,110×110,透明 PNG（带 Alpha）,按需:EMO_06_SAD/EMO_08_CONFUSED/EMO_12_LOW_BATTERY,P1,未开始
+03 EAR_RIGHT,ear_r_droop__droop_66.png,440×440,110×110,透明 PNG（带 Alpha）,按需:EMO_06_SAD/EMO_08_CONFUSED/EMO_12_LOW_BATTERY,P1,未开始
+03 EAR_RIGHT,ear_r_droop__droop_100.png,440×440,110×110,透明 PNG（带 Alpha）,按需:EMO_06_SAD/EMO_08_CONFUSED/EMO_12_LOW_BATTERY,P1,未开始
+04 EYE_LEFT,eye_l_sclera__main.png,284×244,71×61,透明 PNG（带 Alpha）,常驻,P0,未开始
+04 EYE_LEFT,eye_l_socket_mask__main.png,284×244,71×61,灰度遮罩 PNG（白=有，黑=无）,常驻,P0,未开始
+04 EYE_LEFT,eye_l_iris__pupil_normal.png,232×232,58×58,透明 PNG（带 Alpha）,常驻,P0,未开始
+04 EYE_LEFT,eye_l_iris__pupil_dilated.png,232×232,58×58,透明 PNG（带 Alpha）,常驻,P0,未开始
+04 EYE_LEFT,eye_l_iris__pupil_constricted.png,232×232,58×58,透明 PNG（带 Alpha）,常驻,P0,未开始
+04 EYE_LEFT,eye_l_highlight__main.png,96×96,24×24,透明 PNG（带 Alpha）,常驻,P0,未开始
+04 EYE_LEFT,eye_l_fx_love__01.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_03_LOVE,P1,未开始
+04 EYE_LEFT,eye_l_fx_love__02.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_03_LOVE,P1,未开始
+04 EYE_LEFT,eye_l_fx_love__03.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_03_LOVE,P1,未开始
+04 EYE_LEFT,eye_l_fx_love__04.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_03_LOVE,P1,未开始
+04 EYE_LEFT,eye_l_fx_love__05.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_03_LOVE,P1,未开始
+04 EYE_LEFT,eye_l_fx_love__06.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_03_LOVE,P1,未开始
+04 EYE_LEFT,eye_l_fx_star__01.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_04_STAR,P1,未开始
+04 EYE_LEFT,eye_l_fx_star__02.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_04_STAR,P1,未开始
+04 EYE_LEFT,eye_l_fx_star__03.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_04_STAR,P1,未开始
+04 EYE_LEFT,eye_l_fx_star__04.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_04_STAR,P1,未开始
+04 EYE_LEFT,eye_l_fx_star__05.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_04_STAR,P1,未开始
+04 EYE_LEFT,eye_l_fx_star__06.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_04_STAR,P1,未开始
+04 EYE_LEFT,eye_l_fx_tear_pool__01.png,256×88,64×22,透明 PNG（带 Alpha）,按需:EMO_06_SAD/EMO_12_LOW_BATTERY,P1,未开始
+04 EYE_LEFT,eye_l_fx_tear_pool__02.png,256×88,64×22,透明 PNG（带 Alpha）,按需:EMO_06_SAD/EMO_12_LOW_BATTERY,P1,未开始
+04 EYE_LEFT,eye_l_fx_tear_pool__03.png,256×88,64×22,透明 PNG（带 Alpha）,按需:EMO_06_SAD/EMO_12_LOW_BATTERY,P1,未开始
+04 EYE_LEFT,eye_l_fx_tear_pool__04.png,256×88,64×22,透明 PNG（带 Alpha）,按需:EMO_06_SAD/EMO_12_LOW_BATTERY,P1,未开始
+05 EYE_RIGHT,eye_r_sclera__main.png,284×244,71×61,透明 PNG（带 Alpha）,常驻,P0,未开始
+05 EYE_RIGHT,eye_r_socket_mask__main.png,284×244,71×61,灰度遮罩 PNG（白=有，黑=无）,常驻,P0,未开始
+05 EYE_RIGHT,eye_r_iris__pupil_normal.png,232×232,58×58,透明 PNG（带 Alpha）,常驻,P0,未开始
+05 EYE_RIGHT,eye_r_iris__pupil_dilated.png,232×232,58×58,透明 PNG（带 Alpha）,常驻,P0,未开始
+05 EYE_RIGHT,eye_r_iris__pupil_constricted.png,232×232,58×58,透明 PNG（带 Alpha）,常驻,P0,未开始
+05 EYE_RIGHT,eye_r_highlight__main.png,96×96,24×24,透明 PNG（带 Alpha）,常驻,P0,未开始
+05 EYE_RIGHT,eye_r_fx_love__01.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_03_LOVE,P1,未开始
+05 EYE_RIGHT,eye_r_fx_love__02.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_03_LOVE,P1,未开始
+05 EYE_RIGHT,eye_r_fx_love__03.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_03_LOVE,P1,未开始
+05 EYE_RIGHT,eye_r_fx_love__04.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_03_LOVE,P1,未开始
+05 EYE_RIGHT,eye_r_fx_love__05.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_03_LOVE,P1,未开始
+05 EYE_RIGHT,eye_r_fx_love__06.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_03_LOVE,P1,未开始
+05 EYE_RIGHT,eye_r_fx_star__01.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_04_STAR,P1,未开始
+05 EYE_RIGHT,eye_r_fx_star__02.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_04_STAR,P1,未开始
+05 EYE_RIGHT,eye_r_fx_star__03.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_04_STAR,P1,未开始
+05 EYE_RIGHT,eye_r_fx_star__04.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_04_STAR,P1,未开始
+05 EYE_RIGHT,eye_r_fx_star__05.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_04_STAR,P1,未开始
+05 EYE_RIGHT,eye_r_fx_star__06.png,232×232,58×58,透明 PNG（带 Alpha）,按需:EMO_04_STAR,P1,未开始
+05 EYE_RIGHT,eye_r_fx_tear_pool__01.png,256×88,64×22,透明 PNG（带 Alpha）,按需:EMO_06_SAD/EMO_12_LOW_BATTERY,P1,未开始
+05 EYE_RIGHT,eye_r_fx_tear_pool__02.png,256×88,64×22,透明 PNG（带 Alpha）,按需:EMO_06_SAD/EMO_12_LOW_BATTERY,P1,未开始
+05 EYE_RIGHT,eye_r_fx_tear_pool__03.png,256×88,64×22,透明 PNG（带 Alpha）,按需:EMO_06_SAD/EMO_12_LOW_BATTERY,P1,未开始
+05 EYE_RIGHT,eye_r_fx_tear_pool__04.png,256×88,64×22,透明 PNG（带 Alpha）,按需:EMO_06_SAD/EMO_12_LOW_BATTERY,P1,未开始
+06 EYELID_LEFT,eyelid_l__25.png,300×280,75×70,透明 PNG（带 Alpha）,常驻,P0,未开始
+06 EYELID_LEFT,eyelid_l__50.png,300×280,75×70,透明 PNG（带 Alpha）,常驻,P0,未开始
+06 EYELID_LEFT,eyelid_l__75.png,300×280,75×70,透明 PNG（带 Alpha）,常驻,P0,未开始
+06 EYELID_LEFT,eyelid_l__closed.png,300×280,75×70,透明 PNG（带 Alpha）,常驻,P0,未开始
+06 EYELID_LEFT,eyelid_l__crescent_smile.png,300×280,75×70,透明 PNG（带 Alpha）,常驻,P0,未开始
+06 EYELID_LEFT,eyelid_l__wink_arc.png,300×280,75×70,透明 PNG（带 Alpha）,常驻,P0,未开始
+06 EYELID_LEFT,eyelid_l__angry_40.png,300×280,75×70,透明 PNG（带 Alpha）,常驻,P0,未开始
+06 EYELID_LEFT,eyelid_l__sleepy_60.png,300×280,75×70,透明 PNG（带 Alpha）,常驻,P0,未开始
+06 EYELID_LEFT,eyelid_l__sad_tilt.png,300×280,75×70,透明 PNG（带 Alpha）,常驻,P0,未开始
+07 EYELID_RIGHT,eyelid_r__25.png,300×280,75×70,透明 PNG（带 Alpha）,常驻,P0,未开始
+07 EYELID_RIGHT,eyelid_r__50.png,300×280,75×70,透明 PNG（带 Alpha）,常驻,P0,未开始
+07 EYELID_RIGHT,eyelid_r__75.png,300×280,75×70,透明 PNG（带 Alpha）,常驻,P0,未开始
+07 EYELID_RIGHT,eyelid_r__closed.png,300×280,75×70,透明 PNG（带 Alpha）,常驻,P0,未开始
+07 EYELID_RIGHT,eyelid_r__crescent_smile.png,300×280,75×70,透明 PNG（带 Alpha）,常驻,P0,未开始
+07 EYELID_RIGHT,eyelid_r__wink_arc.png,300×280,75×70,透明 PNG（带 Alpha）,常驻,P0,未开始
+07 EYELID_RIGHT,eyelid_r__angry_40.png,300×280,75×70,透明 PNG（带 Alpha）,常驻,P0,未开始
+07 EYELID_RIGHT,eyelid_r__sleepy_60.png,300×280,75×70,透明 PNG（带 Alpha）,常驻,P0,未开始
+07 EYELID_RIGHT,eyelid_r__sad_tilt.png,300×280,75×70,透明 PNG（带 Alpha）,常驻,P0,未开始
+08 BROW_LEFT,brow_l__neutral.png,176×120,44×30,透明 PNG（带 Alpha）,常驻,P0,未开始
+08 BROW_LEFT,brow_l__up.png,176×120,44×30,透明 PNG（带 Alpha）,常驻,P0,未开始
+08 BROW_LEFT,brow_l__down.png,176×120,44×30,透明 PNG（带 Alpha）,常驻,P0,未开始
+08 BROW_LEFT,brow_l__sad.png,176×120,44×30,透明 PNG（带 Alpha）,常驻,P0,未开始
+08 BROW_LEFT,brow_l__angry.png,176×120,44×30,透明 PNG（带 Alpha）,常驻,P0,未开始
+09 BROW_RIGHT,brow_r__neutral.png,176×120,44×30,透明 PNG（带 Alpha）,常驻,P0,未开始
+09 BROW_RIGHT,brow_r__up.png,176×120,44×30,透明 PNG（带 Alpha）,常驻,P0,未开始
+09 BROW_RIGHT,brow_r__down.png,176×120,44×30,透明 PNG（带 Alpha）,常驻,P0,未开始
+09 BROW_RIGHT,brow_r__sad.png,176×120,44×30,透明 PNG（带 Alpha）,常驻,P0,未开始
+09 BROW_RIGHT,brow_r__angry.png,176×120,44×30,透明 PNG（带 Alpha）,常驻,P0,未开始
+10 MOUTH,mouth__rest_smile.png,256×152,64×38,透明 PNG（带 Alpha）,常驻,P0,未开始
+10 MOUTH,mouth__slight_open.png,256×152,64×38,透明 PNG（带 Alpha）,常驻,P0,未开始
+10 MOUTH,mouth__open.png,256×152,64×38,透明 PNG（带 Alpha）,常驻,P0,未开始
+10 MOUTH,mouth__wide_open.png,256×152,64×38,透明 PNG（带 Alpha）,常驻,P0,未开始
+10 MOUTH,mouth__o_round.png,256×152,64×38,透明 PNG（带 Alpha）,常驻,P0,未开始
+10 MOUTH,mouth__wide_flat.png,256×152,64×38,透明 PNG（带 Alpha）,常驻,P0,未开始
+10 MOUTH,mouth__smile_talk.png,256×152,64×38,透明 PNG（带 Alpha）,常驻,P0,未开始
+10 MOUTH,mouth__surprise.png,256×152,64×38,透明 PNG（带 Alpha）,常驻,P0,未开始
+10 MOUTH,mouth__yawn.png,256×152,64×38,透明 PNG（带 Alpha）,常驻,P0,未开始
+10 MOUTH,mouth__pout_sad.png,256×152,64×38,透明 PNG（带 Alpha）,常驻,P0,未开始
+11 CHEEK_LEFT,cheek_l_mask__main.png,240×152,60×38,灰度遮罩 PNG（白=有，黑=无）,常驻,P0,未开始
+12 CHEEK_RIGHT,cheek_r_mask__main.png,240×152,60×38,灰度遮罩 PNG（白=有，黑=无）,常驻,P0,未开始
+13 PAW_LEFT,paw_l__rest.png,360×240,90×60,透明 PNG（带 Alpha）,常驻,P0,未开始
+13 PAW_LEFT,paw_l__knead_1.png,360×240,90×60,透明 PNG（带 Alpha）,常驻,P0,未开始
+13 PAW_LEFT,paw_l__knead_2.png,360×240,90×60,透明 PNG（带 Alpha）,常驻,P0,未开始
+13 PAW_LEFT,paw_l_raise__raise_1.png,320×400,80×100,透明 PNG（带 Alpha）,按需:EMO_05_SHY/EMO_09_SLEEPY/EMO_12_LOW_BATTERY,P1,未开始
+13 PAW_LEFT,paw_l_raise__raise_2.png,320×400,80×100,透明 PNG（带 Alpha）,按需:EMO_05_SHY/EMO_09_SLEEPY/EMO_12_LOW_BATTERY,P1,未开始
+13 PAW_LEFT,paw_l_raise__raise_3.png,320×400,80×100,透明 PNG（带 Alpha）,按需:EMO_05_SHY/EMO_09_SLEEPY/EMO_12_LOW_BATTERY,P1,未开始
+13 PAW_LEFT,paw_l_raise__raise_4.png,320×400,80×100,透明 PNG（带 Alpha）,按需:EMO_05_SHY/EMO_09_SLEEPY/EMO_12_LOW_BATTERY,P1,未开始
+13 PAW_LEFT,paw_l_raise__cover_mouth.png,320×400,80×100,透明 PNG（带 Alpha）,按需:EMO_05_SHY/EMO_09_SLEEPY/EMO_12_LOW_BATTERY,P1,未开始
+14 PAW_RIGHT,paw_r__rest.png,360×240,90×60,透明 PNG（带 Alpha）,常驻,P0,未开始
+14 PAW_RIGHT,paw_r__knead_1.png,360×240,90×60,透明 PNG（带 Alpha）,常驻,P0,未开始
+14 PAW_RIGHT,paw_r__knead_2.png,360×240,90×60,透明 PNG（带 Alpha）,常驻,P0,未开始
+14 PAW_RIGHT,paw_r_raise__raise_1.png,320×400,80×100,透明 PNG（带 Alpha）,按需:EMO_05_SHY/EMO_09_SLEEPY/EMO_12_LOW_BATTERY,P1,未开始
+14 PAW_RIGHT,paw_r_raise__raise_2.png,320×400,80×100,透明 PNG（带 Alpha）,按需:EMO_05_SHY/EMO_09_SLEEPY/EMO_12_LOW_BATTERY,P1,未开始
+14 PAW_RIGHT,paw_r_raise__raise_3.png,320×400,80×100,透明 PNG（带 Alpha）,按需:EMO_05_SHY/EMO_09_SLEEPY/EMO_12_LOW_BATTERY,P1,未开始
+14 PAW_RIGHT,paw_r_raise__raise_4.png,320×400,80×100,透明 PNG（带 Alpha）,按需:EMO_05_SHY/EMO_09_SLEEPY/EMO_12_LOW_BATTERY,P1,未开始
+14 PAW_RIGHT,paw_r_raise__cover_mouth.png,320×400,80×100,透明 PNG（带 Alpha）,按需:EMO_05_SHY/EMO_09_SLEEPY/EMO_12_LOW_BATTERY,P1,未开始
+15 BODY,body__breath_0.png,992×416,248×104,黑底不透明 PNG,常驻,P0,未开始
+15 BODY,body__breath_0.3.png,992×416,248×104,黑底不透明 PNG,常驻,P0,未开始
+15 BODY,body__breath_0.6.png,992×416,248×104,黑底不透明 PNG,常驻,P0,未开始
+15 BODY,body__breath_0.9.png,992×416,248×104,黑底不透明 PNG,常驻,P0,未开始
+15 BODY,body__breath_1.2.png,992×416,248×104,黑底不透明 PNG,常驻,P0,未开始
+16 HEART_LED,heart_glow__main.png,184×168,46×42,黑底不透明 PNG,常驻,P0,未开始
+17 WHISKERS,whisker_l__sway_-1.5.png,408×320,102×80,灰度遮罩 PNG（白=有，黑=无）,常驻,P0,未开始
+17 WHISKERS,whisker_l__sway_0.png,408×320,102×80,灰度遮罩 PNG（白=有，黑=无）,常驻,P0,未开始
+17 WHISKERS,whisker_l__sway_+1.5.png,408×320,102×80,灰度遮罩 PNG（白=有，黑=无）,常驻,P0,未开始
+17 WHISKERS,whisker_r__sway_-1.5.png,408×320,102×80,灰度遮罩 PNG（白=有，黑=无）,常驻,P0,未开始
+17 WHISKERS,whisker_r__sway_0.png,408×320,102×80,灰度遮罩 PNG（白=有，黑=无）,常驻,P0,未开始
+17 WHISKERS,whisker_r__sway_+1.5.png,408×320,102×80,灰度遮罩 PNG（白=有，黑=无）,常驻,P0,未开始
+FX,fx_tear_drop__01.png,120×256,30×64,透明 PNG（带 Alpha）,按需:EMO_12_LOW_BATTERY,P1,未开始
+FX,fx_tear_drop__02.png,120×256,30×64,透明 PNG（带 Alpha）,按需:EMO_12_LOW_BATTERY,P1,未开始
+FX,fx_tear_drop__03.png,120×256,30×64,透明 PNG（带 Alpha）,按需:EMO_12_LOW_BATTERY,P1,未开始
+FX,fx_tear_drop__04.png,120×256,30×64,透明 PNG（带 Alpha）,按需:EMO_12_LOW_BATTERY,P1,未开始
+FX,fx_tear_drop__05.png,120×256,30×64,透明 PNG（带 Alpha）,按需:EMO_12_LOW_BATTERY,P1,未开始
+FX,fx_tear_drop__06.png,120×256,30×64,透明 PNG（带 Alpha）,按需:EMO_12_LOW_BATTERY,P1,未开始
+FX,fx_tear_drop__07.png,120×256,30×64,透明 PNG（带 Alpha）,按需:EMO_12_LOW_BATTERY,P1,未开始
+FX,fx_tear_drop__08.png,120×256,30×64,透明 PNG（带 Alpha）,按需:EMO_12_LOW_BATTERY,P1,未开始
+FX,fx_dizzy_swirl__01.png,232×232,58×58,透明 PNG（带 Alpha）,按需:SHAKE,P1,未开始
+FX,fx_dizzy_swirl__02.png,232×232,58×58,透明 PNG（带 Alpha）,按需:SHAKE,P1,未开始
+FX,fx_dizzy_swirl__03.png,232×232,58×58,透明 PNG（带 Alpha）,按需:SHAKE,P1,未开始
+FX,fx_dizzy_swirl__04.png,232×232,58×58,透明 PNG（带 Alpha）,按需:SHAKE,P1,未开始
+FX,fx_dizzy_swirl__05.png,232×232,58×58,透明 PNG（带 Alpha）,按需:SHAKE,P1,未开始
+FX,fx_dizzy_swirl__06.png,232×232,58×58,透明 PNG（带 Alpha）,按需:SHAKE,P1,未开始
+FX,fx_dizzy_swirl__07.png,232×232,58×58,透明 PNG（带 Alpha）,按需:SHAKE,P1,未开始
+FX,fx_dizzy_swirl__08.png,232×232,58×58,透明 PNG（带 Alpha）,按需:SHAKE,P1,未开始

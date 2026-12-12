@@ -7,6 +7,7 @@
 // 用法：node --experimental-strip-types tests/render_offscreen.mjs [输出目录]   （默认 /tmp/dh_ts_frames）
 
 import { createCanvas, Image as CImage } from '@napi-rs/canvas';
+import { buildSync } from 'esbuild';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -28,8 +29,16 @@ const THEMES = path.resolve(here, '..', '..', 'themes');
 const themeDir = path.join(THEMES, 'paopao');
 const base = 'file://' + themeDir + '/';
 
-const { Rig } = await import('/tmp/eng/rig.mjs');
-const { Renderer } = await import('/tmp/eng/render.mjs');
+// 始终用本次检出的引擎生成参考帧，避免误读 /tmp 里的旧编译产物。
+function engine(name) {
+  const result = buildSync({
+    entryPoints: [path.join(here, '../src/engine', name + '.ts')],
+    bundle: true, write: false, format: 'esm', platform: 'node',
+  });
+  return import('data:text/javascript,' + encodeURIComponent(result.outputFiles[0].text));
+}
+const { Rig } = await engine('rig');
+const { Renderer } = await engine('render');
 const fs = await import('node:fs');
 const theme = JSON.parse(fs.readFileSync(path.join(themeDir, 'theme.json'), 'utf8'));
 
@@ -39,7 +48,7 @@ const W = theme.meta.logic_size[0];
 const H = theme.meta.logic_size[1];
 const renderer = new Renderer(theme, base);
 await renderer.load();
-if (renderer.missing.length) console.log('⚠ 缺图：', renderer.missing);
+if (renderer.missing.length) throw new Error('缺图：' + renderer.missing.join(', '));
 
 const outDir = process.argv[2] || '/tmp/dh_ts_frames';
 mkdirSync(outDir, { recursive: true });
@@ -92,7 +101,7 @@ for (const name of Object.keys(theme.expressions)) {
   const steps = Math.ceil(settle / 16);
   for (let s = 0; s <= steps; s++) { const v = rig.update(16); renderer.render(ctx, v, rig.now); }
   exportBMP(canvas, path.join(outDir, name + '.bmp'));
-  console.log('  导出 %-14s lvl=%s 步=%d', name, lvl, steps);
+  console.log('  导出 %s lvl=%s 步=%d', name, lvl, steps);
   n++;
 }
 console.log('预览侧（TS 引擎 rig.ts+render.ts）导出完成：%d 表情 + 中性 = %d 帧 → %s', n, n + 1, outDir);

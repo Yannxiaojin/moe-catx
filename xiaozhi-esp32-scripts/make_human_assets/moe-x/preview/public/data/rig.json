@@ -1,0 +1,1258 @@
+{
+  "rig": "PAOPAO_2.5D_Avatar_Rig",
+  "version": "1.0.0",
+  "coord": "360x360，原点左上，单位像素；与 step02/visual_spec.json 一致",
+  "source_resolution": 1440,
+  "runtime_resolution": 360,
+  "formats": {
+    "RGB565": 2,
+    "RGB565A8": 3,
+    "A8": 1
+  },
+  "blend_modes": {
+    "opaque_copy": "直接拷贝（内容已预乘在黑底上）",
+    "alpha_over": "按 A8 透明度覆盖",
+    "additive": "加色混合，乘亮度系数",
+    "tint_mask": "A8 遮罩乘一个颜色和强度后覆盖",
+    "clip": "在父层遮罩范围内绘制"
+  },
+  "easing_functions": [
+    "linear",
+    "easeInQuad",
+    "easeOutCubic",
+    "easeInOutSine",
+    "easeOutBack"
+  ],
+  "draw_order": "按 z 从小到大；同一 z 不允许重复",
+  "modules": [
+    {
+      "id": "01",
+      "name": "HEAD",
+      "resource_prefix": "head_base",
+      "parent": "BODY",
+      "z": 30,
+      "pivot": [
+        179,
+        270
+      ],
+      "region": [
+        20,
+        40,
+        340,
+        276
+      ],
+      "deform_region": [
+        20,
+        40,
+        340,
+        276
+      ],
+      "motion": {
+        "translate_px": {
+          "x": [
+            -4,
+            4
+          ],
+          "y": [
+            -3,
+            4
+          ]
+        },
+        "rotate_deg": [
+          -3,
+          3
+        ],
+        "rotate_method": "prerendered",
+        "rotate_steps": [
+          -3,
+          0,
+          3
+        ]
+      },
+      "timing": {
+        "tilt_ms": 600,
+        "tilt_ease": "easeInOutSine",
+        "drift_ms": [
+          1500,
+          4000
+        ],
+        "drift_ease": "easeInOutSine",
+        "hold_ms": [
+          800,
+          3000
+        ]
+      },
+      "blend": "alpha_over (RGB565+A8)",
+      "sprites": [
+        {
+          "name": "head_base",
+          "frames": 3,
+          "w": 320,
+          "h": 236,
+          "format": "RGB565A8",
+          "load": "resident"
+        }
+      ],
+      "update": "常驻；平移整块重画其包围盒；倾斜切换预渲染帧",
+      "notes": "头部底图不含：眼白/虹膜/眼皮/眉/嘴/腮红/胡须/耳朵（这些单独成层），但含鼻子与补画的眼窝毛发；2026-10-15 按 yann 确认把区域从 [37,58,322,276] 放大到 [20,40,340,276]，包住头顶和两侧的毛"
+    },
+    {
+      "id": "02",
+      "name": "EAR_LEFT",
+      "resource_prefix": "ear_l",
+      "parent": "HEAD",
+      "z": 10,
+      "pivot": [
+        100,
+        142
+      ],
+      "region": [
+        30,
+        32,
+        122,
+        152
+      ],
+      "deform_region": [
+        30,
+        32,
+        122,
+        152
+      ],
+      "motion": {
+        "rotate_deg": [
+          -8,
+          8
+        ],
+        "rotate_method": "prerendered",
+        "rotate_steps": [
+          -8,
+          -4,
+          0,
+          4,
+          8
+        ],
+        "droop_frames": 3
+      },
+      "timing": {
+        "twitch_ms": 250,
+        "twitch_ease": "easeOutBack",
+        "droop_ms": 500,
+        "droop_ease": "easeInOutSine"
+      },
+      "blend": "alpha_over (RGB565+A8)，层级在头部之后",
+      "sprites": [
+        {
+          "name": "ear_l_rot",
+          "frames": 5,
+          "w": 92,
+          "h": 120,
+          "format": "RGB565A8",
+          "load": "resident"
+        },
+        {
+          "name": "ear_l_droop",
+          "frames": 3,
+          "w": 110,
+          "h": 110,
+          "format": "RGB565A8",
+          "load": "emotion",
+          "emotions": [
+            "EMO_06_SAD",
+            "EMO_08_CONFUSED",
+            "EMO_12_LOW_BATTERY"
+          ]
+        }
+      ],
+      "update": "角度帧常驻；耷拉帧按情绪加载",
+      "notes": "耳根被头部底图遮住，耳根下方需补画"
+    },
+    {
+      "id": "03",
+      "name": "EAR_RIGHT",
+      "resource_prefix": "ear_r",
+      "parent": "HEAD",
+      "z": 11,
+      "pivot": [
+        258,
+        142
+      ],
+      "region": [
+        238,
+        32,
+        330,
+        152
+      ],
+      "deform_region": [
+        238,
+        32,
+        330,
+        152
+      ],
+      "motion": {
+        "rotate_deg": [
+          -8,
+          8
+        ],
+        "rotate_method": "prerendered",
+        "rotate_steps": [
+          -8,
+          -4,
+          0,
+          4,
+          8
+        ],
+        "droop_frames": 3
+      },
+      "timing": {
+        "twitch_ms": 250,
+        "twitch_ease": "easeOutBack",
+        "droop_ms": 500,
+        "droop_ease": "easeInOutSine"
+      },
+      "blend": "alpha_over (RGB565+A8)，层级在头部之后",
+      "sprites": [
+        {
+          "name": "ear_r_rot",
+          "frames": 5,
+          "w": 92,
+          "h": 120,
+          "format": "RGB565A8",
+          "load": "resident"
+        },
+        {
+          "name": "ear_r_droop",
+          "frames": 3,
+          "w": 110,
+          "h": 110,
+          "format": "RGB565A8",
+          "load": "emotion",
+          "emotions": [
+            "EMO_06_SAD",
+            "EMO_08_CONFUSED",
+            "EMO_12_LOW_BATTERY"
+          ]
+        }
+      ],
+      "update": "同左耳",
+      "notes": "光照不对称，不能用左耳镜像"
+    },
+    {
+      "id": "04",
+      "name": "EYE_LEFT",
+      "resource_prefix": "eye_l",
+      "parent": "HEAD",
+      "z": 40,
+      "pivot": [
+        125.5,
+        195
+      ],
+      "region": [
+        85,
+        165,
+        156,
+        226
+      ],
+      "deform_region": [
+        85,
+        165,
+        156,
+        226
+      ],
+      "motion": {
+        "gaze_px": {
+          "x": [
+            -5,
+            5
+          ],
+          "y": [
+            -4,
+            4
+          ]
+        },
+        "pupil_diameter_px": [
+          30,
+          42
+        ],
+        "clip": "socket_mask",
+        "highlight": "fixed_to_socket"
+      },
+      "timing": {
+        "saccade_ms": 120,
+        "saccade_ease": "easeOutCubic",
+        "drift_ms": [
+          600,
+          2000
+        ],
+        "drift_ease": "easeInOutSine",
+        "pupil_ms": 300,
+        "pupil_ease": "easeInOutSine"
+      },
+      "blend": "眼白不透明拷贝 → 虹膜按眼眶遮罩裁切后 alpha_over → 高光 alpha_over（不随视线移动）",
+      "sprites": [
+        {
+          "name": "eye_l_sclera",
+          "frames": 1,
+          "w": 71,
+          "h": 61,
+          "format": "RGB565A8",
+          "load": "resident"
+        },
+        {
+          "name": "eye_l_socket_mask",
+          "frames": 1,
+          "w": 71,
+          "h": 61,
+          "format": "A8",
+          "load": "resident"
+        },
+        {
+          "name": "eye_l_iris",
+          "frames": 3,
+          "w": 58,
+          "h": 58,
+          "format": "RGB565A8",
+          "load": "resident"
+        },
+        {
+          "name": "eye_l_highlight",
+          "frames": 1,
+          "w": 24,
+          "h": 24,
+          "format": "RGB565A8",
+          "load": "resident"
+        },
+        {
+          "name": "eye_l_fx_love",
+          "frames": 6,
+          "w": 58,
+          "h": 58,
+          "format": "RGB565A8",
+          "load": "emotion",
+          "emotions": [
+            "EMO_03_LOVE"
+          ]
+        },
+        {
+          "name": "eye_l_fx_star",
+          "frames": 6,
+          "w": 58,
+          "h": 58,
+          "format": "RGB565A8",
+          "load": "emotion",
+          "emotions": [
+            "EMO_04_STAR"
+          ]
+        },
+        {
+          "name": "eye_l_fx_tear_pool",
+          "frames": 4,
+          "w": 64,
+          "h": 22,
+          "format": "RGB565A8",
+          "load": "emotion",
+          "emotions": [
+            "EMO_06_SAD",
+            "EMO_12_LOW_BATTERY"
+          ]
+        }
+      ],
+      "update": "常驻；视线移动只重画眼眶包围盒；特效按情绪加载",
+      "notes": "虹膜 3 帧 = 正常/放大/缩小瞳孔；高光固定在眼眶，模拟角膜反光"
+    },
+    {
+      "id": "05",
+      "name": "EYE_RIGHT",
+      "resource_prefix": "eye_r",
+      "parent": "HEAD",
+      "z": 41,
+      "pivot": [
+        232.5,
+        195
+      ],
+      "region": [
+        203,
+        165,
+        274,
+        226
+      ],
+      "deform_region": [
+        203,
+        165,
+        274,
+        226
+      ],
+      "motion": {
+        "gaze_px": {
+          "x": [
+            -5,
+            5
+          ],
+          "y": [
+            -4,
+            4
+          ]
+        },
+        "pupil_diameter_px": [
+          30,
+          42
+        ],
+        "clip": "socket_mask",
+        "highlight": "fixed_to_socket"
+      },
+      "timing": {
+        "saccade_ms": 120,
+        "saccade_ease": "easeOutCubic",
+        "drift_ms": [
+          600,
+          2000
+        ],
+        "drift_ease": "easeInOutSine",
+        "pupil_ms": 300,
+        "pupil_ease": "easeInOutSine"
+      },
+      "blend": "眼白不透明拷贝 → 虹膜按眼眶遮罩裁切后 alpha_over → 高光 alpha_over（不随视线移动）",
+      "sprites": [
+        {
+          "name": "eye_r_sclera",
+          "frames": 1,
+          "w": 71,
+          "h": 61,
+          "format": "RGB565A8",
+          "load": "resident"
+        },
+        {
+          "name": "eye_r_socket_mask",
+          "frames": 1,
+          "w": 71,
+          "h": 61,
+          "format": "A8",
+          "load": "resident"
+        },
+        {
+          "name": "eye_r_iris",
+          "frames": 3,
+          "w": 58,
+          "h": 58,
+          "format": "RGB565A8",
+          "load": "resident"
+        },
+        {
+          "name": "eye_r_highlight",
+          "frames": 1,
+          "w": 24,
+          "h": 24,
+          "format": "RGB565A8",
+          "load": "resident"
+        },
+        {
+          "name": "eye_r_fx_love",
+          "frames": 6,
+          "w": 58,
+          "h": 58,
+          "format": "RGB565A8",
+          "load": "emotion",
+          "emotions": [
+            "EMO_03_LOVE"
+          ]
+        },
+        {
+          "name": "eye_r_fx_star",
+          "frames": 6,
+          "w": 58,
+          "h": 58,
+          "format": "RGB565A8",
+          "load": "emotion",
+          "emotions": [
+            "EMO_04_STAR"
+          ]
+        },
+        {
+          "name": "eye_r_fx_tear_pool",
+          "frames": 4,
+          "w": 64,
+          "h": 22,
+          "format": "RGB565A8",
+          "load": "emotion",
+          "emotions": [
+            "EMO_06_SAD",
+            "EMO_12_LOW_BATTERY"
+          ]
+        }
+      ],
+      "update": "常驻；视线移动只重画眼眶包围盒；特效按情绪加载",
+      "notes": "虹膜 3 帧 = 正常/放大/缩小瞳孔；高光固定在眼眶，模拟角膜反光"
+    },
+    {
+      "id": "06",
+      "name": "EYELID_LEFT",
+      "resource_prefix": "eyelid_l",
+      "parent": "HEAD",
+      "z": 45,
+      "pivot": [
+        120.5,
+        180
+      ],
+      "region": [
+        83,
+        160,
+        158,
+        230
+      ],
+      "deform_region": [
+        83,
+        160,
+        158,
+        230
+      ],
+      "motion": {
+        "close_pct": [
+          0,
+          100
+        ],
+        "method": "prerendered_frames",
+        "shapes": [
+          "open",
+          "25",
+          "50",
+          "75",
+          "closed",
+          "crescent_smile",
+          "wink_arc",
+          "angry_40",
+          "sleepy_60",
+          "sad_tilt"
+        ]
+      },
+      "timing": {
+        "blink_close_ms": 90,
+        "blink_close_ease": "easeInQuad",
+        "blink_hold_ms": 40,
+        "blink_open_ms": 150,
+        "blink_open_ease": "easeOutCubic",
+        "shape_change_ms": 180
+      },
+      "blend": "alpha_over (RGB565+A8)，盖在眼球上方；'open' 帧为空（不画）",
+      "sprites": [
+        {
+          "name": "eyelid_l",
+          "frames": 9,
+          "w": 75,
+          "h": 70,
+          "format": "RGB565A8",
+          "load": "resident"
+        }
+      ],
+      "update": "常驻；眨眼期间每帧只重画眼眶区域",
+      "notes": "眼皮帧要带睫毛和周围毛发，闭合时要能完全盖住虹膜"
+    },
+    {
+      "id": "07",
+      "name": "EYELID_RIGHT",
+      "resource_prefix": "eyelid_r",
+      "parent": "HEAD",
+      "z": 46,
+      "pivot": [
+        238.5,
+        180
+      ],
+      "region": [
+        201,
+        160,
+        276,
+        230
+      ],
+      "deform_region": [
+        201,
+        160,
+        276,
+        230
+      ],
+      "motion": {
+        "close_pct": [
+          0,
+          100
+        ],
+        "method": "prerendered_frames",
+        "shapes": [
+          "open",
+          "25",
+          "50",
+          "75",
+          "closed",
+          "crescent_smile",
+          "wink_arc",
+          "angry_40",
+          "sleepy_60",
+          "sad_tilt"
+        ]
+      },
+      "timing": {
+        "blink_close_ms": 90,
+        "blink_close_ease": "easeInQuad",
+        "blink_hold_ms": 40,
+        "blink_open_ms": 150,
+        "blink_open_ease": "easeOutCubic",
+        "shape_change_ms": 180
+      },
+      "blend": "alpha_over (RGB565+A8)，盖在眼球上方；'open' 帧为空（不画）",
+      "sprites": [
+        {
+          "name": "eyelid_r",
+          "frames": 9,
+          "w": 75,
+          "h": 70,
+          "format": "RGB565A8",
+          "load": "resident"
+        }
+      ],
+      "update": "常驻；眨眼期间每帧只重画眼眶区域",
+      "notes": "眼皮帧要带睫毛和周围毛发，闭合时要能完全盖住虹膜"
+    },
+    {
+      "id": "08",
+      "name": "BROW_LEFT",
+      "resource_prefix": "brow_l",
+      "parent": "HEAD",
+      "z": 50,
+      "pivot": [
+        128.0,
+        135
+      ],
+      "region": [
+        106,
+        120,
+        150,
+        150
+      ],
+      "deform_region": [
+        106,
+        120,
+        150,
+        150
+      ],
+      "motion": {
+        "translate_px": {
+          "y": [
+            -4,
+            4
+          ]
+        },
+        "rotate_deg": [
+          -15,
+          15
+        ],
+        "method": "prerendered_frames",
+        "shapes": [
+          "neutral",
+          "up",
+          "down",
+          "sad",
+          "angry"
+        ]
+      },
+      "timing": {
+        "change_ms": 180,
+        "ease": "easeInOutSine"
+      },
+      "blend": "alpha_over (RGB565+A8)",
+      "sprites": [
+        {
+          "name": "brow_l",
+          "frames": 5,
+          "w": 44,
+          "h": 30,
+          "format": "RGB565A8",
+          "load": "resident"
+        }
+      ],
+      "update": "常驻",
+      "notes": ""
+    },
+    {
+      "id": "09",
+      "name": "BROW_RIGHT",
+      "resource_prefix": "brow_r",
+      "parent": "HEAD",
+      "z": 51,
+      "pivot": [
+        231.0,
+        135
+      ],
+      "region": [
+        209,
+        120,
+        253,
+        150
+      ],
+      "deform_region": [
+        209,
+        120,
+        253,
+        150
+      ],
+      "motion": {
+        "translate_px": {
+          "y": [
+            -4,
+            4
+          ]
+        },
+        "rotate_deg": [
+          -15,
+          15
+        ],
+        "method": "prerendered_frames",
+        "shapes": [
+          "neutral",
+          "up",
+          "down",
+          "sad",
+          "angry"
+        ]
+      },
+      "timing": {
+        "change_ms": 180,
+        "ease": "easeInOutSine"
+      },
+      "blend": "alpha_over (RGB565+A8)",
+      "sprites": [
+        {
+          "name": "brow_r",
+          "frames": 5,
+          "w": 44,
+          "h": 30,
+          "format": "RGB565A8",
+          "load": "resident"
+        }
+      ],
+      "update": "常驻",
+      "notes": ""
+    },
+    {
+      "id": "10",
+      "name": "MOUTH",
+      "resource_prefix": "mouth",
+      "parent": "HEAD",
+      "z": 55,
+      "pivot": [
+        179.6,
+        233
+      ],
+      "region": [
+        148,
+        218,
+        212,
+        256
+      ],
+      "deform_region": [
+        148,
+        218,
+        212,
+        256
+      ],
+      "motion": {
+        "visemes": [
+          "rest_smile",
+          "slight_open",
+          "open",
+          "wide_open",
+          "o_round",
+          "wide_flat",
+          "smile_talk",
+          "surprise",
+          "yawn",
+          "pout_sad"
+        ],
+        "method": "prerendered_frames"
+      },
+      "timing": {
+        "viseme_min_hold_ms": 60,
+        "crossfade": "none (硬切，靠帧率掩盖)",
+        "close_after_audio_end_ms": 100
+      },
+      "blend": "alpha_over (RGB565+A8)；包含嘴周毛发以免接缝",
+      "sprites": [
+        {
+          "name": "mouth",
+          "frames": 10,
+          "w": 64,
+          "h": 38,
+          "format": "RGB565A8",
+          "load": "resident"
+        }
+      ],
+      "update": "常驻；说话时每帧只重画嘴部区域",
+      "notes": "10 个口型；rest_smile 必须与母版完全一致"
+    },
+    {
+      "id": "11",
+      "name": "CHEEK_LEFT",
+      "resource_prefix": "cheek_l_mask",
+      "parent": "HEAD",
+      "z": 35,
+      "pivot": [
+        96.0,
+        239.0
+      ],
+      "region": [
+        66,
+        220,
+        126,
+        258
+      ],
+      "deform_region": [
+        66,
+        220,
+        126,
+        258
+      ],
+      "motion": {
+        "opacity": [
+          0.6,
+          1.4
+        ]
+      },
+      "timing": {
+        "fade_ms": 400,
+        "ease": "easeInOutSine"
+      },
+      "blend": "tint_mask：A8 遮罩 × BLUSH 色 #FDB2C0 × 强度，叠加在头部底图上",
+      "sprites": [
+        {
+          "name": "cheek_l_mask",
+          "frames": 1,
+          "w": 60,
+          "h": 38,
+          "format": "A8",
+          "load": "resident"
+        }
+      ],
+      "update": "常驻；强度变化时重画腮红区域",
+      "notes": "头部底图里要画'弱腮红'版本（强度 0.6），运行时再叠加 0–0.8"
+    },
+    {
+      "id": "12",
+      "name": "CHEEK_RIGHT",
+      "resource_prefix": "cheek_r_mask",
+      "parent": "HEAD",
+      "z": 36,
+      "pivot": [
+        259.0,
+        237.0
+      ],
+      "region": [
+        229,
+        218,
+        289,
+        256
+      ],
+      "deform_region": [
+        229,
+        218,
+        289,
+        256
+      ],
+      "motion": {
+        "opacity": [
+          0.6,
+          1.4
+        ]
+      },
+      "timing": {
+        "fade_ms": 400,
+        "ease": "easeInOutSine"
+      },
+      "blend": "tint_mask：A8 遮罩 × BLUSH 色 #FDB2C0 × 强度，叠加在头部底图上",
+      "sprites": [
+        {
+          "name": "cheek_r_mask",
+          "frames": 1,
+          "w": 60,
+          "h": 38,
+          "format": "A8",
+          "load": "resident"
+        }
+      ],
+      "update": "常驻；强度变化时重画腮红区域",
+      "notes": "头部底图里要画'弱腮红'版本（强度 0.6），运行时再叠加 0–0.8"
+    },
+    {
+      "id": "13",
+      "name": "PAW_LEFT",
+      "resource_prefix": "paw_l",
+      "parent": "BODY",
+      "z": 70,
+      "pivot": [
+        133.0,
+        330
+      ],
+      "region": [
+        88,
+        286,
+        178,
+        346
+      ],
+      "deform_region": [
+        88,
+        286,
+        178,
+        346
+      ],
+      "motion": {
+        "translate_px": {
+          "y": [
+            -3,
+            1
+          ]
+        },
+        "poses": [
+          "rest",
+          "knead_1",
+          "knead_2"
+        ],
+        "raise_frames": 5
+      },
+      "timing": {
+        "tap_ms": 300,
+        "tap_ease": "easeOutCubic",
+        "raise_ms": 450,
+        "raise_ease": "easeInOutSine"
+      },
+      "blend": "alpha_over (RGB565+A8)，在头和身体之前",
+      "sprites": [
+        {
+          "name": "paw_l",
+          "frames": 3,
+          "w": 90,
+          "h": 60,
+          "format": "RGB565A8",
+          "load": "resident"
+        },
+        {
+          "name": "paw_l_raise",
+          "frames": 5,
+          "w": 80,
+          "h": 100,
+          "format": "RGB565A8",
+          "load": "emotion",
+          "emotions": [
+            "EMO_05_SHY",
+            "EMO_09_SLEEPY",
+            "EMO_12_LOW_BATTERY"
+          ]
+        }
+      ],
+      "update": "普通姿态常驻；抬爪序列按情绪加载",
+      "notes": "抬爪序列的最后一帧盖在嘴前方，需要补画爪子离开后露出的胸口"
+    },
+    {
+      "id": "14",
+      "name": "PAW_RIGHT",
+      "resource_prefix": "paw_r",
+      "parent": "BODY",
+      "z": 71,
+      "pivot": [
+        227.0,
+        330
+      ],
+      "region": [
+        182,
+        286,
+        272,
+        346
+      ],
+      "deform_region": [
+        182,
+        286,
+        272,
+        346
+      ],
+      "motion": {
+        "translate_px": {
+          "y": [
+            -3,
+            1
+          ]
+        },
+        "poses": [
+          "rest",
+          "knead_1",
+          "knead_2"
+        ],
+        "raise_frames": 5
+      },
+      "timing": {
+        "tap_ms": 300,
+        "tap_ease": "easeOutCubic",
+        "raise_ms": 450,
+        "raise_ease": "easeInOutSine"
+      },
+      "blend": "alpha_over (RGB565+A8)，在头和身体之前",
+      "sprites": [
+        {
+          "name": "paw_r",
+          "frames": 3,
+          "w": 90,
+          "h": 60,
+          "format": "RGB565A8",
+          "load": "resident"
+        },
+        {
+          "name": "paw_r_raise",
+          "frames": 5,
+          "w": 80,
+          "h": 100,
+          "format": "RGB565A8",
+          "load": "emotion",
+          "emotions": [
+            "EMO_05_SHY",
+            "EMO_09_SLEEPY",
+            "EMO_12_LOW_BATTERY"
+          ]
+        }
+      ],
+      "update": "普通姿态常驻；抬爪序列按情绪加载",
+      "notes": "抬爪序列的最后一帧盖在嘴前方，需要补画爪子离开后露出的胸口"
+    },
+    {
+      "id": "15",
+      "name": "BODY",
+      "resource_prefix": "body",
+      "parent": "ROOT",
+      "z": 20,
+      "pivot": [
+        179,
+        345
+      ],
+      "region": [
+        56,
+        256,
+        304,
+        360
+      ],
+      "deform_region": [
+        56,
+        256,
+        304,
+        360
+      ],
+      "motion": {
+        "breath_scale_y_pct": [
+          0,
+          1.2
+        ],
+        "method": "prerendered_frames",
+        "sink_px_sleep": [
+          0,
+          4
+        ]
+      },
+      "timing": {
+        "breath_period_ms": [
+          3200,
+          4200
+        ],
+        "breath_ease": "easeInOutSine",
+        "sleep_breath_period_ms": [
+          5000,
+          6000
+        ]
+      },
+      "blend": "opaque_copy：身体只覆盖在黑底上，按'预乘黑底'存成不透明 RGB565",
+      "sprites": [
+        {
+          "name": "body",
+          "frames": 5,
+          "w": 248,
+          "h": 104,
+          "format": "RGB565",
+          "load": "resident"
+        }
+      ],
+      "update": "常驻；每 2–3 帧才换一次呼吸帧，降低刷新面积",
+      "notes": ""
+    },
+    {
+      "id": "16",
+      "name": "HEART_LED",
+      "resource_prefix": "heart_glow",
+      "parent": "BODY",
+      "z": 25,
+      "pivot": [
+        179,
+        294.5
+      ],
+      "region": [
+        156,
+        274,
+        202,
+        316
+      ],
+      "deform_region": [
+        156,
+        274,
+        202,
+        316
+      ],
+      "motion": {
+        "brightness": [
+          0.3,
+          1.3
+        ]
+      },
+      "timing": {
+        "breath_period_ms": 2400,
+        "ease": "easeInOutSine",
+        "heartbeat_ms": [
+          140,
+          120,
+          140,
+          600
+        ]
+      },
+      "blend": "additive：在身体上做加色混合，亮度系数实时调",
+      "sprites": [
+        {
+          "name": "heart_glow",
+          "frames": 1,
+          "w": 46,
+          "h": 42,
+          "format": "RGB565",
+          "load": "resident"
+        }
+      ],
+      "update": "常驻；只重画爱心区域，可与 RGB 灯效同步",
+      "notes": ""
+    },
+    {
+      "id": "17",
+      "name": "WHISKERS",
+      "resource_prefix": "whisker_l",
+      "parent": "HEAD",
+      "z": 60,
+      "pivot": [
+        105,
+        240
+      ],
+      "region": [
+        8,
+        212,
+        110,
+        292
+      ],
+      "deform_region": [
+        8,
+        212,
+        110,
+        292
+      ],
+      "motion": {
+        "rotate_deg": [
+          -1.5,
+          1.5
+        ],
+        "method": "prerendered_frames"
+      },
+      "timing": {
+        "sway_period_ms": 1800,
+        "ease": "easeInOutSine"
+      },
+      "blend": "tint_mask：A8 遮罩 × 白色，叠在头部和黑底上",
+      "sprites": [
+        {
+          "name": "whisker_l",
+          "frames": 3,
+          "w": 102,
+          "h": 80,
+          "format": "A8",
+          "load": "resident"
+        }
+      ],
+      "update": "常驻；低优先级，忙时可以冻结",
+      "notes": "左右两组算同一个模块 WHISKERS 的两个子层",
+      "sublayer": "LEFT"
+    },
+    {
+      "id": "17",
+      "name": "WHISKERS",
+      "resource_prefix": "whisker_r",
+      "parent": "HEAD",
+      "z": 61,
+      "pivot": [
+        255,
+        240
+      ],
+      "region": [
+        250,
+        212,
+        352,
+        292
+      ],
+      "deform_region": [
+        250,
+        212,
+        352,
+        292
+      ],
+      "motion": {
+        "rotate_deg": [
+          -1.5,
+          1.5
+        ],
+        "method": "prerendered_frames"
+      },
+      "timing": {
+        "sway_period_ms": 1800,
+        "ease": "easeInOutSine"
+      },
+      "blend": "tint_mask：A8 遮罩 × 白色，叠在头部和黑底上",
+      "sprites": [
+        {
+          "name": "whisker_r",
+          "frames": 3,
+          "w": 102,
+          "h": 80,
+          "format": "A8",
+          "load": "resident"
+        }
+      ],
+      "update": "常驻；低优先级，忙时可以冻结",
+      "notes": "左右两组算同一个模块 WHISKERS 的两个子层",
+      "sublayer": "RIGHT"
+    }
+  ],
+  "fx_layer": {
+    "z": 80,
+    "note": "情绪特效（爱心眼、星星眼、泪珠、晕圈）挂在对应模块下，使用该模块坐标；独立 FX 序列如下",
+    "sprites": [
+      {
+        "name": "fx_tear_drop",
+        "frames": 8,
+        "w": 30,
+        "h": 64,
+        "format": "RGB565A8",
+        "load": "emotion",
+        "emotions": [
+          "EMO_12_LOW_BATTERY"
+        ]
+      },
+      {
+        "name": "fx_dizzy_swirl",
+        "frames": 8,
+        "w": 58,
+        "h": 58,
+        "format": "RGB565A8",
+        "load": "event",
+        "emotions": [
+          "SHAKE"
+        ]
+      }
+    ]
+  },
+  "budgets": {
+    "flash_assets_partition_bytes": 4613734,
+    "compression_ratio_estimate": 0.55,
+    "psram_resident_max_bytes": 2097152,
+    "psram_emotion_pack_max_bytes": 1048576
+  }
+}

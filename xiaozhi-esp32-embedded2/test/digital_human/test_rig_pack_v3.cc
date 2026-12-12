@@ -4,7 +4,7 @@
 //   ① 旧 XZRG v2（version=2）加载必须明确拒绝（AC-73 / TP-B12）；
 //   ② 压缩数据损坏（zlib 流被篡改）→ 解压失败 → RIG_ERR_IMAGE（TP-B12）；
 //   ③ 压缩包解压展开回 RGBA8888，与「源 888 经相同 565 量化再扩位」参考逐字节相同（AC-47 / TP-F33）；
-//   ④ 真实出厂 v3 包可加载、106 素材、每个素材展开像素非空（AC-47 / AC-73）。
+//   ④ 真实出厂 v3 包可加载、126 素材、每个素材展开像素非空（AC-47 / AC-73）。
 
 #include <cstdint>
 #include <cstdio>
@@ -168,7 +168,7 @@ static void test_expand_roundtrip_matches_reference(void) {
     rig_theme_free(t);
 }
 
-// AC-47 / AC-73：真实出厂 v3 包可加载、106 素材、各素材展开像素非空。
+// AC-47 / AC-73：真实出厂 v3 包可加载、126 素材、各素材展开像素非空。
 static void test_real_v3_theme_loads(void) {
     FILE* f = fopen(DH_THEME_BIN, "rb");
     TEST_ASSERT_NOT_NULL_MESSAGE(f, DH_THEME_BIN);
@@ -181,7 +181,7 @@ static void test_real_v3_theme_loads(void) {
     const RigErr e = rig_pack_load(buf.data(), buf.size(), &t, err, sizeof(err));
     TEST_ASSERT_EQUAL_INT_MESSAGE(RIG_OK, e, err);
     TEST_ASSERT_NOT_NULL(t);
-    TEST_ASSERT_EQUAL_INT(106, t->image_count);
+    TEST_ASSERT_EQUAL_INT(126, t->image_count);
     // 懒展开：先全量展开，再逐素材断言展开像素非空（AC-84）。
     TEST_ASSERT_TRUE_MESSAGE(rig_theme_materialize_all(t), "真实包全量展开失败");
     for (int i = 0; i < t->image_count; ++i)

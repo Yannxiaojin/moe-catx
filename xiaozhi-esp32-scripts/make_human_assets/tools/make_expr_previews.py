@@ -250,7 +250,8 @@ def generate_previews(theme_dir, out_dir, level=None):
             return tuple(_data[i:i + 4])
 
         write_png(out_path, PREVIEW_SIZE, PREVIEW_SIZE, pixel_fn)
-        expressions.append({'id': expr_id, 'name': expr_id,
+        name = theme['expressions'][expr_id].get('name') or expr_id
+        expressions.append({'id': expr_id, 'name': name,
                             'icon': None})  # icon 相对路径由部署链按落点回填
         print('预览 OK  %s  （合成 %d 个部件）' % (out_path, drawn))
     return expressions

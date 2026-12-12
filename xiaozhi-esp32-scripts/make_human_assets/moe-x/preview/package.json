@@ -1,0 +1,28 @@
+{
+  "name": "paopao-preview",
+  "private": true,
+  "version": "0.4.0",
+  "description": "PAOPAO 数字猫 360x360 电脑预览工程（STEP04）",
+  "type": "module",
+  "scripts": {
+    "sync-data": "node scripts/sync-data.mjs",
+    "predev": "node scripts/sync-data.mjs",
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "prebuild": "node scripts/sync-data.mjs",
+    "build": "tsc --noEmit && vite build",
+    "offline": "tsc --noEmit && node offline.cjs",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "typecheck": "tsc --noEmit",
+    "test:life": "esbuild tests/life_sim.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/life_sim.mjs --log-level=warning && node node_modules/.cache/life_sim.mjs"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "0.1.80",
+    "esbuild": "0.25.12",
+    "playwright": "1.60.0",
+    "typescript": "5.9.3",
+    "vite": "6.4.4"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

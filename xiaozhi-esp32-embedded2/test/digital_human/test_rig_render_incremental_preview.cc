@@ -119,7 +119,7 @@ static void test_incremental_matches_preview_reference(void) {
     TEST_ASSERT_NOT_NULL(r);
     TEST_ASSERT_NOT_NULL(sc);
     if (!r || !sc) { rig_theme_free(t); return; }
-    rig_rule_set_enabled(r, "blink", false);   // 隔离眨眼脉冲（与导出工具/参考帧同口径）
+    rig_rule_set_manual(r, "Blink", 0);   // 隔离眨眼脉冲（与导出工具/参考帧同口径）
 
     static uint16_t fb[W * H];
     const RigSurface surf = {fb, W, H, W * 2, RIG_FMT_RGB565_LE};
